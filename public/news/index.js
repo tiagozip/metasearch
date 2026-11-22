@@ -17,6 +17,34 @@
     return "#";
   };
 
+  const safeHtml = (html) => {
+    const allowed = new Set(["strong", "b", "em", "br"]);
+    const doc = new DOMParser().parseFromString(
+      String(html || ""),
+      "text/html",
+    );
+    const walk = (node, out) => {
+      for (const child of node.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          out.append(child.textContent);
+          continue;
+        }
+        if (child.nodeType !== Node.ELEMENT_NODE) continue;
+        const tag = child.tagName.toLowerCase();
+        if (!allowed.has(tag)) {
+          walk(child, out);
+          continue;
+        }
+        const el = document.createElement(tag);
+        walk(child, el);
+        out.append(el);
+      }
+    };
+    const frag = document.createElement("div");
+    walk(doc.body, frag);
+    return frag.innerHTML;
+  };
+
   let isLoading = false;
   let hasMoreResults = true;
   let pk = "__results_pk__";
@@ -80,7 +108,7 @@
 
     const titleEl = document.createElement("h2");
     titleEl.className = "news-result-title";
-    titleEl.innerHTML = title;
+    titleEl.innerHTML = safeHtml(title);
     content.append(titleEl);
 
     if (description) {

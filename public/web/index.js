@@ -24,8 +24,9 @@
           patterns.push({ re: new RegExp(p.slice(1, -1), "i"), rule });
         } catch {}
       } else if (p.includes("*")) {
-        const body = p
-          .split("*")
+        const parts = p.replace(/\*+/g, "*").split("*");
+        if (parts.length > 4) continue;
+        const body = parts
           .map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
           .join(".*");
         patterns.push({
@@ -579,7 +580,7 @@
     desc.className = "result-desc";
     if (engine === "kagi" || engine === "exa")
       desc.textContent = r.description || "";
-    else desc.innerHTML = r.description || "";
+    else desc.innerHTML = safeHtml(r.description);
 
     const content = document.createElement("div");
     content.className = "result-content";
@@ -616,7 +617,7 @@
           desc.className = "link-cluster-desc";
           if (engine === "kagi" || engine === "exa")
             desc.textContent = c.description;
-          else desc.innerHTML = c.description;
+          else desc.innerHTML = safeHtml(c.description);
           item.append(desc);
         }
 

@@ -180,8 +180,9 @@
           patterns.push({ re: new RegExp(p.slice(1, -1), "i"), rule });
         } catch {}
       } else if (p.includes("*")) {
-        const body = p
-          .split("*")
+        const parts = p.replace(/\*+/g, "*").split("*");
+        if (parts.length > 4) continue;
+        const body = parts
           .map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
           .join(".*");
         patterns.push({

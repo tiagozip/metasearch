@@ -3,6 +3,18 @@ const MAPBOX_TOKEN =
 
 const MAPBOX_REFERER = "https://labs.mapbox.com/";
 
+const httpUrl = (u) => {
+  if (typeof u !== "string" || !u.trim()) return null;
+  const full = /^[a-z][a-z0-9+.-]*:/i.test(u)
+    ? u
+    : `https://${u.replace(/^\/+/, "")}`;
+  try {
+    return ["http:", "https:"].includes(new URL(full).protocol) ? full : null;
+  } catch {
+    return null;
+  }
+};
+
 const BROWSER_UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
@@ -231,14 +243,14 @@ function mapDdgResult(r) {
     country: r.country_code || null,
     phone: r.phone || r.mapkit_phone || null,
     phoneDisplay: r.display_phone || r.phone || null,
-    website: r.website || null,
+    website: httpUrl(r.website),
     rating: typeof r.rating === "number" ? r.rating : null,
     reviewCount: typeof r.reviews === "number" ? r.reviews : null,
     hours: r.hours || null,
     image: proxyImage(r.image),
     photos,
     reviews,
-    url: r.url || null,
+    url: httpUrl(r.url),
     engine: r.engine || null,
     coordinates:
       r.coordinates && typeof r.coordinates.longitude === "number"
@@ -418,7 +430,7 @@ function mergeFallbackPlace(name, wiki, osm, commons) {
     tags["addr:country"],
   ].filter(Boolean);
   const address = addrParts.length ? addrParts.join(", ") : null;
-  const website = tags.website || tags["contact:website"] || null;
+  const website = httpUrl(tags.website || tags["contact:website"]);
   const phone = tags.phone || tags["contact:phone"] || null;
 
   const photoPool = [];

@@ -766,7 +766,18 @@
 
   function renderPanel(s, data) {
     const [lng, lat] = s.coords;
-    const p = data.place;
+    const httpOnly = (u) => {
+      try {
+        return ["http:", "https:"].includes(new URL(u).protocol) ? u : null;
+      } catch {
+        return null;
+      }
+    };
+    const p = data.place && {
+      ...data.place,
+      website: httpOnly(data.place.website),
+      url: httpOnly(data.place.url),
+    };
 
     if (!p) {
       swapBody(

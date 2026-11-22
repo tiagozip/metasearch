@@ -559,9 +559,13 @@ export default new Elysia({ adapter: CloudflareAdapter })
         headers: { location: "/?q=translate" },
       }),
   )
-  .post("/translate", async ({ body, set }) => {
+  .post("/translate", async ({ body, set, request }) => {
     set.headers["content-type"] = "application/json";
     set.headers["cache-control"] = "no-store";
+    if (await limited(env.API_LIMIT, request)) {
+      set.status = 429;
+      return { error: "slow down" };
+    }
 
     let payload = body;
     if (typeof payload === "string") {
@@ -1086,11 +1090,8 @@ export default new Elysia({ adapter: CloudflareAdapter })
       typeof query?.lens === "string" && Object.hasOwn(LENSES, query.lens)
         ? query.lens
         : parseLens(query?.cl) || undefined;
-    const engine =
-      cfg?.engine && enginesOn().includes(cfg.engine)
-        ? cfg.engine
-        : pickEngine(request.headers.get("cookie"));
-    const safe = cfg?.safe || cookieSafe(request.headers.get("cookie"));
+    const engine = pickEngine(request.headers.get("cookie"));
+    const safe = cookieSafe(request.headers.get("cookie"));
     const time = TIMES.includes(query?.tf) ? query.tf : undefined;
     const isize = IMG_SIZES.includes(query?.size) ? query.size : undefined;
     const ilayout = IMG_LAYOUTS.includes(query?.layout)
@@ -1142,7 +1143,9 @@ export default new Elysia({ adapter: CloudflareAdapter })
         new Request("https://assets/index.html"),
       );
       const html = await resp.text();
-      return withCfg(html.replace("%%colo%%", coloCity(request.cf?.colo)));
+      return withCfg(
+        html.replace("%%colo%%", () => coloCity(request.cf?.colo)),
+      );
     }
 
     const { pageType, redirectUrl, firstResult } = resolveSearchPage(q, type);
@@ -1187,7 +1190,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
         : "search";
 
     const html = template
-      .replace("%%pageTitle%%", pageTitle)
+      .replace("%%pageTitle%%", () => pageTitle)
       .replace(
         "%%jsJwt%%",
         await sign(
@@ -1204,14 +1207,13 @@ export default new Elysia({ adapter: CloudflareAdapter })
           "10m",
         ),
       )
-      .replaceAll(
-        "%%inputValue%%",
+      .replaceAll("%%inputValue%%", () =>
         qSafe
           .replaceAll("<", "&lt;")
           .replaceAll(">", "&gt;")
           .replaceAll('"', "&quot;"),
       )
-      .replaceAll("%%inputValueEncoded%%", encodeURIComponent(qSafe))
+      .replaceAll("%%inputValueEncoded%%", () => encodeURIComponent(qSafe))
       .replaceAll("&pass", "")
       .replace(/<input[^>]*name="pass"[^>]*>/g, "");
 
@@ -1221,7 +1223,11 @@ export default new Elysia({ adapter: CloudflareAdapter })
     const colo = request.cf?.colo;
     return { colo };
   })
-  .get("/g", async ({ query, set }) => {
+  .get("/g", async ({ query, set, request }) => {
+    if (await limited(env.API_LIMIT, request)) {
+      set.status = 429;
+      return { error: "slow down" };
+    }
     const u = query?.u;
     if (!u) {
       set.status = 400;
@@ -1783,8 +1789,8 @@ export default new Elysia({ adapter: CloudflareAdapter })
           "6h",
         ),
       )
-      .replace("__results_template__", JSON.stringify(results))
-      .replace("__engines__", JSON.stringify(enginesOn()))
+      .replace("__results_template__", () => JSON.stringify(results))
+      .replace("__engines__", () => JSON.stringify(enginesOn()))
       .replace("%%galileo_pass%%", "");
 
     return js;
@@ -1912,7 +1918,11 @@ export default new Elysia({ adapter: CloudflareAdapter })
     set.status = status;
     return result;
   })
-  .post("/m", async ({ body, set, headers }) => {
+  .post("/m", async ({ body, set, headers, request }) => {
+    if (await limited(env.API_LIMIT, request)) {
+      set.status = 429;
+      return { suggestions: [] };
+    }
     const [token] = body;
 
     if (headers["x-galileo-hint"] !== "73G8yHKfX2bZqNwDLe6g2NYnyeHJXTFV")
@@ -1936,7 +1946,11 @@ export default new Elysia({ adapter: CloudflareAdapter })
 
     return { suggestions };
   })
-  .post("/d", async ({ body, set, headers }) => {
+  .post("/d", async ({ body, set, headers, request }) => {
+    if (await limited(env.API_LIMIT, request)) {
+      set.status = 429;
+      return { name: "", lat: 0, lng: 0, place: null };
+    }
     const [token] = body;
 
     if (headers["x-galileo-hint"] !== "73G8yHKfX2bZqNwDLe6g2NYnyeHJXTFV") {

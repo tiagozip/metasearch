@@ -297,13 +297,14 @@ const readRule = (raw) => {
     }
   }
   if (value.includes("*")) {
-    const pattern = value.toLowerCase();
+    const pattern = value.toLowerCase().replace(/\*+/g, "*");
     if (!/^[a-z0-9*.-]{1,253}$/.test(pattern) || !/[a-z0-9]/.test(pattern))
       return {
         error: "wildcards can only use letters, numbers, dots, dashes and *",
       };
-    const body = pattern
-      .split("*")
+    const parts = pattern.split("*");
+    if (parts.length > 4) return { error: "use at most 3 wildcards" };
+    const body = parts
       .map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
       .join(".*");
     const re = new RegExp(`^(?:.+\\.)?${body}$`);

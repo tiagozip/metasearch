@@ -76,6 +76,8 @@ test("rulePattern accepts domains, wildcards and regexes", () => {
   expect(rulePattern("/Foo\\d+/")).toBe("/Foo\\d+/");
   expect(rulePattern("/[/")).toBeNull();
   expect(rulePattern("**")).toBeNull();
+  expect(rulePattern("a***.com")).toBe("a*.com");
+  expect(rulePattern("*a*b*c*.com")).toBeNull();
   expect(rulePattern("a b.com")).toBeNull();
 });
 
