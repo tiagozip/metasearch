@@ -26,9 +26,12 @@
   display: block !important;
 }
 
-:root[data-retro="google1998"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *),
-:root[data-retro="google1998"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::before,
-:root[data-retro="google1998"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::after {
+:root[data-retro="google1998"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *),
+:root[data-retro="google1998"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::before,
+:root[data-retro="google1998"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::after {
   border-radius: 0 !important;
   box-shadow: none !important;
   transition: none !important;
@@ -75,7 +78,10 @@
 :root[data-retro="google1998"] input[name="q"] {
   all: unset;
   box-sizing: border-box;
-  font: 13.333px "Times New Roman", times, serif;
+  font:
+    13.333px "Times New Roman",
+    times,
+    serif;
   color: #000;
   background: #fff;
   border: 1px solid #7f9db9;
@@ -93,7 +99,10 @@
   all: unset;
   display: inline-block;
   box-sizing: border-box;
-  font: 13.333px "Times New Roman", times, serif;
+  font:
+    13.333px "Times New Roman",
+    times,
+    serif;
   color: #000;
   background: #ece9d8;
   border: 2px outset #f4f4f4;
@@ -161,7 +170,9 @@
   width: 431px;
 }
 
-:root[data-retro="google1998"][data-page="home"] .search-bar button[type="submit"],
+:root[data-retro="google1998"][data-page="home"]
+  .search-bar
+  button[type="submit"],
 :root[data-retro="google1998"][data-page="home"] .g-lucky {
   margin: 0 1px;
 }
@@ -280,7 +291,9 @@
   align-items: center;
 }
 
-:root[data-retro="google1998"]:not([data-page="home"]) .search-bar input[name="q"] {
+:root[data-retro="google1998"]:not([data-page="home"])
+  .search-bar
+  input[name="q"] {
   width: 263px;
 }
 
@@ -288,7 +301,10 @@
   background: #fff !important;
   color: #000 !important;
   border: 1px solid #3366cc !important;
-  font: 13px "Times New Roman", times, serif !important;
+  font:
+    13px "Times New Roman",
+    times,
+    serif !important;
 }
 
 :root[data-retro="google1998"] .body {
@@ -357,7 +373,10 @@
 :root[data-retro="google1998"] .result-title {
   all: unset;
   display: inline !important;
-  font: 16px "Times New Roman", times, serif !important;
+  font:
+    16px "Times New Roman",
+    times,
+    serif !important;
   color: #0000cc !important;
   text-decoration: underline !important;
   cursor: pointer;
@@ -375,7 +394,10 @@
 :root[data-retro="google1998"] .result-desc {
   all: unset;
   display: block !important;
-  font: 13px/1.2 "Times New Roman", times, serif !important;
+  font:
+    13px / 1.2 "Times New Roman",
+    times,
+    serif !important;
   color: #000 !important;
   margin: 0 !important;
   -webkit-line-clamp: unset !important;
@@ -391,7 +413,10 @@
 
 :root[data-retro="google1998"] .retro-url,
 :root[data-retro="google1998"] .g-extra {
-  font: 13px "Times New Roman", times, serif;
+  font:
+    13px "Times New Roman",
+    times,
+    serif;
   font-style: normal;
   color: #008000;
 }
@@ -465,7 +490,9 @@
   display: none !important;
 }
 
-:root[data-retro="google1998"][data-page="home"] .search-bar button[type="submit"] {
+:root[data-retro="google1998"][data-page="home"]
+  .search-bar
+  button[type="submit"] {
   margin-top: 2px;
 }
 
@@ -489,14 +516,19 @@
 }
 
 :root[data-retro="google1998"] body {
-  font: 16px "Times New Roman", times, serif !important;
+  font:
+    16px "Times New Roman",
+    times,
+    serif !important;
 }
 
 :root[data-retro="google1998"] input[name="q"],
 :root[data-retro="google1998"] .g-mail {
   all: unset;
   box-sizing: border-box;
-  font: 13.333px "Courier New", monospace;
+  font:
+    13.333px "Courier New",
+    monospace;
   background: #fff;
   border: 2px inset #fff;
   border-color: #808080 #fff #fff #808080;
@@ -510,7 +542,9 @@
   all: unset;
   display: inline-block;
   box-sizing: border-box;
-  font: 13.333px arial, sans-serif;
+  font:
+    13.333px arial,
+    sans-serif;
   color: #000;
   background: #c0c0c0;
   border: 2px outset #fff;
@@ -631,7 +665,9 @@
   font-size: 13px;
 }
 
-:root[data-retro="google1998"]:not([data-page="home"]) .search-bar input[name="q"] {
+:root[data-retro="google1998"]:not([data-page="home"])
+  .search-bar
+  input[name="q"] {
   width: 300px;
 }
 
@@ -648,16 +684,25 @@
 }
 
 :root[data-retro="google1998"] .result-title {
-  font: 16px "Times New Roman", times, serif !important;
+  font:
+    16px "Times New Roman",
+    times,
+    serif !important;
 }
 
 :root[data-retro="google1998"] .result-desc {
-  font: 13px/1.2 "Times New Roman", times, serif !important;
+  font:
+    13px / 1.2 "Times New Roman",
+    times,
+    serif !important;
 }
 
 :root[data-retro="google1998"] .retro-url,
 :root[data-retro="google1998"] .g-extra {
-  font: 13px "Times New Roman", times, serif;
+  font:
+    13px "Times New Roman",
+    times,
+    serif;
   color: #008000;
 }
 
@@ -695,7 +740,9 @@
 
 :root[data-retro="google1998"] input[name="q"],
 :root[data-retro="google1998"] .g-mail {
-  font: 13.333px arial, sans-serif;
+  font:
+    13.333px arial,
+    sans-serif;
   border: 1px solid #767676;
   height: 21px;
 }
@@ -732,7 +779,8 @@
 }
 
 :root[data-retro="google1998"][data-scheme="dark"] body,
-:root[data-retro="google1998"][data-scheme="dark"]:not([data-page="home"]) header,
+:root[data-retro="google1998"][data-scheme="dark"]:not([data-page="home"])
+  header,
 :root[data-retro="google1998"][data-scheme="dark"] .image-grid,
 :root[data-retro="google1998"][data-scheme="dark"] .images-grid,
 :root[data-retro="google1998"][data-scheme="dark"] .rich-result,
@@ -798,7 +846,9 @@
   border-color: #6a6d90;
 }
 
-:root[data-retro="google1998"][data-scheme="dark"] .search-bar button[type="submit"],
+:root[data-retro="google1998"][data-scheme="dark"]
+  .search-bar
+  button[type="submit"],
 :root[data-retro="google1998"][data-scheme="dark"] .g-lucky,
 :root[data-retro="google1998"][data-scheme="dark"] .g-btn {
   background: #3c3f5c;
@@ -806,7 +856,8 @@
   border-color: #6a6d90 #1a1b2e #1a1b2e #6a6d90;
 }
 
-:root[data-retro="google1998"][data-scheme="dark"][data-page="home"] .search-bar {
+:root[data-retro="google1998"][data-scheme="dark"][data-page="home"]
+  .search-bar {
   background: #23264a !important;
 }
 
@@ -872,7 +923,9 @@
     flex-wrap: wrap;
   }
 
-  :root[data-retro="google1998"]:not([data-page="home"]) .search-bar input[name="q"] {
+  :root[data-retro="google1998"]:not([data-page="home"])
+    .search-bar
+    input[name="q"] {
     width: auto;
     flex: 1 1 100%;
     min-width: 0;
@@ -916,7 +969,10 @@
 :root[data-retro="google1998"] .options-popup {
   padding: 6px 10px !important;
   min-width: 210px;
-  font: 13px "Times New Roman", times, serif !important;
+  font:
+    13px "Times New Roman",
+    times,
+    serif !important;
 }
 
 :root[data-retro="google1998"] .options-popup .menu-row {
@@ -953,7 +1009,9 @@
 
 :root[data-retro="google1998"] .options-popup .menu-select select {
   all: revert;
-  font: 13px arial, sans-serif;
+  font:
+    13px arial,
+    sans-serif;
   color: var(--g-fg);
   background: var(--g-field);
   border: 1px solid var(--g-fieldb);
@@ -1002,12 +1060,18 @@
 }
 
 :root[data-retro="google1998"] .wx-temp {
-  font: bold 32px "Times New Roman", times, serif !important;
+  font:
+    bold 32px "Times New Roman",
+    times,
+    serif !important;
 }
 
 :root[data-retro="google1998"] .wx-unit {
   all: unset;
-  font: 13px "Times New Roman", times, serif;
+  font:
+    13px "Times New Roman",
+    times,
+    serif;
   color: var(--g-link);
   text-decoration: underline;
   cursor: pointer;
@@ -1036,7 +1100,10 @@
   all: unset;
   display: inline-flex;
   gap: 4px;
-  font: 13px "Times New Roman", times, serif;
+  font:
+    13px "Times New Roman",
+    times,
+    serif;
   color: var(--g-fg);
 }
 
@@ -1065,7 +1132,10 @@
   text-align: center;
   padding: 4px 2px;
   border-right: 1px solid var(--g-rule);
-  font: 13px "Times New Roman", times, serif;
+  font:
+    13px "Times New Roman",
+    times,
+    serif;
   color: var(--g-fg);
   cursor: pointer;
 }
@@ -1091,7 +1161,10 @@
 }
 
 :root[data-retro="google1998"] .news-section h3 {
-  font: bold 13px "Times New Roman", times, serif !important;
+  font:
+    bold 13px "Times New Roman",
+    times,
+    serif !important;
   color: var(--g-fg) !important;
   text-transform: none !important;
   margin: 0 0 4px !important;
@@ -1129,7 +1202,10 @@
   margin: 0 0 3px !important;
   background: none !important;
   border: 0 !important;
-  font: 13px "Times New Roman", times, serif;
+  font:
+    13px "Times New Roman",
+    times,
+    serif;
   color: var(--g-link) !important;
 }
 
@@ -1236,7 +1312,10 @@
 
 :root[data-retro="google1998"] .news-result-title {
   order: 1;
-  font: 16px "Times New Roman", times, serif !important;
+  font:
+    16px "Times New Roman",
+    times,
+    serif !important;
   color: var(--g-link) !important;
   text-decoration: underline;
   margin: 0 !important;
@@ -1244,7 +1323,10 @@
 
 :root[data-retro="google1998"] .news-result-desc {
   order: 2;
-  font: 13px "Times New Roman", times, serif !important;
+  font:
+    13px "Times New Roman",
+    times,
+    serif !important;
   color: var(--g-fg) !important;
   text-decoration: none !important;
   margin: 1px 0 !important;
@@ -1273,7 +1355,10 @@
   border: 1px solid var(--g-rule) !important;
   border-top: 4px solid var(--g-rule) !important;
   color: var(--g-fg) !important;
-  font: 13px "Times New Roman", times, serif !important;
+  font:
+    13px "Times New Roman",
+    times,
+    serif !important;
 }
 
 :root[data-retro="google1998"] .image-detail-header button {
@@ -1297,7 +1382,10 @@
 }
 
 :root[data-retro="google1998"] .image-detail-title {
-  font: bold 16px "Times New Roman", times, serif !important;
+  font:
+    bold 16px "Times New Roman",
+    times,
+    serif !important;
   color: var(--g-fg) !important;
   letter-spacing: 0 !important;
 }
@@ -1315,7 +1403,9 @@
   all: unset;
   display: inline-block;
   box-sizing: border-box;
-  font: 13.333px arial, sans-serif;
+  font:
+    13.333px arial,
+    sans-serif;
   color: var(--g-fg);
   background: var(--g-btn);
   border: 2px solid;
@@ -1357,7 +1447,9 @@
 :root[data-retro="google1998"] .rich-calc-expr {
   all: unset;
   box-sizing: border-box;
-  font: 13.333px arial, sans-serif;
+  font:
+    13.333px arial,
+    sans-serif;
   color: var(--g-fg);
   background: var(--g-field);
   border: 1px solid var(--g-fieldb);
@@ -1373,7 +1465,10 @@
 }
 
 :root[data-retro="google1998"] .rich-calc-answer {
-  font: bold 16px "Times New Roman", times, serif !important;
+  font:
+    bold 16px "Times New Roman",
+    times,
+    serif !important;
   color: var(--g-fg) !important;
 }
 
@@ -1393,7 +1488,9 @@
   all: revert;
   position: static !important;
   opacity: 1 !important;
-  font: 13px arial, sans-serif;
+  font:
+    13px arial,
+    sans-serif;
   color: var(--g-fg);
   background: var(--g-field);
   border: 1px solid var(--g-fieldb);
@@ -1419,13 +1516,19 @@
 }
 
 :root[data-retro="google1998"] .w-title {
-  font: bold 13px "Times New Roman", times, serif !important;
+  font:
+    bold 13px "Times New Roman",
+    times,
+    serif !important;
   color: var(--g-fg) !important;
 }
 
 :root[data-retro="google1998"] .w-sub,
 :root[data-retro="google1998"] .w-cur-rate {
-  font: 12px "Times New Roman", times, serif !important;
+  font:
+    12px "Times New Roman",
+    times,
+    serif !important;
   color: var(--g-muted) !important;
 }
 
@@ -1434,11 +1537,15 @@
   display: none !important;
 }
 
-:root[data-retro="google1998"] #loading-indicator.visible:has(.result-skeleton)::before {
+:root[data-retro="google1998"]
+  #loading-indicator.visible:has(.result-skeleton)::before {
   content: "Searching...";
   display: block;
   padding: 8px 0;
-  font: 13px "Times New Roman", times, serif;
+  font:
+    13px "Times New Roman",
+    times,
+    serif;
   color: var(--g-muted);
 }
 
@@ -1469,7 +1576,9 @@
 :root[data-retro="google1998"] .map-topbar #map-input {
   all: unset;
   box-sizing: border-box;
-  font: 13.333px arial, sans-serif;
+  font:
+    13.333px arial,
+    sans-serif;
   color: var(--g-fg);
   background: var(--g-field);
   border: 1px solid var(--g-fieldb);
@@ -1483,7 +1592,9 @@
 :root[data-retro="google1998"] .map-topbar .search-bar button {
   all: unset;
   box-sizing: border-box;
-  font: 13.333px arial, sans-serif;
+  font:
+    13.333px arial,
+    sans-serif;
   color: var(--g-fg);
   background: var(--g-btn);
   border: 2px solid;

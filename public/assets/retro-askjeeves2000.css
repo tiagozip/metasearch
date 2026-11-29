@@ -16,9 +16,12 @@
   background: #fff;
 }
 
-:root[data-retro="askjeeves2000"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *),
-:root[data-retro="askjeeves2000"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::before,
-:root[data-retro="askjeeves2000"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::after {
+:root[data-retro="askjeeves2000"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *),
+:root[data-retro="askjeeves2000"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::before,
+:root[data-retro="askjeeves2000"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::after {
   border-radius: 0 !important;
   box-shadow: none !important;
   transition: none !important;
@@ -81,7 +84,10 @@
 :root[data-retro="askjeeves2000"] input[name="q"] {
   all: unset;
   box-sizing: border-box;
-  font: 12px/14px "Courier New", Courier, monospace;
+  font:
+    12px / 14px "Courier New",
+    Courier,
+    monospace;
   color: #000;
   background: #fff;
   border: 2px inset #eee;
@@ -126,7 +132,10 @@
   grid-template-columns: 180px 160px 96px 144px 100px;
   background: #666699;
   border-bottom: 4px solid #cccc99;
-  font: 16px "Times New Roman", Times, serif;
+  font:
+    16px "Times New Roman",
+    Times,
+    serif;
   text-align: center;
 }
 
@@ -172,7 +181,10 @@
 }
 
 :root[data-retro="askjeeves2000"] .aj-sm {
-  font: 7.5pt Arial, Helvetica, sans-serif;
+  font:
+    7.5pt Arial,
+    Helvetica,
+    sans-serif;
   margin-top: 24px;
   width: 104px;
 }
@@ -197,7 +209,10 @@
 
 :root[data-retro="askjeeves2000"] .aj-headline {
   color: #c00;
-  font: bold 18px/20px Arial, Helvetica, sans-serif;
+  font:
+    bold 18px / 20px Arial,
+    Helvetica,
+    sans-serif;
   text-align: center;
   white-space: nowrap;
 }
@@ -218,15 +233,24 @@
   width: 318px;
   border: 0;
   outline: 0;
-  box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, 0 0 0 3px #cccc99 !important;
+  box-shadow:
+    inset 1px 1px #808080,
+    inset -1px -1px #fff,
+    0 0 0 3px #cccc99 !important;
   margin: 3px;
   height: 21px;
-  font: 13px Arial, Helvetica, sans-serif;
+  font:
+    13px Arial,
+    Helvetica,
+    sans-serif;
 }
 
 :root[data-retro="askjeeves2000"] .aj-recent .search-bar input {
   width: 314px;
-  font: 9pt Arial, Helvetica, sans-serif;
+  font:
+    9pt Arial,
+    Helvetica,
+    sans-serif;
 }
 
 :root[data-retro="askjeeves2000"] .aj-recent {
@@ -234,7 +258,10 @@
 }
 
 :root[data-retro="askjeeves2000"] .aj-dirs {
-  font: 10pt Arial, Helvetica, sans-serif;
+  font:
+    10pt Arial,
+    Helvetica,
+    sans-serif;
   margin-bottom: 2px;
 }
 
@@ -261,7 +288,10 @@
 :root[data-retro="askjeeves2000"] .aj-panel {
   background: #ffe;
   padding: 3px;
-  font: 10pt/15px Arial, Helvetica, sans-serif;
+  font:
+    10pt / 15px Arial,
+    Helvetica,
+    sans-serif;
 }
 
 :root[data-retro="askjeeves2000"] .aj-areas-r .aj-panel {
@@ -305,7 +335,10 @@
 }
 
 :root[data-retro="askjeeves2000"] .aj-bnav a {
-  font: 800 9pt/110% Arial, Helvetica, sans-serif;
+  font:
+    800 9pt / 110% Arial,
+    Helvetica,
+    sans-serif;
   color: #333;
   text-decoration: none;
 }
@@ -318,7 +351,10 @@
 :root[data-retro="askjeeves2000"] .aj-fine {
   width: 674px;
   margin: 70px auto 20px;
-  font: 10px/13px "Times New Roman", Times, serif;
+  font:
+    10px / 13px "Times New Roman",
+    Times,
+    serif;
   color: #666;
 }
 
@@ -349,7 +385,10 @@
   position: absolute;
   top: 70px;
   right: 26px;
-  font: 12px Arial, Helvetica, sans-serif;
+  font:
+    12px Arial,
+    Helvetica,
+    sans-serif;
   color: #fff;
 }
 
@@ -375,7 +414,10 @@
   height: 26px;
   min-width: 132px;
   text-align: center;
-  font: bold 13px/22px Arial, Helvetica, sans-serif;
+  font:
+    bold 13px / 22px Arial,
+    Helvetica,
+    sans-serif;
   color: #000;
   background: #cccc99 padding-box;
   border-style: solid;
@@ -398,7 +440,10 @@
   position: absolute;
   top: -16px;
   right: 26px;
-  font: 12px Arial, Helvetica, sans-serif;
+  font:
+    12px Arial,
+    Helvetica,
+    sans-serif;
   color: #fff;
   text-decoration: underline;
   cursor: pointer;
@@ -419,7 +464,10 @@
   background: #ffc !important;
   color: #000 !important;
   border: 1px solid #000099 !important;
-  font: 12px Arial, Helvetica, sans-serif !important;
+  font:
+    12px Arial,
+    Helvetica,
+    sans-serif !important;
   top: 10px !important;
 }
 
@@ -435,20 +483,28 @@
 }
 
 :root[data-retro="askjeeves2000"] .aj-asked {
-  font: bold 16px Arial, Helvetica, sans-serif;
+  font:
+    bold 16px Arial,
+    Helvetica,
+    sans-serif;
   color: #333;
   width: 102px;
   white-space: nowrap;
 }
 
-:root[data-retro="askjeeves2000"]:not([data-page="home"]) .search-bar input[name="q"] {
+:root[data-retro="askjeeves2000"]:not([data-page="home"])
+  .search-bar
+  input[name="q"] {
   width: 372px;
   margin-right: 3px;
 }
 
 :root[data-retro="askjeeves2000"] .aj-tip {
   margin: 13px 0 0 102px;
-  font: bold 12px Arial, Helvetica, sans-serif;
+  font:
+    bold 12px Arial,
+    Helvetica,
+    sans-serif;
 }
 
 :root[data-retro="askjeeves2000"] .aj-tip span {
@@ -456,7 +512,10 @@
 }
 
 :root[data-retro="askjeeves2000"] .aj-text {
-  font: 9pt Arial, Helvetica, sans-serif;
+  font:
+    9pt Arial,
+    Helvetica,
+    sans-serif;
   color: #333;
 }
 
@@ -502,7 +561,10 @@
   align-items: center;
   gap: 8px;
   padding: 6px 0 12px 6px;
-  font: 16px "Times New Roman", Times, serif;
+  font:
+    16px "Times New Roman",
+    Times,
+    serif;
 }
 
 :root[data-retro="askjeeves2000"] .aj-q img {
@@ -538,7 +600,10 @@
   display: flex;
   gap: 4px;
   margin: 0 0 6px 6px;
-  font: 13px "Times New Roman", Times, serif;
+  font:
+    13px "Times New Roman",
+    Times,
+    serif;
   color: #000;
 }
 
@@ -560,7 +625,10 @@
 :root[data-retro="askjeeves2000"] a.result-title {
   all: unset;
   order: 1;
-  font: bold 13px Arial, Helvetica, sans-serif;
+  font:
+    bold 13px Arial,
+    Helvetica,
+    sans-serif;
   color: #00f;
   text-decoration: underline;
   cursor: pointer;
@@ -576,7 +644,10 @@
   all: unset;
   order: 2;
   display: block;
-  font: 13px/15px "Times New Roman", Times, serif;
+  font:
+    13px / 15px "Times New Roman",
+    Times,
+    serif;
   color: #000;
 }
 
@@ -589,7 +660,10 @@
 :root[data-retro="askjeeves2000"] .retro-url {
   order: 3;
   display: block;
-  font: normal 10px Arial, Helvetica, sans-serif;
+  font:
+    normal 10px Arial,
+    Helvetica,
+    sans-serif;
   color: #999;
   white-space: nowrap;
   overflow: hidden;
@@ -656,7 +730,8 @@
   color: #e8e8d8 !important;
 }
 
-:root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="home"]) body {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="home"])
+  body {
   background: #0a0a20 url(/s/retro-askjeeves2000-blueback-dark.png) repeat-y 0 0 !important;
 }
 
@@ -682,8 +757,13 @@
   outline-color: #000;
 }
 
-:root[data-retro="askjeeves2000"][data-scheme="dark"][data-page="home"] .search-bar input {
-  box-shadow: inset 1px 1px #000, inset -1px -1px #55557a, 0 0 0 3px #6b6b40 !important;
+:root[data-retro="askjeeves2000"][data-scheme="dark"][data-page="home"]
+  .search-bar
+  input {
+  box-shadow:
+    inset 1px 1px #000,
+    inset -1px -1px #55557a,
+    0 0 0 3px #6b6b40 !important;
 }
 
 :root[data-retro="askjeeves2000"][data-scheme="dark"] .aj-topnav {
@@ -702,7 +782,9 @@
 
 :root[data-retro="askjeeves2000"][data-scheme="dark"] .aj-box,
 :root[data-retro="askjeeves2000"][data-scheme="dark"] .aj-similar,
-:root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="home"]) header form {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="home"])
+  header
+  form {
   background: #1b1b3a;
 }
 
@@ -714,7 +796,10 @@
   content: url(/s/retro-askjeeves2000-logoright-dark.png);
 }
 
-:root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="home"]) .search-bar button img {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="home"])
+  .search-bar
+  button
+  img {
   content: url(/s/retro-askjeeves2000-askffffcc-dark.png);
 }
 
@@ -754,7 +839,10 @@
 }
 
 :root[data-retro="askjeeves2000"][data-scheme="dark"] header nav.tabs a.tab,
-:root[data-retro="askjeeves2000"][data-scheme="dark"] header nav.tabs a.tab.active {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]
+  header
+  nav.tabs
+  a.tab.active {
   background-color: #cccc99;
   color: #000;
 }
@@ -811,17 +899,23 @@
   border-color: #33335a;
 }
 
-:root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="web"]) #results-all * {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="web"])
+  #results-all
+  * {
   color: #e8e8d8;
   background-color: transparent;
   border-color: #33335a;
 }
 
-:root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="web"]) #results-all a {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="web"])
+  #results-all
+  a {
   color: #8cb4ff;
 }
 
-:root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="web"]) #results-all a:visited {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="web"])
+  #results-all
+  a:visited {
   color: #c49cff;
 }
 
@@ -841,7 +935,9 @@
     max-width: 100% !important;
     box-sizing: border-box;
   }
-  :root[data-retro="askjeeves2000"]:not([data-page="home"]) .search-bar input[name="q"] {
+  :root[data-retro="askjeeves2000"]:not([data-page="home"])
+    .search-bar
+    input[name="q"] {
     width: calc(100vw - 170px);
   }
   :root[data-retro="askjeeves2000"] body {
@@ -849,7 +945,15 @@
   }
 }
 
-:root[data-retro="askjeeves2000"] :is(#results-all, #sidebar, #options-popup, .image-detail-panel, .result-skeleton) :not(img, svg, svg *) {
+:root[data-retro="askjeeves2000"]
+  :is(
+    #results-all,
+    #sidebar,
+    #options-popup,
+    .image-detail-panel,
+    .result-skeleton
+  )
+  :not(img, svg, svg *) {
   border-radius: 0 !important;
   box-shadow: none !important;
   text-shadow: none !important;
@@ -857,7 +961,9 @@
   animation: none !important;
 }
 
-:root[data-retro="askjeeves2000"] :is(#results-all, #sidebar, .image-detail-panel) :is(section, div, span, button)[class] {
+:root[data-retro="askjeeves2000"]
+  :is(#results-all, #sidebar, .image-detail-panel)
+  :is(section, div, span, button)[class] {
   background-image: none !important;
 }
 
@@ -973,11 +1079,16 @@
   display: none !important;
 }
 
-:root[data-retro="askjeeves2000"] #options-popup input:checked + .slider::after {
+:root[data-retro="askjeeves2000"]
+  #options-popup
+  input:checked
+  + .slider::after {
   content: "\2713" !important;
   position: absolute;
   inset: -3px 0 0 1px;
-  font: bold 12px/1 Arial, sans-serif;
+  font:
+    bold 12px / 1 Arial,
+    sans-serif;
   color: #000;
 }
 
@@ -987,7 +1098,9 @@
 }
 
 :root[data-retro="askjeeves2000"][data-scheme="dark"] .rich-result button,
-:root[data-retro="askjeeves2000"][data-scheme="dark"] .image-detail-panel button {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]
+  .image-detail-panel
+  button {
   background: #3d3d6b;
   color: #e8e8d8;
   border-color: #55557a;
@@ -997,12 +1110,16 @@
   color: #ff6a5c !important;
 }
 
-:root[data-retro="askjeeves2000"][data-scheme="dark"] .rich-weather :is(.wx-days, .wx-day) {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]
+  .rich-weather
+  :is(.wx-days, .wx-day) {
   background: #0e0e2a !important;
   border-color: #6b6b40 !important;
 }
 
-:root[data-retro="askjeeves2000"][data-scheme="dark"] .rich-weather .wx-day:first-child {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]
+  .rich-weather
+  .wx-day:first-child {
   background: #3a3a26 !important;
 }
 
@@ -1017,13 +1134,18 @@
   border-color: #33335a;
 }
 
-:root[data-retro="askjeeves2000"][data-scheme="dark"] #options-popup .menu-value,
+:root[data-retro="askjeeves2000"][data-scheme="dark"]
+  #options-popup
+  .menu-value,
 :root[data-retro="askjeeves2000"][data-scheme="dark"] #options-popup .slider {
   background: #0a0a20 !important;
   color: #e8e8d8;
   border-color: #55557a !important;
 }
 
-:root[data-retro="askjeeves2000"][data-scheme="dark"] #options-popup input:checked + .slider::after {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]
+  #options-popup
+  input:checked
+  + .slider::after {
   color: #e8e8d8;
 }

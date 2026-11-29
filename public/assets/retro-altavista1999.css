@@ -15,9 +15,12 @@
   scrollbar-gutter: auto;
 }
 
-:root[data-retro="altavista1999"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *),
-:root[data-retro="altavista1999"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::before,
-:root[data-retro="altavista1999"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::after {
+:root[data-retro="altavista1999"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *),
+:root[data-retro="altavista1999"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::before,
+:root[data-retro="altavista1999"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::after {
   border-radius: 0 !important;
   box-shadow: none !important;
   transition: none !important;
@@ -134,7 +137,10 @@
   outline: 0;
 }
 
-:root[data-retro="altavista1999"] .search-container .search-bar input[name="q"] {
+:root[data-retro="altavista1999"]
+  .search-container
+  .search-bar
+  input[name="q"] {
   all: revert;
   width: 404px;
   height: auto;
@@ -435,7 +441,9 @@
   padding-left: 0;
 }
 
-:root[data-retro="altavista1999"] article.result.web-result .result-content::before {
+:root[data-retro="altavista1999"]
+  article.result.web-result
+  .result-content::before {
   content: counter(av) ". ";
   font-weight: bold;
   float: left;
@@ -528,7 +536,10 @@
   text-decoration-line: underline;
 }
 
-:root[data-retro="altavista1999"] .search-container .search-bar input[name="q"]:focus {
+:root[data-retro="altavista1999"]
+  .search-container
+  .search-bar
+  input[name="q"]:focus {
   outline: 0;
 }
 
@@ -598,7 +609,9 @@
   content: url("/s/retro-altavista1999-logo-dark.png");
 }
 
-:root[data-retro="altavista1999"][data-scheme="dark"]:not([data-page="home"]) .retro-logo img {
+:root[data-retro="altavista1999"][data-scheme="dark"]:not([data-page="home"])
+  .retro-logo
+  img {
   content: url("/s/retro-altavista1999-results-dark.png");
 }
 
@@ -620,7 +633,10 @@
   color: #ffcc66;
 }
 
-:root[data-retro="altavista1999"][data-scheme="dark"] .search-container .search-bar input[name="q"] {
+:root[data-retro="altavista1999"][data-scheme="dark"]
+  .search-container
+  .search-bar
+  input[name="q"] {
   color: #dde4f2;
   background: #050c1f;
   border-color: #3366cc;
@@ -652,7 +668,9 @@
   color: #8f9cc0;
 }
 
-:root[data-retro="altavista1999"][data-scheme="dark"] .av-list .av-dart::before {
+:root[data-retro="altavista1999"][data-scheme="dark"]
+  .av-list
+  .av-dart::before {
   border-left-color: #ffcc66;
 }
 
@@ -765,7 +783,10 @@
 
 :root[data-retro="altavista1999"] .news-result-title {
   order: -1;
-  font: bold 16px "Times New Roman", Times, serif !important;
+  font:
+    bold 16px "Times New Roman",
+    Times,
+    serif !important;
   color: #000099 !important;
   text-decoration: underline;
   margin: 0 !important;
@@ -781,7 +802,10 @@
 
 :root[data-retro="altavista1999"] .news-result-desc {
   order: 0;
-  font: 16px "Times New Roman", Times, serif !important;
+  font:
+    16px "Times New Roman",
+    Times,
+    serif !important;
   color: #000 !important;
   text-decoration: none !important;
   margin: 0 0 0 40px !important;
@@ -860,7 +884,10 @@
 }
 
 :root[data-retro="altavista1999"] .image-detail-title {
-  font: bold 16px "Times New Roman", Times, serif !important;
+  font:
+    bold 16px "Times New Roman",
+    Times,
+    serif !important;
   color: #000 !important;
 }
 
@@ -874,13 +901,19 @@
 }
 
 :root[data-retro="altavista1999"] .image-detail-dimensions {
-  font: 13px "Times New Roman", Times, serif !important;
+  font:
+    13px "Times New Roman",
+    Times,
+    serif !important;
   color: #808080 !important;
 }
 
 :root[data-retro="altavista1999"] .image-detail-actions a {
   all: unset;
-  font: 13px Arial, Helvetica, sans-serif;
+  font:
+    13px Arial,
+    Helvetica,
+    sans-serif;
   color: #000099 !important;
   text-decoration: underline !important;
   cursor: pointer;
@@ -910,7 +943,10 @@
   background: #ffcc66 !important;
 }
 
-:root[data-retro="altavista1999"][data-scheme="dark"] .options-popup #open-settings span,
+:root[data-retro="altavista1999"][data-scheme="dark"]
+  .options-popup
+  #open-settings
+  span,
 :root[data-retro="altavista1999"][data-scheme="dark"] .news-result-title,
 :root[data-retro="altavista1999"][data-scheme="dark"] .image-detail-actions a {
   color: #99ccff !important;
@@ -918,12 +954,19 @@
 
 :root[data-retro="altavista1999"][data-scheme="dark"] .news-result-link,
 :root[data-retro="altavista1999"][data-scheme="dark"] .news-result-desc,
-:root[data-retro="altavista1999"][data-scheme="dark"] .news-result-title::before,
+:root[data-retro="altavista1999"][data-scheme="dark"]
+  .news-result-title::before,
 :root[data-retro="altavista1999"][data-scheme="dark"] .news-result-site::before,
 :root[data-retro="altavista1999"][data-scheme="dark"] .image-detail-title,
-:root[data-retro="altavista1999"][data-scheme="dark"] .image-detail-source span::before,
-:root[data-retro="altavista1999"][data-scheme="dark"] .image-detail-actions a::before,
-:root[data-retro="altavista1999"][data-scheme="dark"] .image-detail-actions a::after {
+:root[data-retro="altavista1999"][data-scheme="dark"]
+  .image-detail-source
+  span::before,
+:root[data-retro="altavista1999"][data-scheme="dark"]
+  .image-detail-actions
+  a::before,
+:root[data-retro="altavista1999"][data-scheme="dark"]
+  .image-detail-actions
+  a::after {
   color: #dde4f2 !important;
 }
 
@@ -961,7 +1004,10 @@
     height: auto;
   }
 
-  :root[data-retro="altavista1999"] .search-container .search-bar input[name="q"] {
+  :root[data-retro="altavista1999"]
+    .search-container
+    .search-bar
+    input[name="q"] {
     width: auto;
     flex: 1;
     min-width: 0;

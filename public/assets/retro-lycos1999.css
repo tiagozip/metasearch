@@ -27,9 +27,12 @@
   display: block !important;
 }
 
-:root[data-retro="lycos1999"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *),
-:root[data-retro="lycos1999"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::before,
-:root[data-retro="lycos1999"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::after {
+:root[data-retro="lycos1999"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *),
+:root[data-retro="lycos1999"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::before,
+:root[data-retro="lycos1999"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::after {
   border-radius: 0 !important;
   box-shadow: none !important;
   transition: none !important;
@@ -105,7 +108,10 @@
   width: 701px;
   height: 20px;
   background: #eee;
-  font: 10px verdana, helvetica, sans-serif;
+  font:
+    10px verdana,
+    helvetica,
+    sans-serif;
   padding-right: 4px;
   box-sizing: border-box;
   white-space: nowrap;
@@ -146,7 +152,10 @@
 }
 
 :root[data-retro="lycos1999"] .ly-for {
-  font: bold 13px verdana, helvetica, sans-serif;
+  font:
+    bold 13px verdana,
+    helvetica,
+    sans-serif;
   padding: 10px 2px 0;
 }
 
@@ -185,7 +194,10 @@
 :root[data-retro="lycos1999"] .ly-sub {
   margin: -6px 0 0 110px;
   text-align: center;
-  font: 10px verdana, helvetica, sans-serif;
+  font:
+    10px verdana,
+    helvetica,
+    sans-serif;
   padding: 2px;
 }
 
@@ -205,7 +217,10 @@
 :root[data-retro="lycos1999"] .ly-tools {
   width: 550px;
   margin: 18px auto 0;
-  font: 10px/1.3 verdana, helvetica, sans-serif;
+  font:
+    10px / 1.3 verdana,
+    helvetica,
+    sans-serif;
   text-align: center;
 }
 
@@ -213,7 +228,10 @@
   width: 600px;
   margin: 28px auto 8px;
   text-align: center;
-  font: 10px/1.25 verdana, helvetica, sans-serif;
+  font:
+    10px / 1.25 verdana,
+    helvetica,
+    sans-serif;
 }
 
 :root[data-retro="lycos1999"] .ly-foot p {
@@ -232,7 +250,10 @@
   gap: 0;
   margin-top: 6px;
   background: #fc0;
-  font: bold 11px verdana, helvetica, sans-serif;
+  font:
+    bold 11px verdana,
+    helvetica,
+    sans-serif;
   position: static !important;
 }
 
@@ -255,7 +276,10 @@
   background: #ffc !important;
   color: #000 !important;
   border: 1px solid #cc9 !important;
-  font: 11px verdana, helvetica, sans-serif !important;
+  font:
+    11px verdana,
+    helvetica,
+    sans-serif !important;
 }
 
 :root[data-retro="lycos1999"] .body {
@@ -278,7 +302,10 @@
   display: block;
   background: #ffc;
   border: 1px solid #cc9;
-  font: 12px verdana, helvetica, sans-serif;
+  font:
+    12px verdana,
+    helvetica,
+    sans-serif;
   padding: 4px;
   margin: 10px 0 12px;
 }
@@ -291,7 +318,8 @@
 }
 
 :root[data-retro="lycos1999"] .retro-stats::after {
-  content: "Showing Results 1-" attr(data-count) " of " attr(data-total) " for " attr(data-q);
+  content: "Showing Results 1-" attr(data-count) " of " attr(data-total) " for "
+    attr(data-q);
 }
 
 :root[data-retro="lycos1999"] #results-all {
@@ -316,7 +344,10 @@
   padding: 0 0 0 26px !important;
   position: relative;
   counter-increment: ly;
-  font: 13px verdana, helvetica, sans-serif;
+  font:
+    13px verdana,
+    helvetica,
+    sans-serif;
 }
 
 :root[data-retro="lycos1999"] article.result::before {
@@ -325,7 +356,10 @@
   left: 0;
   width: 22px;
   text-align: right;
-  font: 13px verdana, helvetica, sans-serif;
+  font:
+    13px verdana,
+    helvetica,
+    sans-serif;
 }
 
 :root[data-retro="lycos1999"] article.result .result-content {
@@ -338,7 +372,10 @@
 :root[data-retro="lycos1999"] .result-title {
   all: unset;
   display: inline !important;
-  font: bold 13px verdana, helvetica, sans-serif !important;
+  font:
+    bold 13px verdana,
+    helvetica,
+    sans-serif !important;
   color: #00f !important;
   text-decoration: underline !important;
   cursor: pointer;
@@ -356,7 +393,10 @@
 :root[data-retro="lycos1999"] .result-desc {
   all: unset;
   display: block !important;
-  font: 12px/1.25 verdana, helvetica, sans-serif !important;
+  font:
+    12px / 1.25 verdana,
+    helvetica,
+    sans-serif !important;
   color: #000 !important;
   margin: 1px 0 0 !important;
   -webkit-line-clamp: unset !important;
@@ -372,7 +412,10 @@
 
 :root[data-retro="lycos1999"] .retro-url {
   display: block;
-  font: 10px verdana, helvetica, sans-serif;
+  font:
+    10px verdana,
+    helvetica,
+    sans-serif;
   font-style: normal;
   color: #666;
 }
@@ -392,7 +435,10 @@
 
 :root[data-retro="lycos1999"] #loading-indicator {
   color: #666;
-  font: 11px verdana, helvetica, sans-serif;
+  font:
+    11px verdana,
+    helvetica,
+    sans-serif;
 }
 
 :root[data-retro="lycos1999"] .image-grid,
@@ -407,12 +453,18 @@
   row-gap: 22px;
   width: 430px;
   margin: 30px auto 0;
-  font: 10px verdana, helvetica, sans-serif;
+  font:
+    10px verdana,
+    helvetica,
+    sans-serif;
 }
 
 :root[data-retro="lycos1999"] .ly-dir h3 {
   margin: 0;
-  font: bold 17px verdana, helvetica, sans-serif;
+  font:
+    bold 17px verdana,
+    helvetica,
+    sans-serif;
 }
 
 :root[data-retro="lycos1999"] .ly-foot {
@@ -478,7 +530,9 @@
   content: url(/s/retro-lycos1999-dog-dark.png);
 }
 
-:root[data-retro="lycos1999"][data-scheme="dark"] .search-bar button[type="submit"] {
+:root[data-retro="lycos1999"][data-scheme="dark"]
+  .search-bar
+  button[type="submit"] {
   background-image: url(/s/retro-lycos1999-ggi-dark.png) !important;
 }
 
@@ -488,7 +542,9 @@
   border-color: #555;
 }
 
-:root[data-retro="lycos1999"][data-scheme="dark"]:not([data-page="home"]) header nav.tabs {
+:root[data-retro="lycos1999"][data-scheme="dark"]:not([data-page="home"])
+  header
+  nav.tabs {
   background: #c90;
 }
 
@@ -623,7 +679,11 @@
   background: #ffc !important;
   color: #000 !important;
   border: 2px outset #cc9 !important;
-  font: 11px Verdana, Arial, Geneva, sans-serif !important;
+  font:
+    11px Verdana,
+    Arial,
+    Geneva,
+    sans-serif !important;
   font-style: normal !important;
   text-align: left !important;
   scale: none !important;
@@ -641,7 +701,11 @@
   width: 100%;
   box-sizing: border-box;
   padding: 3px 0;
-  font: 11px Verdana, Arial, Geneva, sans-serif;
+  font:
+    11px Verdana,
+    Arial,
+    Geneva,
+    sans-serif;
   color: #000;
   cursor: default;
 }
@@ -679,7 +743,9 @@
   appearance: auto !important;
   width: 110px !important;
   height: 19px;
-  font: 11px Arial, sans-serif;
+  font:
+    11px Arial,
+    sans-serif;
   color: #000;
   background: #fff;
   border: 1px solid #767676;
@@ -698,7 +764,11 @@
   all: unset;
   display: block !important;
   padding: 2px 0;
-  font: 11px Verdana, Arial, Geneva, sans-serif;
+  font:
+    11px Verdana,
+    Arial,
+    Geneva,
+    sans-serif;
   color: #00f;
   text-decoration: underline;
   cursor: pointer;
@@ -724,7 +794,9 @@
   border-color: #6b6230;
 }
 
-:root[data-retro="lycos1999"][data-scheme="dark"] #options-popup #open-settings {
+:root[data-retro="lycos1999"][data-scheme="dark"]
+  #options-popup
+  #open-settings {
   color: #7fb2ff;
 }
 
@@ -744,7 +816,11 @@
   all: unset;
   display: block;
   font-size: 0 !important;
-  font: bold 11px Verdana, Arial, Geneva, sans-serif;
+  font:
+    bold 11px Verdana,
+    Arial,
+    Geneva,
+    sans-serif;
   color: #900;
   margin: 0 0 4px;
 }
@@ -774,7 +850,11 @@
   list-style: square outside;
   margin: 0 0 3px;
   width: auto !important;
-  font: 12px Verdana, Arial, Geneva, sans-serif;
+  font:
+    12px Verdana,
+    Arial,
+    Geneva,
+    sans-serif;
   color: #000;
   cursor: pointer;
 }
@@ -797,7 +877,11 @@
   all: unset;
   display: inline !important;
   margin-left: 6px;
-  font: 10px Verdana, Arial, Geneva, sans-serif;
+  font:
+    10px Verdana,
+    Arial,
+    Geneva,
+    sans-serif;
   color: #666;
 }
 
@@ -810,7 +894,10 @@
   text-decoration: none;
 }
 
-:root[data-retro="lycos1999"] .news-section .news-card-header + .news-card-title {
+:root[data-retro="lycos1999"]
+  .news-section
+  .news-card-header
+  + .news-card-title {
   display: inline !important;
 }
 
@@ -834,11 +921,15 @@
   order: 2;
 }
 
-:root[data-retro="lycos1999"][data-scheme="dark"] .news-section .news-card-title {
+:root[data-retro="lycos1999"][data-scheme="dark"]
+  .news-section
+  .news-card-title {
   color: #7fb2ff;
 }
 
-:root[data-retro="lycos1999"][data-scheme="dark"] .news-section .news-card-header,
+:root[data-retro="lycos1999"][data-scheme="dark"]
+  .news-section
+  .news-card-header,
 :root[data-retro="lycos1999"][data-scheme="dark"] .news-section > h3 {
   color: #9a9aa8;
 }
@@ -866,7 +957,11 @@
   left: 0;
   width: 18px;
   text-align: right;
-  font: 13px Verdana, Arial, Geneva, sans-serif;
+  font:
+    13px Verdana,
+    Arial,
+    Geneva,
+    sans-serif;
   color: #000;
 }
 
@@ -891,7 +986,11 @@
   all: unset;
   order: 3;
   display: block !important;
-  font: 10px Verdana, Arial, Geneva, sans-serif !important;
+  font:
+    10px Verdana,
+    Arial,
+    Geneva,
+    sans-serif !important;
   color: #666 !important;
 }
 
@@ -907,7 +1006,11 @@
   all: unset;
   order: 1;
   display: block !important;
-  font: bold 13px Verdana, Arial, Geneva, sans-serif !important;
+  font:
+    bold 13px Verdana,
+    Arial,
+    Geneva,
+    sans-serif !important;
   color: #00f !important;
   text-decoration: underline !important;
 }
@@ -916,7 +1019,11 @@
   all: unset;
   order: 2;
   display: block !important;
-  font: 12px/1.3 Verdana, Arial, Geneva, sans-serif !important;
+  font:
+    12px / 1.3 Verdana,
+    Arial,
+    Geneva,
+    sans-serif !important;
   color: #000 !important;
   mask-image: none !important;
   -webkit-mask-image: none !important;
@@ -941,7 +1048,11 @@
   background: #ffc !important;
   color: #000 !important;
   border: 1px solid #808080 !important;
-  font: 11px Verdana, Arial, Geneva, sans-serif !important;
+  font:
+    11px Verdana,
+    Arial,
+    Geneva,
+    sans-serif !important;
 }
 
 :root[data-retro="lycos1999"] .image-detail-panel * {
@@ -980,7 +1091,11 @@
 }
 
 :root[data-retro="lycos1999"] .image-detail-title {
-  font: bold 13px Verdana, Arial, Geneva, sans-serif !important;
+  font:
+    bold 13px Verdana,
+    Arial,
+    Geneva,
+    sans-serif !important;
   color: #000 !important;
 }
 
@@ -999,7 +1114,11 @@
   all: unset;
   display: inline-block !important;
   padding: 1px 8px;
-  font: 11px Verdana, Arial, Geneva, sans-serif !important;
+  font:
+    11px Verdana,
+    Arial,
+    Geneva,
+    sans-serif !important;
   color: #000 !important;
   background: #c0c0c0 !important;
   border: 2px outset #fff;
@@ -1027,11 +1146,15 @@
   color: #7fb2ff !important;
 }
 
-:root[data-retro="lycos1999"] #loading-indicator.visible:has(.result-skeleton)::before {
+:root[data-retro="lycos1999"]
+  #loading-indicator.visible:has(.result-skeleton)::before {
   content: "Searching...";
   display: block;
   padding: 8px 0;
-  font: 11px verdana, helvetica, sans-serif;
+  font:
+    11px verdana,
+    helvetica,
+    sans-serif;
   color: #666;
 }
 
@@ -1066,7 +1189,10 @@
   min-width: 0;
   text-align: center;
   padding: 3px 0;
-  font: 10px verdana, helvetica, sans-serif;
+  font:
+    10px verdana,
+    helvetica,
+    sans-serif;
   color: #000;
   border-left: 1px solid #cc9;
   cursor: pointer;
@@ -1090,7 +1216,10 @@
 
 :root[data-retro="lycos1999"] .rich-weather .wx-stats {
   margin: 4px 0 0;
-  font: 11px verdana, helvetica, sans-serif;
+  font:
+    11px verdana,
+    helvetica,
+    sans-serif;
 }
 
 :root[data-retro="lycos1999"][data-scheme="dark"] .rich-weather {
@@ -1107,9 +1236,13 @@
   border-color: #6b6230;
 }
 
-:root[data-retro="lycos1999"][data-scheme="dark"] .rich-weather .wx-day[aria-pressed="true"],
+:root[data-retro="lycos1999"][data-scheme="dark"]
+  .rich-weather
+  .wx-day[aria-pressed="true"],
 :root[data-retro="lycos1999"][data-scheme="dark"] .rich-weather .wx-day.active,
-:root[data-retro="lycos1999"][data-scheme="dark"] .rich-weather .wx-day.selected {
+:root[data-retro="lycos1999"][data-scheme="dark"]
+  .rich-weather
+  .wx-day.selected {
   background: #c90;
   color: #000;
 }
@@ -1122,13 +1255,19 @@
 }
 
 :root[data-retro="lycos1999"] .rich-result.w .w-title {
-  font: bold 12px verdana, helvetica, sans-serif !important;
+  font:
+    bold 12px verdana,
+    helvetica,
+    sans-serif !important;
   color: #900 !important;
 }
 
 :root[data-retro="lycos1999"] .rich-result.w .w-sub,
 :root[data-retro="lycos1999"] .rich-result.w .w-cur-rate {
-  font: 10px verdana, helvetica, sans-serif !important;
+  font:
+    10px verdana,
+    helvetica,
+    sans-serif !important;
   color: #666 !important;
 }
 
@@ -1141,7 +1280,10 @@
 
 :root[data-retro="lycos1999"] .rich-result.w input,
 :root[data-retro="lycos1999"] .rich-result.w select {
-  font: 12px verdana, helvetica, sans-serif !important;
+  font:
+    12px verdana,
+    helvetica,
+    sans-serif !important;
   color: #000 !important;
   background: #fff !important;
   border: 2px inset #eee !important;

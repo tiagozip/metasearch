@@ -23,9 +23,12 @@
   --duration-slow: 0s;
 }
 
-:root[data-retro="yahoo2005"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *),
-:root[data-retro="yahoo2005"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::before,
-:root[data-retro="yahoo2005"] *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::after {
+:root[data-retro="yahoo2005"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *),
+:root[data-retro="yahoo2005"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::before,
+:root[data-retro="yahoo2005"]
+  *:not(:is(.mss, .mss-modal), :is(.mss, .mss-modal) *)::after {
   border-radius: 0 !important;
   box-shadow: none !important;
   transition: none !important;
@@ -36,7 +39,11 @@
 :root[data-retro="yahoo2005"] body {
   background: #fff;
   color: #000;
-  font: 83%/1.22em arial, helvetica, clean, sans-serif;
+  font:
+    83% / 1.22em arial,
+    helvetica,
+    clean,
+    sans-serif;
   display: block;
   min-height: 0;
 }
@@ -60,7 +67,10 @@
   background: #f2f2f2;
   border-bottom: 1px solid #d9d9d9;
   padding: 2px 10px;
-  font: 77% verdana, arial, sans-serif;
+  font:
+    77% verdana,
+    arial,
+    sans-serif;
   text-align: left;
   line-height: 1.1em;
 }
@@ -120,7 +130,7 @@
 }
 
 :root[data-retro="yahoo2005"] .y-tabs em {
-  font: 78%/1.2em verdana;
+  font: 78% / 1.2em verdana;
   font-style: italic;
 }
 
@@ -145,12 +155,17 @@
   display: block;
 }
 
-:root[data-retro="yahoo2005"] .search-container .search-bar input:not([type="hidden"]) {
+:root[data-retro="yahoo2005"]
+  .search-container
+  .search-bar
+  input:not([type="hidden"]) {
   height: auto;
   border: 1px solid #7f9db9;
   background: #fff;
   color: #000;
-  font: 13.33px arial, sans-serif;
+  font:
+    13.33px arial,
+    sans-serif;
   padding: 2px 3px;
   caret-color: auto;
   field-sizing: fixed;
@@ -166,7 +181,9 @@
   transform: none;
   scale: 1;
   display: inline-block;
-  font: 13.33px arial, sans-serif;
+  font:
+    13.33px arial,
+    sans-serif;
   color: #000;
   background: #ece9d8;
   border: 2px outset #f0f0f0;
@@ -177,7 +194,7 @@
 
 :root[data-retro="yahoo2005"] .retro-footer {
   text-align: center;
-  font: 78%/1.2em arial;
+  font: 78% / 1.2em arial;
   margin: 20px 0;
   clear: both;
 }
@@ -223,11 +240,13 @@
 
 :root[data-retro="yahoo2005"][data-page="home"] .y-label {
   display: block;
-  font: italic bold 78%/1.2em verdana;
+  font: italic bold 78% / 1.2em verdana;
   text-align: left;
 }
 
-:root[data-retro="yahoo2005"][data-page="home"] .search-bar input:not([type="hidden"]) {
+:root[data-retro="yahoo2005"][data-page="home"]
+  .search-bar
+  input:not([type="hidden"]) {
   display: block;
   width: 32em;
   margin: 5px auto 0;
@@ -250,7 +269,7 @@
 :root[data-retro="yahoo2005"][data-page="home"] .y-side a {
   display: block;
   white-space: nowrap;
-  font: 78%/1.2em verdana;
+  font: 78% / 1.2em verdana;
 }
 
 :root[data-retro="yahoo2005"][data-page="home"] .y-try {
@@ -294,7 +313,9 @@
   margin: 0 0 4px -0.48em;
 }
 
-:root[data-retro="yahoo2005"]:not([data-page="home"]) .search-bar input:not([type="hidden"]) {
+:root[data-retro="yahoo2005"]:not([data-page="home"])
+  .search-bar
+  input:not([type="hidden"]) {
   width: 32em;
   margin-right: 4px;
   vertical-align: middle;
@@ -310,7 +331,7 @@
 }
 
 :root[data-retro="yahoo2005"]:not([data-page="home"]) .y-side {
-  font: 78%/1.2em verdana;
+  font: 78% / 1.2em verdana;
   margin-left: 8px;
   white-space: nowrap;
 }
@@ -336,7 +357,9 @@
   background: #fff;
   color: #000;
   border: 1px solid #7f9db9;
-  font: 13px arial, sans-serif;
+  font:
+    13px arial,
+    sans-serif;
 }
 
 :root[data-retro="yahoo2005"] .retro-stats {
@@ -357,7 +380,7 @@
 
 :root[data-retro="yahoo2005"] .retro-stats p {
   margin: 0;
-  font: 78%/1.2em verdana;
+  font: 78% / 1.2em verdana;
   color: #000;
 }
 
@@ -404,7 +427,9 @@
 :root[data-retro="yahoo2005"] #results-all .result-title {
   display: inline;
   color: #0000de;
-  font: 100%/1.22em arial, sans-serif;
+  font:
+    100% / 1.22em arial,
+    sans-serif;
   text-decoration: underline;
   text-underline-offset: auto;
   margin: 0;
@@ -422,7 +447,9 @@
 :root[data-retro="yahoo2005"] #results-all .result-desc {
   display: block;
   color: #000;
-  font: 100%/1.22em arial, sans-serif;
+  font:
+    100% / 1.22em arial,
+    sans-serif;
   margin: 0;
   -webkit-line-clamp: unset;
   overflow: visible;
@@ -577,12 +604,16 @@
 :root[data-retro="yahoo2005"][data-scheme="dark"] .faq-section a,
 :root[data-retro="yahoo2005"][data-scheme="dark"] .rich-result a,
 :root[data-retro="yahoo2005"][data-scheme="dark"] aside#sidebar a,
-:root[data-retro="yahoo2005"][data-scheme="dark"][data-page="images"] #results-all a {
+:root[data-retro="yahoo2005"][data-scheme="dark"][data-page="images"]
+  #results-all
+  a {
   color: #8ea6ff;
 }
 
 :root[data-retro="yahoo2005"][data-scheme="dark"] a:visited,
-:root[data-retro="yahoo2005"][data-scheme="dark"] #results-all .result-title:visited {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  #results-all
+  .result-title:visited {
   color: #c09be8;
 }
 
@@ -612,13 +643,19 @@
   background: #332d4a;
 }
 
-:root[data-retro="yahoo2005"][data-scheme="dark"] .search-container .search-bar input:not([type="hidden"]) {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .search-container
+  .search-bar
+  input:not([type="hidden"]) {
   border-color: #6a78a8;
   background: #0f0e16;
   color: #f0eef6;
 }
 
-:root[data-retro="yahoo2005"][data-scheme="dark"] .search-container .search-bar button {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .search-container
+  .search-bar
+  button {
   color: #e6e4ee;
   background: #3a3550;
   border-color: #5f5878 #1c1928 #1c1928 #5f5878;
@@ -639,9 +676,14 @@
 :root[data-retro="yahoo2005"][data-scheme="dark"] .retro-stats h2,
 :root[data-retro="yahoo2005"][data-scheme="dark"] .retro-stats p,
 :root[data-retro="yahoo2005"][data-scheme="dark"] #results-all .result-desc,
-:root[data-retro="yahoo2005"][data-scheme="dark"] #results-all .result-desc strong,
-:root[data-retro="yahoo2005"][data-scheme="dark"][data-page="images"] #results-all,
-:root[data-retro="yahoo2005"][data-scheme="dark"][data-page="news"] #results-all {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  #results-all
+  .result-desc
+  strong,
+:root[data-retro="yahoo2005"][data-scheme="dark"][data-page="images"]
+  #results-all,
+:root[data-retro="yahoo2005"][data-scheme="dark"][data-page="news"]
+  #results-all {
   color: #e6e4ee;
 }
 
@@ -671,7 +713,9 @@
   color: #9a96aa;
 }
 
-:root[data-retro="yahoo2005"][data-scheme="dark"][data-page="images"] #results-all img {
+:root[data-retro="yahoo2005"][data-scheme="dark"][data-page="images"]
+  #results-all
+  img {
   border-color: #8ea6ff;
 }
 
@@ -750,7 +794,11 @@
   rotate: 45deg;
   transition: none;
 }
-:root[data-retro="yahoo2005"] .options-popup .switch input:checked + .slider::before {
+:root[data-retro="yahoo2005"]
+  .options-popup
+  .switch
+  input:checked
+  + .slider::before {
   display: block;
   translate: none;
 }
@@ -775,7 +823,10 @@
   font-weight: bold;
   text-decoration: none;
 }
-:root[data-retro="yahoo2005"] .rich-weather .wx-tab:not(.wx-tab-on) .wx-tab-label {
+:root[data-retro="yahoo2005"]
+  .rich-weather
+  .wx-tab:not(.wx-tab-on)
+  .wx-tab-label {
   color: #0000de;
   text-decoration: underline;
 }
@@ -836,7 +887,9 @@
 :root[data-retro="yahoo2005"] .image-detail-panel::after {
   display: none;
 }
-:root[data-retro="yahoo2005"] .image-detail-panel :is(button, a, img, .image-detail-preview) {
+:root[data-retro="yahoo2005"]
+  .image-detail-panel
+  :is(button, a, img, .image-detail-preview) {
   border-radius: 0;
   box-shadow: none;
 }
@@ -896,7 +949,9 @@
   position: relative;
   font-size: 11px;
 }
-:root[data-retro="yahoo2005"][data-scheme="dark"] .options-popup .menu-value::after {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .options-popup
+  .menu-value::after {
   content: "";
   position: absolute;
   right: 4px;
@@ -910,16 +965,26 @@
   width: 13px;
   height: 13px;
 }
-:root[data-retro="yahoo2005"][data-scheme="dark"] .options-popup .switch .slider {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .options-popup
+  .switch
+  .slider {
   border-radius: 0;
   border: 1px solid #5a5470;
   background: #0f0e15;
   transition: none;
 }
-:root[data-retro="yahoo2005"][data-scheme="dark"] .options-popup .switch input:checked + .slider {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .options-popup
+  .switch
+  input:checked
+  + .slider {
   background: #0f0e15;
 }
-:root[data-retro="yahoo2005"][data-scheme="dark"] .options-popup .switch .slider::before {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .options-popup
+  .switch
+  .slider::before {
   display: none;
   top: 1px;
   left: 4px;
@@ -933,7 +998,11 @@
   rotate: 45deg;
   transition: none;
 }
-:root[data-retro="yahoo2005"][data-scheme="dark"] .options-popup .switch input:checked + .slider::before {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .options-popup
+  .switch
+  input:checked
+  + .slider::before {
   display: block;
   translate: none;
 }
@@ -945,7 +1014,10 @@
   stroke-width: 1.5;
   stroke-linecap: butt;
 }
-:root[data-retro="yahoo2005"][data-scheme="dark"] .rich-weather .wx-chart.wind .wx-line {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .rich-weather
+  .wx-chart.wind
+  .wx-line {
   stroke-dasharray: 3 3;
 }
 :root[data-retro="yahoo2005"][data-scheme="dark"] .rich-weather .wx-tab,
@@ -954,11 +1026,17 @@
   background: none;
   box-shadow: none;
 }
-:root[data-retro="yahoo2005"][data-scheme="dark"] .rich-weather .wx-tab-on .wx-tab-label {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .rich-weather
+  .wx-tab-on
+  .wx-tab-label {
   font-weight: bold;
   text-decoration: none;
 }
-:root[data-retro="yahoo2005"][data-scheme="dark"] .rich-weather .wx-tab:not(.wx-tab-on) .wx-tab-label {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .rich-weather
+  .wx-tab:not(.wx-tab-on)
+  .wx-tab-label {
   color: #8ea6ff;
   text-decoration: underline;
 }
@@ -971,7 +1049,10 @@
   background: #1f1c2b;
   gap: 0;
 }
-:root[data-retro="yahoo2005"][data-scheme="dark"] .rich-weather .wx-day + .wx-day {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .rich-weather
+  .wx-day
+  + .wx-day {
   border-left: 1px solid #3a3550;
 }
 :root[data-retro="yahoo2005"][data-scheme="dark"] .news-gallery {
@@ -1019,7 +1100,9 @@
 :root[data-retro="yahoo2005"][data-scheme="dark"] .image-detail-panel::after {
   display: none;
 }
-:root[data-retro="yahoo2005"][data-scheme="dark"] .image-detail-panel :is(button, a, img, .image-detail-preview) {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .image-detail-panel
+  :is(button, a, img, .image-detail-preview) {
   border-radius: 0;
   box-shadow: none;
 }
@@ -1037,7 +1120,9 @@
   animation: none;
   height: 10px;
 }
-:root[data-retro="yahoo2005"][data-scheme="dark"] .result-skeleton .sk:first-child {
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  .result-skeleton
+  .sk:first-child {
   background: #262236;
 }
 
@@ -1076,13 +1161,18 @@
     width: 100%;
   }
 
-  :root[data-retro="yahoo2005"][data-page="home"] .search-container .search-bar {
+  :root[data-retro="yahoo2005"][data-page="home"]
+    .search-container
+    .search-bar {
     flex: 1 1 100%;
     min-width: 0;
     width: 100%;
   }
 
-  :root[data-retro="yahoo2005"][data-page="home"] .search-container .search-bar input {
+  :root[data-retro="yahoo2005"][data-page="home"]
+    .search-container
+    .search-bar
+    input {
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
