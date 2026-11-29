@@ -35,7 +35,8 @@ const cite = (art) => {
   if (art.querySelector(".retro-url")) return;
   const url = art.dataset.url;
   if (!url) return;
-  const clean = url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const clean =
+    art.dataset.display ?? url.replace(/^https?:\/\//, "").replace(/\/$/, "");
   art
     .querySelector(".result-content")
     ?.append(ctx.el("cite", { className: "retro-url", textContent: clean }));

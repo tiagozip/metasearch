@@ -14,6 +14,7 @@ import * as maps from "./search/maps.js";
 import searchMixed from "./search/mixed.js";
 import { reverseImage, rimgEngines } from "./search/rimg.js";
 import { runSearch } from "./search/run.js";
+import { absolutize, resolveToken, TOKEN } from "./search/uncloak.js";
 import * as templates from "./templates.js";
 import {
   enrichTranslation,
@@ -476,16 +477,22 @@ export default new Elysia({ adapter: CloudflareAdapter })
 
     let data;
     try {
-      data = await runSearch({
-        query,
-        type,
-        page,
-        engines: engineOrder(engine),
-        lens: payload.lens,
-        db: env.KAGI_DB,
-        relaySecret: env.RIMG_RELAY_SECRET,
-        clearance: braveClearance(false),
-      });
+      const search = (engines) =>
+        runSearch({
+          query,
+          type,
+          page,
+          engines,
+          lens: payload.lens,
+          db: env.KAGI_DB,
+          relaySecret: env.RIMG_RELAY_SECRET,
+          clearance: braveClearance(false),
+        });
+      data = await search(engineOrder(engine));
+      if (data.search_error) {
+        const retry = await search(["brave"]);
+        if (!retry.search_error) data = retry;
+      }
     } catch (e) {
       set.status = 502;
       return { error: "search failed", detail: String(e?.message || e) };
@@ -495,7 +502,10 @@ export default new Elysia({ adapter: CloudflareAdapter })
       set.status = 502;
       set.headers["cache-control"] = "no-store";
     }
-    return { query, type, page, engine, ...data };
+    return absolutize(
+      { query, type, page, engine, ...data },
+      new URL(request.url).origin,
+    );
   })
   .get("/suggest", async ({ query, set }) => {
     const q = (query?.q || "").toString().replaceAll("\n", " ").trim();
@@ -1977,6 +1987,26 @@ export default new Elysia({ adapter: CloudflareAdapter })
       return { name: q || "", lat: lat || 0, lng: lng || 0, place: null };
     }
     return await maps.enrichPlace(q, lat, lng);
+  })
+  .get("/go/v1/:token", async ({ params, set, redirect, request }) => {
+    set.headers["cache-control"] = "no-store";
+    set.headers["referrer-policy"] = "no-referrer";
+    if (!TOKEN.test(params.token)) {
+      set.status = 400;
+      return "bad link";
+    }
+    if (await limited(env.API_LIMIT, request)) {
+      set.status = 429;
+      return "slow down";
+    }
+    try {
+      const url = await resolveToken(params.token, {
+        clearance: braveClearance(),
+      });
+      if (url) return redirect(url, 302);
+    } catch {}
+    set.status = 502;
+    return "couldn't open this link, try again";
   })
   .get("/s/:file", async ({ params, request }) => {
     if (params.file.includes("/") || params.file.includes("..")) return "no";

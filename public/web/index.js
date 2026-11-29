@@ -125,6 +125,7 @@
 
   const safeUrl = (url) => {
     if (!url) return "#";
+    if (/^\/go\/v1\/[\w-]+$/.test(url)) return url;
     try {
       const parsed = new URL(url);
       if (parsed.protocol === "http:" || parsed.protocol === "https:")
@@ -533,6 +534,11 @@
         urlPath = "";
       }
     } catch {}
+    const cloakedHost = r.display_url ? r.meta_url?.hostname || "" : "";
+    if (cloakedHost) {
+      urlSource = cloakedHost;
+      urlPath = r.display_url;
+    }
 
     const source = document.createElement("div");
     source.className = "result-source";
@@ -628,7 +634,8 @@
 
     const article = document.createElement("article");
     article.className = "result web-result";
-    article.dataset.url = r.url || "";
+    article.dataset.url = cloakedHost ? `https://${cloakedHost}/` : r.url || "";
+    if (cloakedHost) article.dataset.display = r.display_url;
     article.append(content);
 
     if (thumb && (!hasHadWebResult || urlSource.endsWith("wikipedia.org"))) {
