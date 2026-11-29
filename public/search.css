@@ -118,6 +118,36 @@
   background: #0a0a0d;
 }
 
+:root[data-theme="dark"][data-contrast] {
+  --text: #ffffff;
+  --subtext: #e1e5f4;
+  --muted: #bcc2d8;
+  --surface1: #7a7f9c;
+  --text2: #f2f4fc;
+  --text3: #ffffff;
+  --text-dim: #ffffffd0;
+  --rule: #8a8fa8;
+  --hairline: #ffffff66;
+  --outline: rgb(255 255 255 / 0.4);
+  --line: #7a7f9c;
+  --line-strong: #a0a5c0;
+}
+
+:root[data-theme="light"][data-contrast] {
+  --text: #14151f;
+  --subtext: #2e3044;
+  --muted: #454860;
+  --surface1: #7c7f93;
+  --text2: #262836;
+  --text3: #14151f;
+  --text-dim: #14151fd0;
+  --rule: #6c6f85;
+  --hairline: #14151f66;
+  --outline: rgb(20 21 31 / 0.4);
+  --line: #7c7f93;
+  --line-strong: #5c5f77;
+}
+
 :root[data-mascot="spongebob"] {
   --blue: #f4c842;
 }

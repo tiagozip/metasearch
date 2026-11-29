@@ -18,7 +18,8 @@
           q = matchMedia("(prefers-color-scheme: light)"),
           pick = () => (t === "light" ? "light" : t === "dark" || t === "amoled" ? "dark" : q.matches ? "light" : "dark");
         d.dataset.theme = pick();
-        if (t === "amoled" || L.getItem("ms-amoled") === "1") d.dataset.amoled = "";
+        if (t === "amoled") d.dataset.amoled = "";
+        if (L.getItem("ms-contrast") === "1") d.dataset.contrast = "";
         if (t !== "light" && t !== "dark" && t !== "amoled") q.addEventListener("change", () => (d.dataset.theme = pick()));
         const m = L.getItem("ms-mascot");
         if (m && m !== "teto") {
@@ -92,6 +93,20 @@
         --bg: #000;
         --surface0: #131318;
         --surface1: #222228;
+      }
+
+      :root[data-theme="dark"][data-contrast] {
+        --text: #ffffff;
+        --subtext: #e1e5f4;
+        --muted: #bcc2d8;
+        --surface1: #7a7f9c;
+      }
+
+      :root[data-theme="light"][data-contrast] {
+        --text: #14151f;
+        --subtext: #2e3044;
+        --muted: #454860;
+        --surface1: #7c7f93;
       }
 
       :root[data-mascot="spongebob"] {

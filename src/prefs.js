@@ -106,12 +106,8 @@ export function parseCfg(raw) {
     : [];
 
   return {
-    theme: ["light", "dark"].includes(obj.t)
-      ? obj.t
-      : obj.t === "amoled"
-        ? "dark"
-        : "",
-    amoled: obj.am === 1 || obj.t === "amoled",
+    theme: ["light", "dark", "amoled"].includes(obj.t) ? obj.t : "",
+    contrast: obj.hc === 1,
     retro: /^[a-z]+\d{4}$/.test(obj.r) ? obj.r : "",
     retroScheme: ["light", "dark"].includes(obj.rs) ? obj.rs : "",
     mascot: MASCOTS.includes(obj.m) && obj.m !== "teto" ? obj.m : "",
@@ -131,5 +127,5 @@ export function parseCfg(raw) {
 
 export function cfgScript(cfg) {
   const json = JSON.stringify(cfg).replaceAll("<", "\\u003c");
-  return `<script>try{if(confirm("apply the settings from this link? they replace your current settings")){const c=${json},L=localStorage,s=(k,v)=>v?L.setItem(k,v):L.removeItem(k),y="; path=/; max-age=31536000; samesite=lax";s("ms-theme",c.theme);s("ms-amoled",c.amoled?"1":"");s("ms-retro",c.retro);s("ms-retro-scheme",c.retroScheme);s("ms-mascot",c.mascot);s("ms-accent",c.accent);s("ms-newtab",c.newTab?"1":"");s("ms-highlight",c.highlight?"":"0");s("ms-bold",c.bold?"":"0");s("ms-imgbtn",c.imageButton?"1":"");s("ms-wp-fx",c.wallpaperEffect);s("ms-domains",Object.keys(c.domains).length?JSON.stringify(c.domains):"");s("ms-lenses",c.lenses.length?JSON.stringify(c.lenses):"");document.cookie=\`links_only=\${c.linksOnly?1:0}\${y}\`;if(c.engine)document.cookie=\`engine=\${c.engine}\${y}\`;document.cookie=c.safe?\`safesearch=\${c.safe}\${y}\`:"safesearch=; path=/; max-age=0";const u=new URL(location.href);u.searchParams.delete("cfg");if(u.searchParams.has("q"))location.replace(u)}}catch{}</script>`;
+  return `<script>try{if(confirm("apply the settings from this link? they replace your current settings")){const c=${json},L=localStorage,s=(k,v)=>v?L.setItem(k,v):L.removeItem(k),y="; path=/; max-age=31536000; samesite=lax";s("ms-theme",c.theme);s("ms-contrast",c.contrast?"1":"");s("ms-retro",c.retro);s("ms-retro-scheme",c.retroScheme);s("ms-mascot",c.mascot);s("ms-accent",c.accent);s("ms-newtab",c.newTab?"1":"");s("ms-highlight",c.highlight?"":"0");s("ms-bold",c.bold?"":"0");s("ms-imgbtn",c.imageButton?"1":"");s("ms-wp-fx",c.wallpaperEffect);s("ms-domains",Object.keys(c.domains).length?JSON.stringify(c.domains):"");s("ms-lenses",c.lenses.length?JSON.stringify(c.lenses):"");document.cookie=\`links_only=\${c.linksOnly?1:0}\${y}\`;if(c.engine)document.cookie=\`engine=\${c.engine}\${y}\`;document.cookie=c.safe?\`safesearch=\${c.safe}\${y}\`:"safesearch=; path=/; max-age=0";const u=new URL(location.href);u.searchParams.delete("cfg");if(u.searchParams.has("q"))location.replace(u)}}catch{}</script>`;
 }

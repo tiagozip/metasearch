@@ -92,15 +92,30 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
+const applyTheme = () => {
+  const d = document.documentElement;
+  const t = store.get("ms-theme");
+  d.dataset.theme =
+    t === "light"
+      ? "light"
+      : t === "dark" || t === "amoled"
+        ? "dark"
+        : matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark";
+  if (t === "amoled") d.dataset.amoled = "";
+  else delete d.dataset.amoled;
+  if (store.get("ms-contrast") === "1") d.dataset.contrast = "";
+  else delete d.dataset.contrast;
+};
+
 const settingsLink = () => {
   const domains = Object.fromEntries(
     Object.entries(prefs.domains).map(([h, r]) => [h, RULE_KEYS[r]]),
   );
   const cfg = {
-    ...(["light", "dark"].includes(store.get("ms-theme"))
-      ? { t: store.get("ms-theme") }
-      : {}),
-    ...(document.documentElement.dataset.amoled !== undefined ? { am: 1 } : {}),
+    ...(store.get("ms-theme") ? { t: store.get("ms-theme") } : {}),
+    ...(store.get("ms-contrast") === "1" ? { hc: 1 } : {}),
     ...(store.get("ms-retro") ? { r: store.get("ms-retro") } : {}),
     ...(store.get("ms-retro-scheme")
       ? { rs: store.get("ms-retro-scheme") }
@@ -229,15 +244,10 @@ const searchSection = () =>
         },
       ),
     ),
-    toggle(
-      "search by image button",
-      "adds a camera button to the search bar for reverse image search",
-      prefs.imageButton,
-      (on) => {
-        store.set("ms-imgbtn", on ? "1" : "");
-        changed();
-      },
-    ),
+    toggle("search by image button", "", prefs.imageButton, (on) => {
+      store.set("ms-imgbtn", on ? "1" : "");
+      changed();
+    }),
   );
 
 const resultsSection = () =>
@@ -258,7 +268,7 @@ const resultsSection = () =>
     }),
     toggle(
       "highlight answers in people also ask",
-      "marks the main point of each answer",
+      "",
       prefs.highlight,
       (on) => {
         store.set("ms-highlight", on ? "" : "0");
@@ -581,7 +591,7 @@ const domainsSection = () => {
     el(
       "p",
       { className: "mss-row mss-desc mss-intro" },
-      "block sites or move them up or down in your results. wildcards like pinterest.* and regexes work too.",
+      "block sites or move them up or down in your results.",
     ),
     list,
     add,
@@ -832,10 +842,6 @@ const wallpaperRows = () => {
       "span",
       { className: "mss-text" },
       el("span", { className: "mss-label", textContent: "wallpaper effect" }),
-      el("span", {
-        className: "mss-desc",
-        textContent: "drawn over your image",
-      }),
     ),
     effect,
   );
@@ -1017,52 +1023,45 @@ const appearanceSection = () => {
     "appearance",
     el(
       "div",
-      { className: "mss-row mss-stack" },
+      { className: "mss-row" },
       el(
         "span",
         { className: "mss-text" },
         el("span", { className: "mss-label", textContent: "theme" }),
       ),
-      segmented(
-        "theme",
-        [
-          ["", "system"],
-          ["light", "light"],
-          ["dark", "dark"],
-        ],
-        ["light", "dark"].includes(store.get("ms-theme"))
-          ? store.get("ms-theme")
-          : store.get("ms-theme") === "amoled"
-            ? "dark"
-            : "",
-        (v) => {
-          calm();
-          store.set("ms-theme", v);
-          d.dataset.theme =
-            v ||
-            (matchMedia("(prefers-color-scheme: light)").matches
-              ? "light"
-              : "dark");
-          changed();
-        },
-      ),
-    ),
-    toggle(
-      "amoled mode",
-      "pure black background in dark mode",
-      d.dataset.amoled !== undefined,
-      (on) => {
-        calm();
-        if (on) d.dataset.amoled = "";
-        else delete d.dataset.amoled;
-        store.set("ms-amoled", on ? "1" : "");
-        store.set(
-          "ms-theme",
-          store.get("ms-theme") === "amoled" ? "dark" : store.get("ms-theme"),
+      (() => {
+        const stored = store.get("ms-theme");
+        const pick = el(
+          "select",
+          { className: "mss-select", ariaLabel: "theme" },
+          ...[
+            ["", "system"],
+            ["light", "light"],
+            ["dark", "dark"],
+            ["amoled", "amoled"],
+          ].map(([v, text]) =>
+            el("option", {
+              value: v,
+              textContent: text,
+              selected: v === stored,
+            }),
+          ),
         );
-        changed();
-      },
+        pick.addEventListener("change", () => {
+          calm();
+          store.set("ms-theme", pick.value);
+          applyTheme();
+          changed();
+        });
+        return pick;
+      })(),
     ),
+    toggle("high contrast", "", store.get("ms-contrast") === "1", (on) => {
+      calm();
+      store.set("ms-contrast", on ? "1" : "");
+      applyTheme();
+      changed();
+    }),
     el(
       "div",
       { className: "mss-row mss-stack" },
@@ -1070,10 +1069,6 @@ const appearanceSection = () => {
         "span",
         { className: "mss-text" },
         el("span", { className: "mss-label", textContent: "retro theme" }),
-        el("span", {
-          className: "mss-desc",
-          textContent: "dress the whole engine up as an old search engine",
-        }),
       ),
       el("div", { className: "mss-retros" }, ...retroTiles),
     ),
@@ -1197,7 +1192,7 @@ const linkSection = () => {
     }
     for (const k of [
       "ms-theme",
-      "ms-amoled",
+      "ms-contrast",
       "ms-mascot",
       "ms-accent",
       "ms-newtab",

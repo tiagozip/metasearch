@@ -238,6 +238,10 @@ html[data-retro][data-theme="dark"][data-amoled] :is(.mss, .mss-modal) {
   box-shadow: inset 0 0 0 1px var(--mss-line);
 }
 
+.mss-row[hidden] {
+  display: none;
+}
+
 .mss-row {
   display: flex;
   align-items: center;
