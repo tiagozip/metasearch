@@ -34,7 +34,8 @@ test("parseCfg keeps valid settings and drops the rest", () => {
     }),
   );
   expect(cfg).toEqual({
-    theme: "amoled",
+    theme: "dark",
+    amoled: true,
     retro: "bing2013",
     retroScheme: "",
     mascot: "miku",
@@ -101,4 +102,13 @@ test("parseLens builds an engine lens from a link", () => {
   expect(parseLens(enc({ n: "nothing" }))).toBeNull();
   expect(parseLens(enc({ i: ["a.com"] }))).toBeNull();
   expect(parseLens("garbage")).toBeNull();
+});
+
+test("parseCfg accepts the light theme and rejects unknown ones", () => {
+  expect(parseCfg(enc({ t: "light" })).theme).toBe("light");
+  expect(parseCfg(enc({ t: "neon" })).theme).toBe("");
+  expect(parseCfg(enc({ t: "dark", am: 1 }))).toMatchObject({
+    theme: "dark",
+    amoled: true,
+  });
 });

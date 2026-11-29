@@ -45,7 +45,21 @@ html[data-retro] :is(.mss, .mss-modal) {
   }
 }
 
-html[data-retro][data-theme="amoled"] :is(.mss, .mss-modal) {
+html[data-retro][data-theme="light"] :is(.mss, .mss-modal) {
+  color-scheme: light;
+  --text: #4c4f69;
+  --bg: #eff1f5;
+  --surface0: #ccd0da;
+  --surface1: #bcc0cc;
+  --subtext: #6c6f85;
+  --blue: #1e66f5;
+  --muted: #7c7f93;
+  --green: #40a02b;
+  --red: #d20f39;
+  --yellow: #df8e1d;
+}
+
+html[data-retro][data-theme="dark"][data-amoled] :is(.mss, .mss-modal) {
   --bg: #000000;
   --surface0: #131318;
   --surface1: #222228;

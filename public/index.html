@@ -8,7 +8,12 @@
           L = localStorage;
         const a = L.getItem("ms-accent");
         if (a) d.style.setProperty("--blue", a);
-        if (L.getItem("ms-theme") === "amoled") d.dataset.theme = "amoled";
+        const t = L.getItem("ms-theme"),
+          q = matchMedia("(prefers-color-scheme: light)"),
+          pick = () => (t === "light" ? "light" : t === "dark" || t === "amoled" ? "dark" : q.matches ? "light" : "dark");
+        d.dataset.theme = pick();
+        if (t === "amoled" || L.getItem("ms-amoled") === "1") d.dataset.amoled = "";
+        if (t !== "light" && t !== "dark" && t !== "amoled") q.addEventListener("change", () => (d.dataset.theme = pick()));
         const r=L.getItem("ms-retro");if(r&&/^[a-z0-9]+$/.test(r)){d.dataset.retro=r;const k=L.getItem("ms-retro-scheme");d.dataset.scheme=k==="dark"||k==="light"?k:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.write(`<link rel="stylesheet" href="/s/retro-${r}.css"><script type="module" src="/s/retro.js"><\/script>`)}
         const m = L.getItem("ms-mascot");
         if (m && m !== "teto") {
@@ -71,7 +76,21 @@
         --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
       }
 
-      :root[data-theme="amoled"] {
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --text: #4c4f69;
+        --bg: #eff1f5;
+        --surface0: #ccd0da;
+        --surface1: #bcc0cc;
+        --subtext: #6c6f85;
+        --blue: #1e66f5;
+        --muted: #7c7f93;
+        --green: #40a02b;
+        --red: #d20f39;
+        --yellow: #df8e1d;
+      }
+
+      :root[data-theme="dark"][data-amoled] {
         --bg: #000;
         --surface0: #131318;
         --surface1: #222228;
@@ -248,7 +267,7 @@
         gap: 4px 16px;
         font-size: 15px;
         margin-top: 16px;
-        color: #cdd6f769;
+        color: color-mix(in srgb, var(--text) 41%, transparent);
         user-select: none;
         line-height: 1.6;
 

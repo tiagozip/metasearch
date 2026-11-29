@@ -97,7 +97,10 @@ const settingsLink = () => {
     Object.entries(prefs.domains).map(([h, r]) => [h, RULE_KEYS[r]]),
   );
   const cfg = {
-    ...(store.get("ms-theme") === "amoled" ? { t: "amoled" } : {}),
+    ...(["light", "dark"].includes(store.get("ms-theme"))
+      ? { t: store.get("ms-theme") }
+      : {}),
+    ...(document.documentElement.dataset.amoled !== undefined ? { am: 1 } : {}),
     ...(store.get("ms-retro") ? { r: store.get("ms-retro") } : {}),
     ...(store.get("ms-retro-scheme")
       ? { rs: store.get("ms-retro-scheme") }
@@ -1018,6 +1021,54 @@ const appearanceSection = () => {
       el(
         "span",
         { className: "mss-text" },
+        el("span", { className: "mss-label", textContent: "theme" }),
+      ),
+      segmented(
+        "theme",
+        [
+          ["", "system"],
+          ["light", "light"],
+          ["dark", "dark"],
+        ],
+        ["light", "dark"].includes(store.get("ms-theme"))
+          ? store.get("ms-theme")
+          : store.get("ms-theme") === "amoled"
+            ? "dark"
+            : "",
+        (v) => {
+          calm();
+          store.set("ms-theme", v);
+          d.dataset.theme =
+            v ||
+            (matchMedia("(prefers-color-scheme: light)").matches
+              ? "light"
+              : "dark");
+          changed();
+        },
+      ),
+    ),
+    toggle(
+      "amoled mode",
+      "pure black background in dark mode",
+      d.dataset.amoled !== undefined,
+      (on) => {
+        calm();
+        if (on) d.dataset.amoled = "";
+        else delete d.dataset.amoled;
+        store.set("ms-amoled", on ? "1" : "");
+        store.set(
+          "ms-theme",
+          store.get("ms-theme") === "amoled" ? "dark" : store.get("ms-theme"),
+        );
+        changed();
+      },
+    ),
+    el(
+      "div",
+      { className: "mss-row mss-stack" },
+      el(
+        "span",
+        { className: "mss-text" },
         el("span", { className: "mss-label", textContent: "retro theme" }),
         el("span", {
           className: "mss-desc",
@@ -1060,18 +1111,6 @@ const appearanceSection = () => {
           ),
         ]
       : []),
-    toggle(
-      "amoled mode",
-      "pure black background",
-      d.dataset.theme === "amoled",
-      (on) => {
-        calm();
-        if (on) d.dataset.theme = "amoled";
-        else delete d.dataset.theme;
-        store.set("ms-theme", on ? "amoled" : "");
-        changed();
-      },
-    ),
     el(
       "div",
       { className: "mss-row mss-stack" },
@@ -1158,6 +1197,7 @@ const linkSection = () => {
     }
     for (const k of [
       "ms-theme",
+      "ms-amoled",
       "ms-mascot",
       "ms-accent",
       "ms-newtab",
