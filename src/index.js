@@ -5,6 +5,7 @@ import { jwtVerify, SignJWT } from "jose";
 import { ImageResponse } from "takumi-js/response";
 import { coloCity } from "./colos.js";
 import { decode } from "./galileo.js";
+import { handleMessage } from "./mcp.js";
 import { cfgScript, cookieSafe, parseCfg, parseLens, TIMES } from "./prefs.js";
 import { LENSES, resolveSearchPage } from "./query.js";
 import braveFetch from "./search/braveFetch.js";
@@ -81,6 +82,78 @@ const limited = async (limiter, request) => {
   })();
   const { success } = await limiter.limit({ key });
   return !success;
+};
+
+const apiSearch = async (payload, origin) => {
+  const query =
+    typeof payload.query === "string"
+      ? payload.query.replaceAll("\n", " ").trim()
+      : "";
+  if (!query) {
+    return { status: 400, body: { error: "missing required field: query" } };
+  }
+
+  const type = (payload.type || "web").toString().toLowerCase();
+  const allowed = ["web", "images", "news"];
+  if (!allowed.includes(type)) {
+    return {
+      status: 400,
+      body: {
+        error: `invalid type "${type}" (allowed: ${allowed.join(", ")})`,
+      },
+    };
+  }
+
+  const reqEngine = (payload.engine || env.SEARCH_ENGINE || "brave")
+    .toString()
+    .toLowerCase();
+  if (!["brave", "kagi", "exa"].includes(reqEngine)) {
+    return {
+      status: 400,
+      body: {
+        error: `invalid engine "${reqEngine}" (allowed: ${enginesOn().join(", ")})`,
+      },
+    };
+  }
+  const engine = enginesOn().includes(reqEngine) ? reqEngine : "brave";
+
+  const page = Math.floor(Number(payload.page ?? 0));
+  if (!Number.isFinite(page) || page < 0) {
+    return {
+      status: 400,
+      body: { error: "page must be a non-negative integer" },
+    };
+  }
+
+  let data;
+  try {
+    const search = (engines) =>
+      runSearch({
+        query,
+        type,
+        page,
+        engines,
+        lens: payload.lens,
+        db: env.KAGI_DB,
+        relaySecret: env.RIMG_RELAY_SECRET,
+        clearance: braveClearance(false),
+      });
+    data = await search(engineOrder(engine));
+    if (data.search_error) {
+      const retry = await search(["brave"]);
+      if (!retry.search_error) data = retry;
+    }
+  } catch (e) {
+    return {
+      status: 502,
+      body: { error: "search failed", detail: String(e?.message || e) },
+    };
+  }
+
+  return {
+    status: data.search_error ? 502 : 200,
+    body: absolutize({ query, type, page, engine, ...data }, origin),
+  };
 };
 
 const pickEngine = (cookieHeader) => {
@@ -440,72 +513,65 @@ export default new Elysia({ adapter: CloudflareAdapter })
       return { error: "request body must be a JSON object" };
     }
 
-    const query =
-      typeof payload.query === "string"
-        ? payload.query.replaceAll("\n", " ").trim()
-        : "";
-    if (!query) {
-      set.status = 400;
-      return { error: "missing required field: query" };
-    }
-
-    const type = (payload.type || "web").toString().toLowerCase();
-    const allowed = ["web", "images", "news"];
-    if (!allowed.includes(type)) {
-      set.status = 400;
-      return {
-        error: `invalid type "${type}" (allowed: ${allowed.join(", ")})`,
-      };
-    }
-
-    const reqEngine = (payload.engine || env.SEARCH_ENGINE || "brave")
-      .toString()
-      .toLowerCase();
-    if (!["brave", "kagi", "exa"].includes(reqEngine)) {
-      set.status = 400;
-      return {
-        error: `invalid engine "${reqEngine}" (allowed: ${enginesOn().join(", ")})`,
-      };
-    }
-    const engine = enginesOn().includes(reqEngine) ? reqEngine : "brave";
-
-    const page = Math.floor(Number(payload.page ?? 0));
-    if (!Number.isFinite(page) || page < 0) {
-      set.status = 400;
-      return { error: "page must be a non-negative integer" };
-    }
-
-    let data;
-    try {
-      const search = (engines) =>
-        runSearch({
-          query,
-          type,
-          page,
-          engines,
-          lens: payload.lens,
-          db: env.KAGI_DB,
-          relaySecret: env.RIMG_RELAY_SECRET,
-          clearance: braveClearance(false),
-        });
-      data = await search(engineOrder(engine));
-      if (data.search_error) {
-        const retry = await search(["brave"]);
-        if (!retry.search_error) data = retry;
-      }
-    } catch (e) {
-      set.status = 502;
-      return { error: "search failed", detail: String(e?.message || e) };
-    }
-
-    if (data.search_error) {
-      set.status = 502;
-      set.headers["cache-control"] = "no-store";
-    }
-    return absolutize(
-      { query, type, page, engine, ...data },
+    const { status, body: result } = await apiSearch(
+      payload,
       new URL(request.url).origin,
     );
+    set.status = status;
+    return result;
+  })
+  .options("/mcp", ({ set }) => {
+    set.status = 204;
+    set.headers["access-control-allow-origin"] = "*";
+    set.headers["access-control-allow-methods"] = "POST, OPTIONS";
+    set.headers["access-control-allow-headers"] =
+      "content-type, mcp-protocol-version, mcp-session-id, accept";
+    set.headers["access-control-max-age"] = "86400";
+    return null;
+  })
+  .get("/mcp", ({ set }) => {
+    set.status = 405;
+    set.headers.allow = "POST";
+    return null;
+  })
+  .post("/mcp", async ({ body, set, request }) => {
+    set.headers["content-type"] = "application/json";
+    set.headers["access-control-allow-origin"] = "*";
+    set.headers["cache-control"] = "no-store";
+
+    if (await limited(env.API_LIMIT, request)) {
+      set.status = 429;
+      return {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32000, message: "slow down" },
+      };
+    }
+
+    let payload = body;
+    if (typeof payload === "string") {
+      try {
+        payload = JSON.parse(payload);
+      } catch {
+        set.status = 400;
+        return {
+          jsonrpc: "2.0",
+          id: null,
+          error: { code: -32700, message: "parse error" },
+        };
+      }
+    }
+
+    const origin = new URL(request.url).origin;
+    const run = (msg) => handleMessage(msg, (args) => apiSearch(args, origin));
+    const out = Array.isArray(payload)
+      ? (await Promise.all(payload.map(run))).filter(Boolean)
+      : await run(payload);
+    if (!out || out.length === 0) {
+      set.status = 202;
+      return null;
+    }
+    return out;
   })
   .get("/suggest", async ({ query, set }) => {
     const q = (query?.q || "").toString().replaceAll("\n", " ").trim();
