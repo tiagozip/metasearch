@@ -562,6 +562,15 @@ export default new Elysia({ adapter: CloudflareAdapter })
       }
     }
 
+    if (Array.isArray(payload) && payload.length > 5) {
+      set.status = 400;
+      return {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32600, message: "batch too large" },
+      };
+    }
+
     const origin = new URL(request.url).origin;
     const run = (msg) => handleMessage(msg, (args) => apiSearch(args, origin));
     const out = Array.isArray(payload)
