@@ -66,7 +66,7 @@ export async function runSearch({
   const attempts = order.length > 1 ? 1 : 2;
 
   const t0 = Date.now();
-  if (page === 0 && tab === "web" && q) warmEntity(q);
+  const warm = page === 0 && tab === "web" && q ? warmEntity(q) : null;
   let data;
   let used = order[0];
   const errors = [];
@@ -125,7 +125,7 @@ export async function runSearch({
 
   if (page === 0 && data?.results?.infobox)
     await Promise.race([
-      enrichEntity(data.results.infobox),
+      enrichEntity(data.results.infobox, warm),
       new Promise((r) => setTimeout(r, 1000)),
     ]);
 
@@ -138,12 +138,15 @@ export async function runSearch({
         return "";
       }
     };
+    const host = (r) =>
+      (r.meta_url?.hostname || domain(r.url)).replace(/^www\./, "");
+    const depth = (r) => (r.meta_url?.path || "").length;
     const site = domain(data.results.infobox?.results?.[0]?.site || "");
     let official = -1;
     if (site)
       for (let i = 0; i < Math.min(20, ranked.length); i++) {
-        if (domain(ranked[i].url) !== site) continue;
-        if (official < 0 || ranked[i].url.length < ranked[official].url.length)
+        if (host(ranked[i]) !== site) continue;
+        if (official < 0 || depth(ranked[i]) < depth(ranked[official]))
           official = i;
       }
     if (official > 0) ranked.unshift(...ranked.splice(official, 1));
@@ -151,7 +154,7 @@ export async function runSearch({
     const head = [];
     const tail = [];
     for (const r of ranked) {
-      const d = domain(r.url).split(".").slice(-2).join(".");
+      const d = host(r).split(".").slice(-2).join(".");
       seen[d] = (seen[d] || 0) + 1;
       (seen[d] > 2 && head.length < 10 ? tail : head).push(r);
     }

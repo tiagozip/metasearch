@@ -147,25 +147,33 @@ const compute = async (lang, rawTitle, summaryPromise) => {
 const memo = new Map();
 const key = (lang, title) =>
   `${lang}:${decodeURIComponent(title).replaceAll(" ", "_")}`;
+const remember = (k, info) => {
+  if (memo.size > 500) memo.clear();
+  if (info.facts || info.extract) memo.set(k, info);
+  return info;
+};
 
 export function warmEntity(query, lang = "en") {
   const guess = query.trim().replace(/\s+/g, "_");
-  if (!guess || guess.length > 80 || /[#?|]/.test(guess)) return;
-  const summary = getJson(
+  if (!guess || guess.length > 80 || /[#?|]/.test(guess)) return null;
+  return getJson(
     `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(guess)}`,
-  );
-  summary
+  )
     .then((s) => {
-      if (s.type !== "standard" || !s.titles?.canonical) return;
+      if (s.type !== "standard" || !s.titles?.canonical) return null;
       const k = key(lang, s.titles.canonical);
-      if (memo.size > 200) memo.clear();
-      if (!memo.has(k))
-        memo.set(k, compute(lang, s.titles.canonical, Promise.resolve(s)));
+      if (memo.has(k)) return { k, info: Promise.resolve(memo.get(k)) };
+      return {
+        k,
+        info: compute(lang, s.titles.canonical, Promise.resolve(s)).then(
+          (info) => remember(k, info),
+        ),
+      };
     })
-    .catch(() => {});
+    .catch(() => null);
 }
 
-export async function enrichEntity(infobox) {
+export async function enrichEntity(infobox, warm) {
   const info = infobox?.results?.[0];
   const m = /^https?:\/\/([a-z-]+)\.wikipedia\.org\/wiki\/([^?#]+)/.exec(
     info?.url || "",
@@ -173,7 +181,9 @@ export async function enrichEntity(infobox) {
   if (!m) return;
   const [, lang, title] = m;
   const k = key(lang, title);
-  if (memo.size > 200) memo.clear();
-  if (!memo.has(k)) memo.set(k, compute(lang, title));
-  Object.assign(info, await memo.get(k));
+  if (memo.has(k)) return Object.assign(info, memo.get(k));
+  const w = await warm;
+  const found =
+    w?.k === k ? await w.info : remember(k, await compute(lang, title));
+  Object.assign(info, found);
 }
