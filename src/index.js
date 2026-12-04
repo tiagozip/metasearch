@@ -53,6 +53,7 @@ const engineOrder = (primary) => [
     ...(kagiEnabled() || (env.KAGI_FALLBACK === "true" && env.KAGI_DB)
       ? ["kagi"]
       : []),
+    ...(exaEnabled() ? ["exa"] : []),
   ]),
 ];
 
