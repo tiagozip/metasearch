@@ -280,7 +280,8 @@ export function fillReverseImage(section, { id, url }) {
   let touched = false;
   const seenTags = new Set();
   const chips = h("div", { class: "rimg-chips" });
-  const count = (r) => (r?.ok ? r.total || r.pages.length : 0);
+  const count = (r) =>
+    r?.ok ? r.total || r.pages.length || r.similar?.length || 0 : 0;
 
   const skeleton = () =>
     h(
@@ -446,6 +447,7 @@ export function fillReverseImage(section, { id, url }) {
       return;
     }
     if (!r.ok || (!r.pages.length && !r.similar?.length)) {
+      const simple = /too simple/.test(r.error || "");
       const retry = h(
         "button",
         {
@@ -462,7 +464,9 @@ export function fillReverseImage(section, { id, url }) {
           h(
             "p",
             { class: "results-empty-title" },
-            r.ok ? `${r.engine} found nothing` : `${r.engine} didn't answer`,
+            r.ok || simple
+              ? `${r.engine} found nothing`
+              : `${r.engine} didn't answer`,
           ),
           h(
             "p",
@@ -471,7 +475,7 @@ export function fillReverseImage(section, { id, url }) {
               ? "try another engine above, or one of the links on the side"
               : r.error,
           ),
-          !r.ok && retry,
+          !r.ok && !simple && retry,
         ),
       );
       return;
@@ -481,12 +485,23 @@ export function fillReverseImage(section, { id, url }) {
     if (r.similar?.length) panel.append(block("similar images", r.similar, 0));
   };
 
+  const indicator = h("span", {
+    class: "rimg-switch-ind",
+    "aria-hidden": "true",
+  });
+  const place = () => {
+    const b = tabFor.get(current);
+    if (!b) return;
+    indicator.style.translate = `${b.offsetLeft}px 0`;
+    indicator.style.width = `${b.offsetWidth}px`;
+  };
   const select = (engine) => {
     current = engine;
     for (const [e, b] of tabFor) {
       b.setAttribute("aria-selected", String(e === engine));
       b.tabIndex = e === engine ? 0 : -1;
     }
+    place();
     render();
   };
 
@@ -502,7 +517,8 @@ export function fillReverseImage(section, { id, url }) {
       .then((r) => {
         state.set(engine, r);
         b.dataset.state = r.ok ? (count(r) ? "done" : "empty") : "failed";
-        b.val.textContent = r.ok ? count(r).toLocaleString() : "";
+        b.val.textContent = count(r) ? count(r).toLocaleString() : "";
+        b.title = r.ok ? "" : r.error || "";
         if (r.ok && r.link && links[engine]) links[engine].href = r.link;
         const fresh = (r.tags || []).filter(
           (t) => !seenTags.has(t.toLowerCase()) && seenTags.size < 8,
@@ -564,6 +580,10 @@ export function fillReverseImage(section, { id, url }) {
     tabFor.set(engine, b);
     switcher.append(b);
   }
+  switcher.append(indicator);
+  const sizes = new ResizeObserver(place);
+  for (const el of [switcher, ...tabFor.values()]) sizes.observe(el);
   select(current);
+  requestAnimationFrame(() => switcher.classList.add("rimg-switch-ready"));
   for (const engine of ENGINES) run(engine);
 }

@@ -5,6 +5,7 @@ import searchKagiWeb from "./kagi.js";
 import searchMixed from "./mixed.js";
 import searchNews from "./news.js";
 import { emptyResults } from "./shape.js";
+import { enrichEntity, warmEntity } from "./wiki.js";
 
 function firstWeb(data) {
   const web = data?.results?.web?.results || [];
@@ -65,6 +66,7 @@ export async function runSearch({
   const attempts = order.length > 1 ? 1 : 2;
 
   const t0 = Date.now();
+  if (page === 0 && tab === "web" && q) warmEntity(q);
   let data;
   let used = order[0];
   const errors = [];
@@ -119,6 +121,41 @@ export async function runSearch({
       snippet: r.snippet || r.description || "",
       description: r.description || r.snippet || "",
     }));
+  }
+
+  if (page === 0 && data?.results?.infobox)
+    await Promise.race([
+      enrichEntity(data.results.infobox),
+      new Promise((r) => setTimeout(r, 1000)),
+    ]);
+
+  const ranked = data?.results?.web?.results;
+  if (page === 0 && Array.isArray(ranked) && ranked.length) {
+    const domain = (u) => {
+      try {
+        return new URL(u).hostname.replace(/^www\./, "");
+      } catch {
+        return "";
+      }
+    };
+    const site = domain(data.results.infobox?.results?.[0]?.site || "");
+    let official = -1;
+    if (site)
+      for (let i = 0; i < Math.min(20, ranked.length); i++) {
+        if (domain(ranked[i].url) !== site) continue;
+        if (official < 0 || ranked[i].url.length < ranked[official].url.length)
+          official = i;
+      }
+    if (official > 0) ranked.unshift(...ranked.splice(official, 1));
+    const seen = {};
+    const head = [];
+    const tail = [];
+    for (const r of ranked) {
+      const d = domain(r.url).split(".").slice(-2).join(".");
+      seen[d] = (seen[d] || 0) + 1;
+      (seen[d] > 2 && head.length < 10 ? tail : head).push(r);
+    }
+    data.results.web.results = [...head, ...tail];
   }
 
   const first_result = parsed.firstResult ? firstWeb(data) : undefined;

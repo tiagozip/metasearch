@@ -306,6 +306,7 @@
             broken: false,
             hasWhiteBg,
             needsBackdrop,
+            transparent: opaque < sw * sh * 0.97,
             crop: shouldCrop
               ? {
                   L: cropBbox.L,
@@ -330,7 +331,13 @@
       im.src = pick.src;
     });
 
-  const renderInfoboxImagesAsync = async (rawImages, box, header, linkUrl) => {
+  const renderInfoboxImagesAsync = async (
+    rawImages,
+    box,
+    header,
+    linkUrl,
+    single = false,
+  ) => {
     let picks = pickInfoboxImages(rawImages);
 
     const onlyLogos = picks.length > 0 && picks.every((p) => p.contain);
@@ -356,7 +363,7 @@
     if (!final.length) return;
 
     const allLogos = final.every((a) => a.contain);
-    const useGallery = !allLogos && final.length >= 3;
+    const useGallery = !single && !allLogos && final.length >= 3;
     const ranked = [...final].sort(
       (a, b) => b.naturalW * b.naturalH - a.naturalW * a.naturalH,
     );
@@ -375,7 +382,7 @@
       return w;
     };
 
-    if (!useGallery && display.length === 1 && !display[0].contain) {
+    if (!single && !useGallery && display.length === 1 && !display[0].contain) {
       const a = display[0];
       if (a.naturalW / a.naturalH >= 1.3) {
         const wide = linkWrap("infobox-hero-wide");
@@ -400,6 +407,7 @@
         useGallery ? "infobox-gallery-item" : "infobox-img-wrap",
       );
       if (a.needsBackdrop) wrap.classList.add("needs-backdrop");
+      if (a.transparent && !a.needsBackdrop) wrap.classList.add("transparent");
 
       const img = document.createElement("img");
       img.crossOrigin = "anonymous";
@@ -418,6 +426,11 @@
       if (useNarrow) {
         wrap.classList.add("narrow");
         wrap.style.setProperty("--aspect", visibleAspect.toFixed(4));
+        if (a.transparent && !a.needsBackdrop) box.classList.add("img-inside");
+        box.style.setProperty(
+          "--img-col",
+          `${Math.min(200, Math.max(120, Math.round(280 * visibleAspect)))}px`,
+        );
       }
 
       if (a.crop) {
@@ -563,6 +576,7 @@
     siteNameSpan.textContent = siteName;
     source.append(siteNameSpan);
 
+    if (urlPath.length > 26) urlPath = `${urlPath.slice(0, 25).trimEnd()}…`;
     if (urlPath) {
       const urlPathSpan = document.createElement("span");
       urlPathSpan.className = "url-path";
@@ -592,10 +606,17 @@
     content.className = "result-content";
     content.append(source, titleEl, desc);
 
-    if (r.deep_results?.buttons?.length) {
+    const entityInfo = data.results?.infobox?.results?.[0];
+    let entityHost = "";
+    try {
+      if (isEntity(entityInfo)) entityHost = new URL(entityInfo.url).hostname;
+    } catch {}
+    const coveredByEntity = entityHost && r.meta_url?.hostname === entityHost;
+
+    if (r.deep_results?.buttons?.length && !coveredByEntity) {
       const sitelinks = document.createElement("div");
       sitelinks.className = "sitelinks";
-      for (const b of r.deep_results.buttons) {
+      for (const b of r.deep_results.buttons.slice(0, 4)) {
         const link = document.createElement("a");
         link.href = safeUrl(b.url);
         link.className = "sitelink";
@@ -1331,15 +1352,90 @@
     return section;
   };
 
+  const isEntity = (info) =>
+    !info?.sidebar &&
+    info?.attributes?.length >= 3 &&
+    info.images?.length > 0 &&
+    !info.data?.answer &&
+    !info.data?.suggestedAnswers?.length;
+
   const renderInfobox = (infobox) => {
     if (!infobox?.results?.length) return null;
     const info = infobox.results[0];
+    const entity = isEntity(info);
+    const attachScrollbar = (card, scroller, onDragStart) => {
+      const track = document.createElement("div");
+      track.className = "entity-osb";
+      const thumb = document.createElement("div");
+      thumb.className = "entity-osb-thumb";
+      track.append(thumb);
+      card.append(track);
+      let hideTimer;
+      let thumbH = 0;
+      const sync = () => {
+        const max = scroller.scrollHeight - scroller.clientHeight;
+        card.classList.toggle("at-end", scroller.scrollTop >= max - 2);
+        card.classList.toggle("scrolled", scroller.scrollTop > 2);
+        track.hidden = max <= 0;
+        if (max <= 0) return;
+        track.style.top = `${scroller.offsetTop + 4}px`;
+        track.style.height = `${scroller.clientHeight - 16}px`;
+        const trackH = scroller.clientHeight - 16;
+        thumbH = Math.max(
+          24,
+          (trackH * scroller.clientHeight) / scroller.scrollHeight,
+        );
+        thumb.style.height = `${thumbH}px`;
+        thumb.style.translate = `0 ${((trackH - thumbH) * scroller.scrollTop) / max}px`;
+      };
+      const flash = () => {
+        track.classList.add("on");
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => track.classList.remove("on"), 900);
+      };
+      scroller.addEventListener(
+        "scroll",
+        () => {
+          sync();
+          flash();
+        },
+        { passive: true },
+      );
+      card.addEventListener("pointerenter", () => {
+        sync();
+        flash();
+      });
+      thumb.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        thumb.setPointerCapture(e.pointerId);
+        track.classList.add("drag");
+        onDragStart?.();
+        const startY = e.clientY;
+        const startTop = scroller.scrollTop;
+        const move = (ev) => {
+          const max = scroller.scrollHeight - scroller.clientHeight;
+          scroller.scrollTop =
+            startTop +
+            ((ev.clientY - startY) * max) /
+              (scroller.clientHeight - 16 - thumbH || 1);
+        };
+        const up = () => {
+          track.classList.remove("drag");
+          thumb.removeEventListener("pointermove", move);
+          thumb.removeEventListener("pointerup", up);
+        };
+        thumb.addEventListener("pointermove", move);
+        thumb.addEventListener("pointerup", up);
+      });
+      new ResizeObserver(sync).observe(scroller);
+      return track;
+    };
     const desc = info.description || "";
-    const longDesc = info.long_desc || "";
+    const longDesc = (entity && info.extract) || info.long_desc || "";
     const profiles = info.profiles || [];
 
     const box = document.createElement("div");
-    box.className = "infobox";
+    box.className = entity ? "infobox entity" : "infobox";
 
     const header = document.createElement("div");
     header.className = "infobox-header";
@@ -1375,9 +1471,65 @@
       headerLeft.append(descEl);
     }
 
-    if (longDesc) {
+    if (longDesc && entity) {
+      const sentences = longDesc.trim().split(/(?<=[.!?])\s+(?=[\p{Lu}"“(])/u);
+      const kept = sentences;
+      const esc = (t) =>
+        t
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;");
+      const dimAsides = (t) =>
+        esc(t).replace(
+          /\([^()]{3,}\)/g,
+          (m) => `<span class="entity-dim">${m}</span>`,
+        );
+      const lead = dimAsides(kept[0]).replace(
+        /^([^,(]{2,80}?)(?=\s+(?:<span class="entity-dim">[^<]*<\/span>\s+)?(?:is|was|are|were)\b)/,
+        "<strong>$1</strong>",
+      );
+      const longDescEl = document.createElement("div");
+      longDescEl.className = "infobox-long-desc";
+      const leadEl = document.createElement("p");
+      leadEl.innerHTML = lead;
+      longDescEl.append(leadEl);
+      let lastEl = leadEl;
+      if (kept.length > 1) {
+        lastEl = document.createElement("p");
+        lastEl.innerHTML = dimAsides(kept.slice(1).join(" "));
+        longDescEl.append(lastEl);
+      }
+      if (safeUrl(info.url) !== "#") {
+        let host = "";
+        try {
+          host = new URL(info.url).hostname.replace(/^(www|[a-z]{2,3})\./, "");
+        } catch {}
+        const more = document.createElement("a");
+        more.className = "entity-read-more";
+        more.href = safeUrl(info.url);
+        more.target = "_blank";
+        more.rel = "noopener";
+        more.textContent = host;
+        lastEl.append(" ", more);
+      }
+      longDescEl.tabIndex = 0;
+      headerLeft.append(longDescEl);
+      attachScrollbar(headerLeft, longDescEl);
+      const fit = () => {
+        headerLeft.classList.remove("fits");
+        const over = longDescEl.scrollHeight - longDescEl.clientHeight;
+        headerLeft.classList.toggle("fits", over <= 40);
+      };
+      let fitWidth = 0;
+      new ResizeObserver(([e]) => {
+        if (e.contentRect.width === fitWidth) return;
+        fitWidth = e.contentRect.width;
+        fit();
+      }).observe(longDescEl);
+      document.fonts?.ready.then(fit);
+    } else if (longDesc) {
       let txt = longDesc.trim();
-      const MAX = 280;
+      const MAX = entity ? 560 : 280;
       if (txt.length > MAX) {
         const slice = txt.slice(0, MAX);
         const m = slice.match(/^[\s\S]*[.!?](?=\s|$)/);
@@ -1394,9 +1546,18 @@
 
     header.append(headerLeft);
 
-    renderInfoboxImagesAsync(info.images, box, header, info.url);
+    renderInfoboxImagesAsync(info.images, box, header, info.url, entity);
 
     box.append(header);
+
+    if (entity) {
+      const head = document.createElement("div");
+      head.className = "entity-head";
+      head.append(titleEl);
+      const sub = headerLeft.querySelector(".infobox-desc");
+      if (sub) head.append(sub);
+      box.prepend(head);
+    }
 
     if (info.data?.answer || info.data?.suggestedAnswers?.length) {
       const questionEl = document.createElement("div");
@@ -1484,7 +1645,59 @@
       }, 1);
     }
 
-    const hasAttrs = info.attributes?.length;
+    let attrList = info.attributes || [];
+    if (entity && info.facts?.length) {
+      const isHead = (a) => a?.[0]?.includes("<strong>");
+      const start = attrList.findIndex(
+        (a) => isHead(a) && /personal/i.test(a[0]),
+      );
+      let end = attrList.findIndex((a, i) => i > start && isHead(a));
+      if (end < 0) end = attrList.length;
+      const rest =
+        start > -1
+          ? [...attrList.slice(0, start), ...attrList.slice(end)]
+          : attrList;
+      const personal = new Map(
+        start > -1
+          ? attrList
+              .slice(start + 1, end)
+              .filter((a) => a?.[1] != null)
+              .map((a) => [String(a[0]).toLowerCase(), a[1]])
+          : [],
+      );
+      const fromWikipedia = {
+        "political party": "party",
+        spouse: "spouse",
+        education: ["education", "alma mater"],
+        children: "children",
+        occupation: "occupation",
+      };
+      attrList = [
+        ...info.facts.map(([k, v]) => [
+          k,
+          [fromWikipedia[k.toLowerCase()]]
+            .flat()
+            .map((key) => personal.get(key))
+            .find(Boolean) ?? v,
+        ]),
+        ...rest,
+      ];
+    } else if (entity) {
+      const isHead = (a) => a?.[0]?.includes("<strong>");
+      const start = attrList.findIndex(
+        (a) => isHead(a) && /personal/i.test(a[0]),
+      );
+      if (start > -1) {
+        let end = attrList.findIndex((a, i) => i > start && isHead(a));
+        if (end < 0) end = attrList.length;
+        attrList = [
+          ...attrList.slice(start + 1, end),
+          ...attrList.slice(0, start),
+          ...attrList.slice(end),
+        ];
+      }
+    }
+    const hasAttrs = attrList.length;
     if (hasAttrs || profiles.length) {
       const attrsContainer = document.createElement("div");
       attrsContainer.className = "infobox-attrs-container";
@@ -1492,12 +1705,12 @@
       const dl = document.createElement("dl");
       dl.className = "infobox-attrs";
 
-      const VISIBLE_COUNT = 6;
-      const hasHidden = hasAttrs && info.attributes.length > VISIBLE_COUNT;
+      const VISIBLE_COUNT = entity ? Number.POSITIVE_INFINITY : 6;
+      const hasHidden = hasAttrs && attrList.length > VISIBLE_COUNT;
 
       if (hasAttrs) {
-        for (let i = 0; i < info.attributes.length; i++) {
-          const attr = info.attributes[i];
+        for (let i = 0; i < attrList.length; i++) {
+          const attr = attrList[i];
           if (Array.isArray(attr) && attr.length >= 2) {
             const isHeader = attr[0]?.includes("<strong>");
             if (isHeader) {
@@ -1514,7 +1727,12 @@
               const dt = document.createElement("dt");
               dt.textContent = attr[0];
               const dd = document.createElement("dd");
-              const val = String(attr[1]).trim();
+              let val = String(attr[1]).trim();
+              const inline = !attr[0] && /^([^:]{2,30}):\s+(.+)$/.exec(val);
+              if (inline) {
+                dt.textContent = inline[1];
+                val = inline[2];
+              }
               if (/^https?:\/\/\S+$/.test(val)) {
                 const img = document.createElement("img");
                 img.src = safeUrl(val);
@@ -1538,9 +1756,9 @@
       if (profiles.length) {
         const profilesSection = document.createElement("div");
         profilesSection.className = "infobox-profiles";
-        if (hasHidden) profilesSection.classList.add("hidden");
+        if (hasHidden && !entity) profilesSection.classList.add("hidden");
 
-        for (const profile of profiles) {
+        for (const profile of entity ? profiles.slice(0, 6) : profiles) {
           const link = document.createElement("a");
           link.className = "infobox-profile";
           link.href = profile.url;
@@ -1557,34 +1775,144 @@
             img.onerror = () => img.remove();
             link.append(img);
           }
+          if (entity) {
+            const name = profile.name || profile.long_name || "";
+            link.setAttribute("aria-label", name);
+            link.title = name;
+            link.dataset.brand = name
+              .toLowerCase()
+              .replace(/^twitter$/, "x")
+              .replace(/[^a-z0-9]/g, "");
+          }
 
           profilesSection.append(link);
         }
-        dl.append(profilesSection);
+        if (entity) {
+          headerLeft.append(profilesSection);
+          import("/s/brand-icons.js")
+            .then(({ default: icons }) => {
+              for (const link of profilesSection.children) {
+                const shape = icons[link.dataset.brand] || icons.world;
+                link.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
+              }
+            })
+            .catch(() => {});
+        } else dl.append(profilesSection);
       }
 
-      if (hasHidden) {
+      let entityToggle;
+      if (hasHidden || entity) {
         const toggleBtn = document.createElement("button");
         toggleBtn.className = "infobox-toggle";
-        toggleBtn.textContent = "show more";
+        const moreLabel = entity ? "show all details" : "show more";
+        const lessLabel = entity ? "show fewer details" : "show less";
+        if (entity) {
+          toggleBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>`;
+          toggleBtn.setAttribute("aria-label", moreLabel);
+        } else toggleBtn.textContent = moreLabel;
         toggleBtn.setAttribute("aria-expanded", "false");
         toggleBtn.onclick = () => {
           const expanded = !attrsContainer.classList.contains("expanded");
-          toggleBtn.textContent = expanded ? "show less" : "show more";
+          if (entity)
+            toggleBtn.setAttribute(
+              "aria-label",
+              expanded ? lessLabel : moreLabel,
+            );
+          else toggleBtn.textContent = expanded ? lessLabel : moreLabel;
           toggleBtn.setAttribute("aria-expanded", String(expanded));
+          if (entity) {
+            const from = attrsContainer.getBoundingClientRect().height;
+            attrsContainer.style.height = "";
+            attrsContainer.classList.remove("expanded", "floating");
+            const rest = attrsContainer.getBoundingClientRect().height;
+            const full = dl.scrollHeight + rest - dl.clientHeight;
+            attrsContainer.classList.add("floating");
+            attrsContainer.classList.toggle("expanded", expanded);
+            const to = expanded
+              ? Math.max(rest, Math.min(full, innerHeight * 0.7))
+              : rest;
+            if (expanded) attrsContainer.style.height = `${to}px`;
+            else dl.scrollTo({ top: 0 });
+            const land = () => {
+              if (!attrsContainer.classList.contains("expanded"))
+                attrsContainer.classList.remove("floating");
+            };
+            if (reducedMotion) return land();
+            attrsContainer
+              .animate([{ height: `${from}px` }, { height: `${to}px` }], {
+                duration: 260,
+                easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+              })
+              .finished.then(land, land);
+            return;
+          }
           animateResize(
             attrsContainer,
             () => attrsContainer.classList.toggle("expanded"),
             { deferCollapse: true, duration: 200 },
           );
         };
+        if (entity)
+          dl.addEventListener(
+            "wheel",
+            (e) => {
+              if (!matchMedia("(min-width: 961px)").matches) return;
+              const open = attrsContainer.classList.contains("expanded");
+              if (e.deltaY > 0 && !open) toggleBtn.click();
+              else if (e.deltaY < -24 && open && dl.scrollTop <= 0)
+                toggleBtn.click();
+            },
+            { passive: true },
+          );
         const wrap = document.createElement("div");
         wrap.className = "infobox-toggle-wrap";
         wrap.append(toggleBtn);
-        dl.append(wrap);
+        if (entity) entityToggle = wrap;
+        else dl.append(wrap);
       }
 
       attrsContainer.append(dl);
+      if (entity) {
+        attrsContainer.append(entityToggle);
+        dl.tabIndex = 0;
+        const walker = document.createTreeWalker(dl, NodeFilter.SHOW_TEXT);
+        const texts = [];
+        while (walker.nextNode()) {
+          if (walker.currentNode.parentElement.closest("dd"))
+            texts.push(walker.currentNode);
+        }
+        for (const node of texts) {
+          const parts = node.data.split(/(\([^()]+\)|\s?[–—]\s?)/);
+          if (parts.length < 2) continue;
+          node.replaceWith(
+            ...parts.map((part, i) => {
+              if (!(i % 2)) return part;
+              const span = document.createElement("span");
+              span.className = "entity-dim";
+              span.textContent = part;
+              return span;
+            }),
+          );
+        }
+        const track = attachScrollbar(attrsContainer, dl, () => {
+          if (!attrsContainer.classList.contains("expanded"))
+            entityToggle.firstChild.click();
+        });
+        attrsContainer.addEventListener("pointerleave", () => {
+          if (
+            attrsContainer.classList.contains("expanded") &&
+            !track.classList.contains("drag")
+          )
+            entityToggle.firstChild.click();
+        });
+        attrsContainer.addEventListener("keydown", (e) => {
+          if (
+            e.key === "Escape" &&
+            attrsContainer.classList.contains("expanded")
+          )
+            entityToggle.firstChild.click();
+        });
+      }
       box.append(attrsContainer);
 
       if (hasHidden) {
@@ -2875,6 +3203,8 @@
     let webSlot = 0;
     let discussionsRendered = false;
     let faqRendered = false;
+    let pendingFaq = null;
+    const MIN_WEB_BEFORE_FAQ = 5;
     let webRendered = 0;
     let pendingDiscussions = null;
     const MIN_WEB_BEFORE_DISCUSSIONS = 4;
@@ -2919,6 +3249,10 @@
         if (type === "web" && web[webSlot]) {
           frag.append(renderWebResult(web[webSlot++]));
           webRendered++;
+          if (pendingFaq && webRendered >= MIN_WEB_BEFORE_FAQ) {
+            frag.append(pendingFaq);
+            pendingFaq = null;
+          }
           if (pendingDiscussions && webRendered >= MIN_WEB_BEFORE_DISCUSSIONS) {
             frag.append(pendingDiscussions);
             pendingDiscussions = null;
@@ -2944,7 +3278,9 @@
         ) {
           faqRendered = true;
           const faqSection = renderFaqSection(results.faq);
-          if (faqSection) frag.append(faqSection);
+          if (faqSection && webRendered >= MIN_WEB_BEFORE_FAQ)
+            frag.append(faqSection);
+          else pendingFaq = faqSection;
         } else if (
           type === "discussions" &&
           results.discussions?.results?.length &&
@@ -2983,6 +3319,8 @@
       }
     }
 
+    if (pendingFaq) frag.append(pendingFaq);
+
     if (!faqRendered && results.faq?.results?.length) {
       const faqSection = renderFaqSection(results.faq);
       if (faqSection) frag.append(faqSection);
@@ -3011,7 +3349,12 @@
     const frag = document.createDocumentFragment();
 
     const infobox = renderInfobox(results.infobox);
-    if (infobox) frag.append(infobox);
+    if (infobox?.classList.contains("entity")) {
+      const wrap = document.createElement("section");
+      wrap.className = "entity-wrap";
+      wrap.append(infobox);
+      document.querySelector(".body").before(wrap);
+    } else if (infobox) frag.append(infobox);
 
     if (results.videos?.results?.length) {
       const list = document.createElement("div");

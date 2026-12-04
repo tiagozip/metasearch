@@ -85,11 +85,19 @@ const yandex = async ({ url, image }) => {
         blocks: [{ block: "b-page_type_search-by-image__link" }],
       }),
     );
-    const up = await withTimeout(
-      `https://yandex.com/images/search?rpt=imageview&format=json&request=${request}`,
-      { method: "POST", body: fileForm("upfile", image) },
-    );
-    const cbirId = (await up.json()).blocks?.[0]?.params?.cbirId;
+    let cbirId;
+    for (let attempt = 0; attempt < 3 && !cbirId; attempt++) {
+      if (attempt) await new Promise((r) => setTimeout(r, 400 * attempt));
+      const up = await withTimeout(
+        `https://yandex.com/images/search?rpt=imageview&format=json&request=${request}`,
+        { method: "POST", body: fileForm("upfile", image) },
+      );
+      const text = await up.text();
+      if (/showcaptcha|smartcaptcha/i.test(text)) throw new Error("captcha");
+      try {
+        cbirId = JSON.parse(text).blocks?.[0]?.params?.cbirId;
+      } catch {}
+    }
     if (!cbirId) throw new Error("upload rejected");
     page = `https://yandex.com/images/search?rpt=imageview&cbir_id=${encodeURIComponent(cbirId)}`;
   }
@@ -132,7 +140,7 @@ const yandex = async ({ url, image }) => {
   };
 };
 
-const tineye = async ({ url, image }) => {
+const tineye = async ({ url, image, publicUrl }) => {
   const relay = env.RIMG_RELAY_SECRET;
   const api = relay
     ? "https://rimgrelay.tiago.zip/tineye?sort=score&order=desc"
@@ -145,11 +153,15 @@ const tineye = async ({ url, image }) => {
         body: fileForm("image", image),
       })
     : await withTimeout(`${api}&url=${encodeURIComponent(url)}`, { headers });
-  if (!resp.ok) throw new Error(`http ${resp.status}`);
-  const d = await resp.json();
+  const d = await resp.json().catch(() => ({}));
+  if (d.suggestions?.key === "NO_SIGNATURE_ERROR")
+    throw new Error("the image is too simple for tineye to match");
+  if (!resp.ok)
+    throw new Error(d.suggestions?.description?.[0] || `http ${resp.status}`);
+  const source = url || publicUrl;
   return {
-    link: url
-      ? `https://tineye.com/search?url=${encodeURIComponent(url)}`
+    link: source
+      ? `https://tineye.com/search?url=${encodeURIComponent(source)}`
       : "https://tineye.com/",
     total: d.num_matches ?? 0,
     pages: (d.matches || []).slice(0, LIMIT).map((m) => {
