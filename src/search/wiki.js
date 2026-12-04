@@ -82,6 +82,16 @@ const compute = async (lang, rawTitle, summaryPromise) => {
       );
     };
 
+    for (const [p, type] of [
+      ["P1902", "artist"],
+      ["P2205", "album"],
+      ["P2207", "track"],
+    ]) {
+      const id = best(p)[0]?.mainsnak.datavalue.value;
+      if (!info.spotify && /^[a-zA-Z0-9]{22}$/.test(id))
+        info.spotify = { type, id };
+    }
+
     const site = best("P856")[0]?.mainsnak.datavalue.value;
     if (typeof site === "string") info.site = site;
 

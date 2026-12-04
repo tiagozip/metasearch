@@ -1161,6 +1161,22 @@ export default new Elysia({ adapter: CloudflareAdapter })
     }
     return out;
   })
+  .get("/s/logos/:file", async ({ set, params, request }) => {
+    if (!/^(?:[0-9a-f]{2}|index)\.json$/.test(params.file)) {
+      set.status = 404;
+      return "no";
+    }
+    const resp = await env.ASSETS.fetch(
+      new Request(`https://assets/assets/logos/${params.file}`, {
+        headers: request.headers,
+      }),
+    );
+    const out = new Response(resp.body, resp);
+    if (resp.ok || resp.status === 304) {
+      out.headers.set("cache-control", CACHE.day);
+    }
+    return out;
+  })
   .get("/", async ({ query, set, redirect, request }) => {
     const q = query?.q?.replaceAll?.("\n", " ")?.trim();
     const type = query?.type;

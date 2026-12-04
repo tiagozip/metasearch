@@ -1,5 +1,6 @@
 (() => {
-  let isLoading, hasHadWebResult, firstWebThumb;
+  let isLoading, hasHadWebResult, firstWebThumb, spotifyShown;
+  let webCount = 0;
   const currentQuery = new URLSearchParams(window.location.search).get("q");
 
   const pref = (k) => {
@@ -797,23 +798,6 @@
         document.querySelector("#results-all").append(ipFrame);
       }
 
-      if (sourceHost === "spotify.com" || sourceHost.endsWith(".spotify.com")) {
-        const spotifyMatch = url.match(
-          /\/(track|album|playlist|episode)\/([a-zA-Z0-9]+)/,
-        );
-        if (spotifyMatch) {
-          const [, type, id] = spotifyMatch;
-          const iframe = document.createElement("iframe");
-          iframe.style.cssText = `width:100%;height:82px;border-radius:13px;border:1px solid rgb(49, 50, 68);display:block;`;
-          iframe.src = `https://open.spotify.com/embed/${type}/${id}?utm_source=metasearch`;
-          iframe.allow =
-            "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
-          iframe.loading = "lazy";
-          document.querySelector("#results-all").append(iframe);
-          article.classList.add("spotify-featured");
-        }
-      }
-
       if (sourceHost === "codepen.io") {
         const codepenMatch = url.match(/codepen\.io\/([^/]+)\/pen\/([^/?]+)/);
         if (codepenMatch) {
@@ -848,6 +832,34 @@
       }
     }
 
+    const spotifyMatch =
+      !spotifyShown &&
+      webCount < 5 &&
+      (cloakedHost === "open.spotify.com"
+        ? r.display_url
+            .split("›")
+            .map((c) => c.trim())
+            .join("/")
+            .replace("open.spotify.com", "https://open.spotify.com")
+        : url
+      ).match(
+        /^https:\/\/open\.spotify\.com\/(?:intl-[\w-]+\/)?(track|album|artist|playlist|episode|show)\/([a-zA-Z0-9]{22})/,
+      );
+    if (spotifyMatch) {
+      const [, type, id] = spotifyMatch;
+      spotifyShown = true;
+      const iframe = document.createElement("iframe");
+      iframe.className = `spotify-embed ${type}`;
+      iframe.src = `https://open.spotify.com/embed/${type}/${id}?utm_source=metasearch`;
+      iframe.allow =
+        "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+      iframe.loading = "lazy";
+      iframe.title = r.title || "spotify player";
+      article.querySelector(".result-thumb-link")?.remove();
+      article.prepend(iframe);
+      article.classList.add("spotify-featured", "embedded-result");
+    }
+    webCount++;
     hasHadWebResult = true;
 
     return article;
@@ -1932,6 +1944,19 @@
           resizeTimer = setTimeout(pinLabelColumn, 150);
         });
       }
+    }
+
+    if (info.spotify?.id && !spotifyShown) {
+      spotifyShown = true;
+      const { type, id } = info.spotify;
+      const iframe = document.createElement("iframe");
+      iframe.className = `spotify-embed infobox-spotify ${type}`;
+      iframe.src = `https://open.spotify.com/embed/${type}/${encodeURIComponent(id)}?utm_source=metasearch`;
+      iframe.allow =
+        "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+      iframe.loading = "lazy";
+      iframe.title = `${info.title || "spotify"} on spotify`;
+      box.append(iframe);
     }
 
     return box;

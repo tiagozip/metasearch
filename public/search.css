@@ -6664,6 +6664,77 @@ body.images-detail-sidebar-open .images-body {
   outline-offset: 2px;
 }
 
+.w-logo-body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+  align-items: center;
+}
+.w-logo-tile {
+  width: 136px;
+  height: 136px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-surface);
+  background: var(--surface0);
+}
+:root[data-theme="light"] .w-logo-tile {
+  background: #ffffff;
+  outline: 1px solid var(--outline);
+  outline-offset: -1px;
+}
+.w-logo-art {
+  width: 72px;
+  height: 72px;
+  color: var(--logo-c, var(--text));
+  opacity: 1;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+.w-logo[aria-busy] .w-logo-art {
+  opacity: 0;
+}
+.w-logo-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+:root[data-theme="dark"] .w-logo.lo-dark .w-logo-art,
+:root[data-theme="light"] .w-logo.lo-light .w-logo-art {
+  color: var(--text);
+}
+.w-logo-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.w-logo-name {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 1.6em;
+}
+.w-logo-name .w-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.w-logo-hex {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+@media (max-width: 520px) {
+  .w-logo-tile {
+    width: 104px;
+    height: 104px;
+  }
+  .w-logo-art {
+    width: 56px;
+    height: 56px;
+  }
+}
+
 .w-qr {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -14787,4 +14858,39 @@ html:has(.rimg-mode),
   to {
     opacity: 0.9;
   }
+}
+
+.result.spotify-featured.embedded-result {
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  margin: 8px 0 10px;
+  border: 1px solid var(--surface0);
+  border-radius: 14px;
+  overflow: hidden;
+
+  .result-title {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 0;
+  }
+
+  .result-desc {
+    display: none;
+  }
+}
+.spotify-embed {
+  display: block;
+  width: 100%;
+  height: 352px;
+  border: 0;
+  background: var(--surface0);
+}
+.spotify-embed:is(.track, .episode) {
+  height: 152px;
+}
+.infobox-spotify {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+  border-radius: 12px;
 }

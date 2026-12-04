@@ -407,6 +407,118 @@ reg({
   },
 });
 
+const logoKey = (s) =>
+  s
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/^the\s+/, "")
+    .replace(/'s$/, "")
+    .replace(/&/g, "and")
+    .replace(/\+/g, "plus")
+    .replace(/[^a-z0-9]/g, "");
+let logoIndex;
+const logoShards = new Map();
+const logoShard = (slug) => {
+  let x = 0;
+  for (const c of slug) x = (x * 31 + c.charCodeAt(0)) >>> 0;
+  return (x % 256).toString(16).padStart(2, "0");
+};
+const getJson = (url) =>
+  fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+
+reg({
+  id: "logo",
+  match: (q) => {
+    const m =
+      q.match(
+        /^(.{1,40}?)(?:'s)?\s+(?:brand\s+)?(?:logo|logos|svg|icon|logotype)(?:\s+(?:svg|png|vector|icon|download))?$/i,
+      ) || q.match(/^(?:logo|svg|icon)\s+(?:of|for)\s+(?:the\s+)?(.{1,40})$/i);
+    const key = m && logoKey(m[1]);
+    return key ? { key } : null;
+  },
+  build: ({ key }) => {
+    const art = h("div", { class: "w-logo-art", "aria-hidden": "true" });
+    const title = h("div", { class: "w-title" });
+    const hexEl = h("span", { class: "w-logo-hex" });
+    const copy = h("button", {
+      type: "button",
+      class: "w-btn primary",
+      disabled: true,
+      html: "copy svg",
+    });
+    const dl = h("button", {
+      type: "button",
+      class: "w-btn",
+      disabled: true,
+      html: "download",
+    });
+    const section = h(
+      "section",
+      { class: "rich-result w w-logo", "aria-busy": "true" },
+      h(
+        "div",
+        { class: "w-body w-logo-body" },
+        h("div", { class: "w-logo-tile" }, art),
+        h(
+          "div",
+          { class: "w-logo-side" },
+          h("div", { class: "w-logo-name" }, title, hexEl),
+          h("div", { class: "w-btn-row" }, copy, dl),
+        ),
+      ),
+    );
+    (async () => {
+      logoIndex ??= getJson("/s/logos/index.json");
+      const slug = (await logoIndex).i[key];
+      if (!slug) throw 0;
+      const shard = logoShard(slug);
+      if (!logoShards.has(shard))
+        logoShards.set(shard, getJson(`/s/logos/${shard}.json`));
+      const [name, hex, path, raw] = (await logoShards.get(shard))[slug];
+      const inner = raw || `<path d="${path}"/>`;
+      const svg = `<svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"${raw ? "" : ` fill="#${hex}"`}><title>${name.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</title>${inner}</svg>`;
+      const n = parseInt(hex, 16);
+      const lum =
+        (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) /
+        255;
+      section.style.setProperty("--logo-c", `#${hex}`);
+      section.classList.toggle("lo-dark", lum < 0.22);
+      section.classList.toggle("lo-light", lum > 0.75);
+      art.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor">${inner}</svg>`;
+      title.textContent = name;
+      hexEl.textContent = raw ? "" : `#${hex}`;
+      let t;
+      copy.onclick = () => {
+        navigator.clipboard
+          ?.writeText(svg)
+          .then(() => {
+            copy.textContent = "copied";
+            clearTimeout(t);
+            t = setTimeout(() => {
+              copy.textContent = "copy svg";
+            }, 1400);
+          })
+          .catch(() => {
+            copy.textContent = "copy failed";
+          });
+      };
+      dl.onclick = () => {
+        const a = h("a", {
+          href: URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })),
+          download: `${slug}.svg`,
+        });
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
+      copy.disabled = dl.disabled = false;
+      section.removeAttribute("aria-busy");
+    })().catch(() => section.remove());
+    return section;
+  },
+});
+
 reg({
   id: "password",
   match: (q) =>
