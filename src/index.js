@@ -1256,6 +1256,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
     const engine = pickEngine(request.headers.get("cookie"));
     const safe = cookieSafe(request.headers.get("cookie"));
     const time = TIMES.includes(query?.tf) ? query.tf : undefined;
+    const region = /^[a-z]{2}$/.test(query?.rg || "") ? query.rg : undefined;
     const isize = IMG_SIZES.includes(query?.size) ? query.size : undefined;
     const ilayout = IMG_LAYOUTS.includes(query?.layout)
       ? query.layout
@@ -1324,6 +1325,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
           lens,
           safe,
           time,
+          region,
           db: env.KAGI_DB,
           relaySecret: env.RIMG_RELAY_SECRET,
           clearance: braveClearance(),
@@ -1354,6 +1356,13 @@ export default new Elysia({ adapter: CloudflareAdapter })
 
     const html = template
       .replace("%%pageTitle%%", () => pageTitle)
+      .replace("%%timeSet%%", time ? " set" : "")
+      .replace(
+        "%%timeLabel%%",
+        { pd: "past day", pw: "past week", pm: "past month", py: "past year" }[
+          time
+        ] || "any time",
+      )
       .replace(
         "%%jsJwt%%",
         await sign(
@@ -1364,6 +1373,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
             ...(lens ? { l: lens } : {}),
             ...(safe ? { ss: safe } : {}),
             ...(time ? { f: time } : {}),
+            ...(region ? { r: region } : {}),
             ...(isize ? { z: isize } : {}),
             ...(ilayout ? { o: ilayout } : {}),
           },
@@ -1875,6 +1885,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
         engines: engineOrder(pickEngine(headers?.cookie)),
         safe: payload.ss || cookieSafe(headers?.cookie),
         time: payload.f,
+        region: payload.r,
         size: payload.z,
         layout: payload.o,
         db: env.KAGI_DB,
@@ -1890,6 +1901,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
         engines: engineOrder(pickEngine(headers?.cookie)),
         safe: payload.ss || cookieSafe(headers?.cookie),
         time: payload.f,
+        region: payload.r,
         db: env.KAGI_DB,
         relaySecret: env.RIMG_RELAY_SECRET,
         clearance: braveClearance(),
@@ -1915,6 +1927,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
         lens: payload.l,
         safe: payload.ss || cookieSafe(headers?.cookie),
         time: payload.f,
+        region: payload.r,
         db: env.KAGI_DB,
         relaySecret: env.RIMG_RELAY_SECRET,
         clearance: braveClearance(),
@@ -1936,6 +1949,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
             ...(payload.l ? { l: payload.l } : {}),
             ...(payload.ss ? { ss: payload.ss } : {}),
             ...(payload.f ? { f: payload.f } : {}),
+            ...(payload.r ? { r: payload.r } : {}),
             ...(payload.z ? { z: payload.z } : {}),
             ...(payload.o ? { o: payload.o } : {}),
           },
@@ -2024,6 +2038,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
         lens: payload.l,
         safe: payload.ss || cookieSafe(headers?.cookie),
         time: payload.f,
+        region: payload.r,
         size: payload.z,
         layout: payload.o,
         db: env.KAGI_DB,
@@ -2041,6 +2056,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
             ...(payload.l ? { l: payload.l } : {}),
             ...(payload.ss ? { ss: payload.ss } : {}),
             ...(payload.f ? { f: payload.f } : {}),
+            ...(payload.r ? { r: payload.r } : {}),
             ...(payload.z ? { z: payload.z } : {}),
             ...(payload.o ? { o: payload.o } : {}),
             ...(isImages ? { t: "images" } : isNews ? { t: "news" } : {}),

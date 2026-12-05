@@ -5,7 +5,7 @@ import markCloaked from "./uncloak.js";
 export default async function searchNews(
   query,
   page = 0,
-  { attempts, clearance, safe, time } = {},
+  { attempts, clearance, safe, time, region } = {},
 ) {
   const resp = await braveFetch(
     `https://search.brave.com/news?q=${encodeURIComponent(query)}${page ? `&offset=${page}` : ""}${time ? `&tf=${time}` : ""}&source=web`,
@@ -20,6 +20,7 @@ export default async function searchNews(
       attempts,
       clearance,
       safe,
+      region,
     },
   );
 

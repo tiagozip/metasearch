@@ -44,12 +44,14 @@ export async function runSearch({
   interactive = false,
   safe,
   time,
+  region,
   size,
   layout,
 } = {}) {
   const filters = {
     safe: ["off", "moderate", "strict"].includes(safe) ? safe : undefined,
     time: ["pd", "pw", "pm", "py"].includes(time) ? time : undefined,
+    region: /^[a-z]{2}$/.test(region || "") ? region : undefined,
   };
   const parsed = parseQuery(query, { lens });
   if (parsed.redirectUrl) {

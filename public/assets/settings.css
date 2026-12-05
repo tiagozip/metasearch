@@ -267,12 +267,26 @@ html[data-retro][data-theme="dark"][data-amoled] :is(.mss, .mss-modal) {
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 120ms var(--ease-out);
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 2px 4px;
+    z-index: -1;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--surface0) 45%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms var(--ease-out);
+  }
 }
 
 @media (hover: hover) {
-  .mss-toggle:hover {
-    background: color-mix(in srgb, var(--surface0) 45%, transparent);
+  .mss-toggle:hover::before {
+    opacity: 1;
+    transition-duration: 0s;
   }
 }
 

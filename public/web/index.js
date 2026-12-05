@@ -1847,7 +1847,9 @@
           headerLeft.append(profilesSection);
           import("/s/brand-icons.js")
             .then(({ default: icons }) => {
-              for (const link of profilesSection.children) {
+              for (const link of profilesSection.querySelectorAll(
+                ".infobox-profile",
+              )) {
                 const shape = icons[link.dataset.brand] || icons.world;
                 link.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
               }
@@ -1988,6 +1990,100 @@
           resizeTimer = setTimeout(pinLabelColumn, 150);
         });
       }
+    }
+
+    if (entity) {
+      box.classList.add("collapsed");
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "entity-more";
+      more.textContent = "show more";
+      more.setAttribute("aria-expanded", "false");
+      const label = (open) =>
+        `<span><span class="entity-more-verb">show </span>${open ? "less" : "more"}</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+      more.innerHTML = label(false);
+      more.onclick = () => {
+        const parts = [
+          box,
+          header.querySelector(".infobox-header-left"),
+        ].filter(Boolean);
+        for (const el of parts)
+          for (const anim of el.getAnimations()) anim.cancel();
+        const top = box.getBoundingClientRect().top;
+        const from = parts.map((el) => el.offsetHeight);
+        const portrait = header.querySelector(".infobox-header-right");
+        if (portrait && box.classList.contains("collapsed"))
+          box.style.setProperty("--side-h", `${portrait.offsetHeight}px`);
+        const open = box.classList.toggle("collapsed") === false;
+        more.innerHTML = label(open);
+        more.setAttribute("aria-expanded", String(open));
+        if (!open && top < 0) scrollBy({ top, behavior: "instant" });
+        if (reducedMotion) return;
+        const timing = {
+          duration: open ? 460 : 340,
+          easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+        };
+        const to = parts.map((el) => el.offsetHeight);
+        parts.forEach((el, n) => {
+          if (to[n] === from[n]) return;
+          el.style.overflow = "clip";
+          el.dataset.anim = "";
+          el.animate(
+            [{ height: `${from[n]}px` }, { height: `${to[n]}px` }],
+            timing,
+          ).finished.then(
+            () => {
+              el.style.overflow = "";
+              delete el.dataset.anim;
+            },
+            () => {},
+          );
+        });
+        if (!open) return;
+        let i = 0;
+        for (const el of box.querySelectorAll(
+          ".infobox-long-desc > :not(:first-child), .infobox-attrs-container",
+        ))
+          el.animate(
+            [
+              { opacity: 0, translate: "0 -4px" },
+              { opacity: 1, translate: "0 0" },
+            ],
+            {
+              duration: 360,
+              delay: 40 + i++ * 30,
+              easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+              fill: "backwards",
+            },
+          );
+      };
+      const profiles = header.querySelector(".infobox-profiles");
+      if (profiles) profiles.append(more);
+      else header.querySelector(".infobox-header-left")?.append(more);
+      new ResizeObserver(() => {
+        if (!box.classList.contains("collapsed")) return;
+        const desc = header.querySelector(".infobox-long-desc");
+        const first = desc?.firstElementChild;
+        const icons = [
+          ...(profiles?.querySelectorAll(".infobox-profile") || []),
+        ];
+        for (const icon of icons) icon.classList.remove("spill");
+        more.hidden = false;
+        if (profiles) {
+          const room = profiles.clientWidth - more.offsetWidth - 8;
+          let used = 0;
+          for (const icon of icons) {
+            used += icon.offsetWidth + 2;
+            icon.classList.toggle("spill", used > room);
+          }
+        }
+        more.hidden =
+          !!first &&
+          first.scrollHeight <= first.clientHeight + 1 &&
+          desc.children.length < 2 &&
+          !box.querySelector(".infobox-attrs-container") &&
+          !profiles?.querySelector(".spill");
+      }).observe(box);
     }
 
     if (info.spotify?.id && !spotifyShown) {
@@ -3460,6 +3556,10 @@
   const setOptionsOpen = (open) => {
     if (!open && optionsPopup.contains(document.activeElement))
       optionsBtn.focus({ preventScroll: true });
+    if (open) {
+      optionsPopup.classList.remove("sub");
+      document.querySelector("#time-filter")?.classList.remove("open");
+    }
     optionsPopup.inert = !open;
     optionsPopup.classList.toggle("visible", open);
     optionsBtn.setAttribute("aria-expanded", String(open));
@@ -3491,18 +3591,6 @@
     syncPrefs();
   });
 
-  const syncMenuValues = () => {
-    for (const select of document.querySelectorAll(".menu-select select")) {
-      select
-        .closest(".menu-select")
-        .querySelector(".menu-value-text").textContent =
-        select.selectedOptions[0]?.textContent || "";
-    }
-  };
-  document
-    .querySelector("#options-popup")
-    .addEventListener("change", syncMenuValues);
-
   const search = new URLSearchParams(location.search);
   const keepParam = (name, value) => {
     const hidden = document.createElement("input");
@@ -3520,14 +3608,282 @@
     location.assign(u);
   };
 
-  const timeSelect = document.querySelector("#time-select");
-  timeSelect.value = search.get("tf") || "";
-  timeSelect.addEventListener("change", () =>
-    navigateWith({ tf: timeSelect.value }),
-  );
+  const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+  const check = `<svg class="pick-check" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10"/></svg>`;
+  const globe = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/></svg>`;
+  const buildPicker = ({ options, value, label, searchable, onPick }) => {
+    const wrap = document.createElement("div");
+    wrap.className = "pick";
+    const list = document.createElement("div");
+    list.className = "pick-list";
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-label", label);
+    for (const o of options) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", String(o.value === value));
+      item.dataset.match = o.text.toLowerCase();
+      if (o.flag || o.icon) {
+        const lead = document.createElement("span");
+        lead.className = "pick-lead";
+        if (o.flag) lead.dataset.flag = o.flag;
+        else lead.innerHTML = o.icon;
+        item.append(lead);
+      }
+      const t = document.createElement("span");
+      t.className = "pick-text";
+      t.textContent = o.text;
+      item.append(t);
+      item.insertAdjacentHTML("beforeend", check);
+      item.addEventListener("click", () => onPick(o.value));
+      list.append(item);
+    }
+    const visible = () => [...list.children].filter((item) => !item.hidden);
+    let input;
+    if (searchable) {
+      input = document.createElement("input");
+      input.type = "search";
+      input.className = "pick-search";
+      input.placeholder = `search ${label}s`;
+      input.setAttribute("aria-label", `search ${label}s`);
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.addEventListener("input", () => {
+        const q = input.value.trim().toLowerCase();
+        for (const item of list.children)
+          item.hidden = !!q && !item.dataset.match.includes(q);
+        list.classList.toggle("empty", !visible().length);
+      });
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          visible()[0]?.focus();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          visible()[0]?.click();
+        }
+      });
+      wrap.append(input);
+    }
+    wrap.append(list);
+    wrap.addEventListener("keydown", (e) => {
+      const items = visible();
+      const i = items.indexOf(document.activeElement);
+      if (i < 0) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (e.key === "ArrowUp" && i === 0 && input) input.focus();
+        else
+          items[
+            Math.min(
+              items.length - 1,
+              Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)),
+            )
+          ].focus();
+      } else if (input && e.key.length === 1 && !e.metaKey && !e.ctrlKey)
+        input.focus();
+    });
+    const show = () => {
+      for (const lead of list.querySelectorAll("[data-flag]")) {
+        lead.innerHTML = `<img src="/s/flags/${lead.dataset.flag}.svg" alt="" width="18" height="18">`;
+        delete lead.dataset.flag;
+      }
+      if (input) {
+        input.value = "";
+        input.dispatchEvent(new Event("input"));
+      }
+      const pick = list.querySelector('[aria-selected="true"]');
+      list.scrollTop = pick
+        ? pick.offsetTop - list.clientHeight / 2 + pick.offsetHeight / 2
+        : 0;
+      (input || pick || list.firstChild)?.focus({ preventScroll: true });
+    };
+    return { el: wrap, show };
+  };
+
+  const timeEl = document.querySelector("#time-filter");
+  const timeOptions = [
+    { value: "", text: "any time" },
+    { value: "pd", text: "past day" },
+    { value: "pw", text: "past week" },
+    { value: "pm", text: "past month" },
+    { value: "py", text: "past year" },
+  ];
+  const timeValue = search.get("tf") || "";
+  const timeBtn = timeEl.querySelector(".tab-filter-btn");
+  const timeMenu = document.createElement("div");
+  timeMenu.className = "tab-filter-menu";
+  const timePicker = buildPicker({
+    options: timeOptions,
+    value: timeValue,
+    label: "time",
+    onPick: (v) =>
+      v === timeValue ? setTimeOpen(false) : navigateWith({ tf: v }),
+  });
+  timeMenu.append(timePicker.el);
+  const setTimeOpen = (open) => {
+    timeEl.classList.toggle("open", open);
+    timeBtn.setAttribute("aria-expanded", String(open));
+    if (open) timePicker.show();
+  };
+  timeBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setOptionsOpen(false);
+    setTimeOpen(!timeEl.classList.contains("open"));
+  });
+  timeMenu.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    setTimeOpen(false);
+    timeBtn.focus();
+  });
+  document.addEventListener("click", (e) => {
+    if (!timeEl.contains(e.target)) setTimeOpen(false);
+  });
+  timeEl.append(timeMenu);
   if (search.get("tf")) keepParam("tf", search.get("tf"));
 
-  const lensSelect = document.querySelector("#lens-select");
+  const optionsMain = document.createElement("div");
+  optionsMain.className = "menu-main";
+  optionsMain.append(...optionsPopup.childNodes);
+  const subPanel = document.createElement("div");
+  subPanel.className = "menu-sub";
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "menu-back";
+  back.innerHTML = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg><span></span>`;
+  optionsPopup.append(optionsMain, subPanel);
+  const subs = {};
+  let openSub = "";
+  const showSub = (name) => {
+    const panes = [optionsMain, subPanel];
+    for (const el of panes) {
+      for (const anim of el.getAnimations()) anim.cancel();
+      el.removeAttribute("style");
+    }
+    for (const anim of optionsPopup.getAnimations()) anim.cancel();
+    const from = optionsPopup.offsetHeight;
+    const leaving = name ? optionsMain : subPanel;
+    const entering = name ? subPanel : optionsMain;
+    const spot = {
+      top: `${leaving.offsetTop}px`,
+      left: `${leaving.offsetLeft}px`,
+      width: `${leaving.offsetWidth}px`,
+    };
+    if (name) {
+      back.lastChild.textContent = name;
+      subPanel.replaceChildren(back, subs[name].picker.el);
+    }
+    optionsPopup.classList.toggle("sub", !!name);
+    const to = optionsPopup.offsetHeight;
+    if (name) subs[name].picker.show();
+    else subs[openSub]?.row.focus({ preventScroll: true });
+    openSub = name;
+    if (reducedMotion) return;
+    const dir = name ? 1 : -1;
+    const timing = {
+      duration: 340,
+      easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+    };
+    if (from !== to)
+      optionsPopup.animate(
+        [{ height: `${from}px` }, { height: `${to}px` }],
+        timing,
+      );
+    Object.assign(leaving.style, spot, {
+      display: "block",
+      position: "absolute",
+      pointerEvents: "none",
+    });
+    leaving
+      .animate(
+        [
+          { translate: "0 0", opacity: 1 },
+          { translate: `${-dir * 40}% 0`, opacity: 0 },
+        ],
+        timing,
+      )
+      .finished.then(
+        () => leaving.removeAttribute("style"),
+        () => {},
+      );
+    entering.animate(
+      [
+        { translate: `${dir * 60}% 0`, opacity: 0 },
+        { translate: "0 0", opacity: 1 },
+      ],
+      timing,
+    );
+  };
+  const addSub = (name, row, opts) => {
+    const value = row.querySelector(".menu-value");
+    const set = () => {
+      const current =
+        opts.options.find((o) => o.value === opts.value) || opts.options[0];
+      value.querySelector(".menu-value-lead")?.remove();
+      if (opts.lead) {
+        const lead = document.createElement("span");
+        lead.className = "menu-value-lead";
+        lead.innerHTML = current.flag
+          ? `<img src="/s/flags/${current.flag}.svg" alt="" width="16" height="16">`
+          : current.icon;
+        value.prepend(lead);
+      }
+      value.querySelector(".menu-value-text").textContent = current.text;
+    };
+    const build = () => {
+      subs[name] = {
+        row,
+        picker: buildPicker({
+          ...opts,
+          label: name,
+          onPick: (v) => (v === opts.value ? showSub("") : opts.onPick(v)),
+        }),
+      };
+      if (openSub === name)
+        subPanel.replaceChildren(back, subs[name].picker.el);
+      set();
+    };
+    build();
+    row.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showSub(name);
+    });
+    return (options) => {
+      opts.options = options;
+      build();
+    };
+  };
+  back.addEventListener("click", (e) => {
+    e.stopPropagation();
+    showSub("");
+  });
+  subPanel.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    showSub("");
+  });
+
+  const regionValue = search.get("rg") || "";
+  addSub("region", document.querySelector("#region-row"), {
+    value: regionValue,
+    searchable: true,
+    lead: true,
+    options: [
+      { value: "", text: "any region", icon: globe },
+      ..."ar au at be br ca cl cn dk fi fr de hk in id it jp kr my mx nl nz no ph pl pt ru sa za es se ch tw tr gb us"
+        .split(" ")
+        .map((c) => ({
+          value: c,
+          text: regionNames.of(c.toUpperCase()),
+          flag: c,
+        }))
+        .sort((a, b) => a.text.localeCompare(b.text)),
+    ],
+    onPick: (v) => navigateWith({ rg: v }),
+  });
+  if (regionValue) keepParam("rg", regionValue);
+
   const lensValue = search.get("cl")
     ? `cl:${search.get("cl")}`
     : search.get("lens") || "";
@@ -3536,39 +3892,73 @@
       .replaceAll("+", "-")
       .replaceAll("/", "_")
       .replace(/=+$/, "");
-  const fillLenses = () => {
-    lensSelect.querySelector("optgroup")?.remove();
+  const lensOptions = () => {
     let lenses = [];
     try {
       lenses = JSON.parse(pref("ms-lenses") || "[]");
     } catch {}
-    const group = document.createElement("optgroup");
-    group.label = "your lenses";
-    const values = lenses.map((l) => `cl:${encodeLens(l)}`);
-    for (const [i, l] of lenses.entries())
-      group.append(new Option(l.n, values[i]));
-    if (lensValue.startsWith("cl:") && !values.includes(lensValue))
-      group.append(new Option("shared lens", lensValue));
-    group.append(new Option("new lens", "new"));
-    lensSelect.append(group);
-    lensSelect.value = lensValue;
-    syncMenuValues();
+    const filter = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227z"/></svg>`;
+    const custom = lenses.map((l) => ({
+      value: `cl:${encodeLens(l)}`,
+      text: l.n,
+      icon: filter,
+    }));
+    if (
+      lensValue.startsWith("cl:") &&
+      !custom.some((o) => o.value === lensValue)
+    )
+      custom.push({ value: lensValue, text: "shared lens", icon: filter });
+    return [
+      {
+        value: "",
+        text: "none",
+        icon: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>`,
+      },
+      {
+        value: "forums",
+        text: "forums",
+        icon: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10"/><path d="M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2"/></svg>`,
+      },
+      {
+        value: "academic",
+        text: "academic",
+        icon: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9l-10 -4l-10 4l10 4l10 -4v6"/><path d="M6 10.6v5.4a6 3 0 0 0 12 0v-5.4"/></svg>`,
+      },
+      {
+        value: "programming",
+        text: "programming",
+        icon: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l-4 4l4 4"/><path d="M17 8l4 4l-4 4"/><path d="M14 4l-4 16"/></svg>`,
+      },
+      {
+        value: "pdfs",
+        text: "pdfs",
+        icon: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>`,
+      },
+      ...custom,
+      {
+        value: "new",
+        text: "new lens",
+        icon: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>`,
+      },
+    ];
   };
-  fillLenses();
-  addEventListener("ms-prefs", fillLenses);
-  lensSelect.addEventListener("change", () => {
-    const v = lensSelect.value;
-    if (v === "new") {
-      lensSelect.value = lensValue;
-      syncMenuValues();
-      setOptionsOpen(false);
-      import("/s/settings.js").then((m) => m.openSettings("new-lens"));
-      return;
-    }
-    navigateWith(
-      v.startsWith("cl:") ? { cl: v.slice(3), lens: "" } : { lens: v, cl: "" },
-    );
+  const refreshLenses = addSub("lens", document.querySelector("#lens-row"), {
+    value: lensValue,
+    options: lensOptions(),
+    onPick: (v) => {
+      if (v === "new") {
+        setOptionsOpen(false);
+        import("/s/settings.js").then((m) => m.openSettings("new-lens"));
+        return;
+      }
+      navigateWith(
+        v.startsWith("cl:")
+          ? { cl: v.slice(3), lens: "" }
+          : { lens: v, cl: "" },
+      );
+    },
   });
+  addEventListener("ms-prefs", () => refreshLenses(lensOptions()));
   if (search.get("lens")) keepParam("lens", search.get("lens"));
   if (search.get("cl")) keepParam("cl", search.get("cl"));
 
@@ -3578,29 +3968,21 @@
   });
 
   const engines = __engines__;
-  if (engines.length > 1) {
-    const engineSelect = document.querySelector("#engine-select");
-    const tookEl = document.querySelector("#took-ms");
-    if (typeof data.took === "number")
-      tookEl.textContent = `took ${data.took}ms`;
-
-    for (const o of [...engineSelect.options])
-      if (!engines.includes(o.value)) o.remove();
-    engineSelect.value =
-      document.cookie.match(/(?:^|;\s*)engine=(brave|kagi|exa)\b/)?.[1] ||
-      data.fallback_from ||
-      data.engine ||
-      "brave";
-    engineSelect.addEventListener("change", () => {
-      document.cookie = `engine=${engineSelect.value}; path=/; max-age=31536000; samesite=lax`;
-      location.reload();
+  const engineRow = document.querySelector("#engine-row");
+  if (engines.length > 1)
+    addSub("engine", engineRow, {
+      value:
+        document.cookie.match(/(?:^|;\s*)engine=(brave|kagi|exa)\b/)?.[1] ||
+        data.fallback_from ||
+        data.engine ||
+        "brave",
+      options: engines.map((e) => ({ value: e, text: e })),
+      onPick: (v) => {
+        document.cookie = `engine=${v}; path=/; max-age=31536000; samesite=lax`;
+        location.reload();
+      },
     });
-  } else {
-    document.querySelector("#engine-option").remove();
-    document.querySelector("#took-ms").remove();
-  }
-
-  syncMenuValues();
+  else engineRow.remove();
 
   optionsBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -3608,7 +3990,7 @@
   });
 
   document.addEventListener("mousedown", (e) => {
-    if (!optionsPopup.contains(e.target) && e.target !== optionsBtn) {
+    if (!optionsPopup.contains(e.target) && !optionsBtn.contains(e.target)) {
       setOptionsOpen(false);
     }
   });
@@ -3679,10 +4061,32 @@
       }
       resultsAll.append(box);
     } else if (data.fallback_from && data.engine !== data.fallback_from) {
-      const banner = document.createElement("div");
-      banner.className = "engine-banner";
-      banner.textContent = `${data.fallback_from} ${data.fallback_reason || "didn't answer"}, showing ${data.engine} results`;
-      resultsAll.prepend(banner);
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "engine-chip";
+      chip.setAttribute("aria-expanded", "false");
+      chip.innerHTML = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span></span>`;
+      chip.lastChild.textContent = data.engine;
+      chip.setAttribute(
+        "aria-label",
+        `${data.fallback_from} failed, using ${data.engine}`,
+      );
+      const tip = document.createElement("span");
+      tip.className = "engine-chip-tip";
+      tip.setAttribute("role", "status");
+      tip.textContent = `${data.fallback_from} ${data.fallback_reason || "didn't answer"}, so these results are from ${data.engine}.`;
+      chip.append(tip);
+      chip.addEventListener("click", (e) => {
+        e.stopPropagation();
+        chip.setAttribute(
+          "aria-expanded",
+          String(chip.getAttribute("aria-expanded") !== "true"),
+        );
+      });
+      document.addEventListener("click", () =>
+        chip.setAttribute("aria-expanded", "false"),
+      );
+      optionsBtn.before(chip);
     }
   }
 
