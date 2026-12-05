@@ -522,7 +522,8 @@
 }
 
 :root[data-retro="hotbot1998"] .hb-big a,
-:root[data-retro="hotbot1998"] .hb-big #options-btn {
+:root[data-retro="hotbot1998"] .hb-big #options-btn,
+:root[data-retro="hotbot1998"] .hb-big .tab-filter-btn {
   all: unset;
   font:
     italic 13px Verdana,
@@ -952,7 +953,6 @@
 }
 
 :root[data-retro="hotbot1998"] #options-popup .slider,
-:root[data-retro="hotbot1998"] #options-popup .menu-value,
 :root[data-retro="hotbot1998"] #options-popup .menu-chevron,
 :root[data-retro="hotbot1998"] #options-popup .menu-row > svg {
   display: none !important;
@@ -968,7 +968,8 @@
   margin: 0 !important;
 }
 
-:root[data-retro="hotbot1998"] #options-popup select {
+:root[data-retro="hotbot1998"] #options-popup select,
+:root[data-retro="hotbot1998"] #options-popup .menu-select .menu-value {
   all: revert;
   position: static !important;
   opacity: 1 !important;
@@ -1020,7 +1021,11 @@
   color: #e6e2f5;
 }
 
-:root[data-retro="hotbot1998"][data-scheme="dark"] #options-popup select {
+:root[data-retro="hotbot1998"][data-scheme="dark"] #options-popup select,
+:root[data-retro="hotbot1998"][data-scheme="dark"]
+  #options-popup
+  .menu-select
+  .menu-value {
   color: #f0f0f0;
   background: #000;
   border-color: #5a52a0;
@@ -1514,4 +1519,40 @@
 
 :root[data-retro="hotbot1998"][data-scheme="dark"] article.news-result {
   background: none !important;
+}
+
+:root[data-retro="hotbot1998"] #options-popup .menu-select .menu-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 60%;
+  cursor: default;
+}
+
+:root[data-retro="hotbot1998"] #options-popup .menu-select .menu-value::after {
+  content: "\25BE";
+  font-size: 10px;
+}
+
+:root[data-retro="hotbot1998"] #options-popup .menu-value-lead {
+  display: none;
+}
+
+:root[data-retro="hotbot1998"] .hb-big .tab-filter {
+  margin: 0;
+  align-self: auto;
+}
+
+:root[data-retro="hotbot1998"] .hb-big .tab-filter-btn {
+  text-transform: uppercase;
+}
+
+:root[data-retro="hotbot1998"] .hb-big .tab-filter-btn svg {
+  display: none;
+}
+
+:root[data-retro="hotbot1998"] .hb-big .tab-filter-menu {
+  left: 0;
+  right: auto;
+  transform-origin: top left;
 }

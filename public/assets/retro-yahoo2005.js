@@ -158,6 +158,8 @@ const results = (ctx) => {
       opt.textContent = "Advanced Search";
       side.append(opt);
     }
+    const time = document.getElementById("time-filter");
+    if (time) side.append(el("span", { textContent: " | " }), time);
     side.append(el("span", { textContent: " | " }), prefs(el, "Preferences"));
     form.querySelector(".search-bar")?.after(side);
   }

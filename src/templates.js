@@ -28,9 +28,14 @@ const injectCss = async (html) =>
 
 export const css = () => load("css", "/search.css");
 export const web = () => load("web", "/web/index.html", injectCss);
-export const webJs = () => load("webJs", "/web/index.js");
+const injectMenu = async (js) => {
+  const menu = (await readAsset("/web/menu.js")).replace("export ", "");
+  return js.replace("__menu_picker__;", () => menu);
+};
+
+export const webJs = () => load("webJs", "/web/index.js", injectMenu);
 export const images = () => load("images", "/images/index.html", injectCss);
-export const imagesJs = () => load("imagesJs", "/images/index.js");
+export const imagesJs = () => load("imagesJs", "/images/index.js", injectMenu);
 export const news = () => load("news", "/news/index.html", injectCss);
 export const newsJs = () => load("newsJs", "/news/index.js");
 export const maps = () => load("maps", "/maps/index.html", injectCss);

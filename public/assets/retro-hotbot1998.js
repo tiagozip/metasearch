@@ -348,6 +348,7 @@ const results = (ctx) => {
             ...[document.getElementById("options-popup")].filter(Boolean),
           )
         : link("ADVANCED SEARCH", "/bangs"),
+      ...[document.getElementById("time-filter")].filter(Boolean),
       settings,
     ),
     el("div", { className: "hb-h", textContent: "Search Resources" }),

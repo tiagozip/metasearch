@@ -720,7 +720,6 @@
 }
 
 :root[data-retro="lycos1999"] #options-popup .slider,
-:root[data-retro="lycos1999"] #options-popup .menu-value,
 :root[data-retro="lycos1999"] #options-popup .menu-chevron,
 :root[data-retro="lycos1999"] #options-popup .menu-row > svg {
   display: none !important;
@@ -736,7 +735,8 @@
   margin: 0 !important;
 }
 
-:root[data-retro="lycos1999"] #options-popup select {
+:root[data-retro="lycos1999"] #options-popup select,
+:root[data-retro="lycos1999"] #options-popup .menu-select .menu-value {
   all: revert;
   position: static !important;
   opacity: 1 !important;
@@ -788,7 +788,11 @@
   color: #eee;
 }
 
-:root[data-retro="lycos1999"][data-scheme="dark"] #options-popup select {
+:root[data-retro="lycos1999"][data-scheme="dark"] #options-popup select,
+:root[data-retro="lycos1999"][data-scheme="dark"]
+  #options-popup
+  .menu-select
+  .menu-value {
   color: #f0f0f0;
   background: #000;
   border-color: #6b6230;
@@ -1334,4 +1338,21 @@
   :root[data-retro="lycos1999"] .retro-footer {
     width: auto;
   }
+}
+
+:root[data-retro="lycos1999"] #options-popup .menu-select .menu-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 60%;
+  cursor: default;
+}
+
+:root[data-retro="lycos1999"] #options-popup .menu-select .menu-value::after {
+  content: "\25BE";
+  font-size: 10px;
+}
+
+:root[data-retro="lycos1999"] #options-popup .menu-value-lead {
+  display: none;
 }

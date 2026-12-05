@@ -151,7 +151,7 @@ const results = (ctx) => {
   });
   byName.images?.after(videos);
   if (byName.maps && byName.news) byName.news.before(byName.maps);
-  tabs.querySelector("#options-btn")?.before(more);
+  tabs.querySelector("#time-filter, #options-btn")?.before(more);
 
   const btn = document.getElementById("options-btn");
   if (btn) {

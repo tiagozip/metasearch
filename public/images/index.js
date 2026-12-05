@@ -998,6 +998,7 @@
   const setOptionsOpen = (open) => {
     if (!open && optionsPopup.contains(document.activeElement))
       optionsBtn.focus({ preventScroll: true });
+    if (open) optionsPopup.classList.remove("sub");
     optionsPopup.inert = !open;
     optionsPopup.classList.toggle("visible", open);
     optionsBtn.setAttribute("aria-expanded", String(open));
@@ -1011,37 +1012,34 @@
     setOptionsOpen(false);
   });
   const search = new URLSearchParams(location.search);
-  const syncMenuValues = () => {
-    for (const select of optionsPopup.querySelectorAll(".menu-select select")) {
-      select
-        .closest(".menu-select")
-        .querySelector(".menu-value-text").textContent =
-        select.selectedOptions[0]?.textContent || "";
-    }
-  };
-  for (const [name, id] of [
-    ["size", "#size-select"],
-    ["layout", "#layout-select"],
+  __menu_picker__;
+  const { addSub } = menuPicker(
+    optionsPopup,
+    matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  for (const [name, options] of [
+    ["size", ["any size", "small", "medium", "large"]],
+    ["layout", ["any layout", "wide", "tall", "square"]],
   ]) {
-    const select = document.querySelector(id);
-    select.value = search.get(name) || "";
-    if (!select.value) select.selectedIndex = 0;
-    select.addEventListener("change", () => {
-      const u = new URL(location.href);
-      if (select.value) u.searchParams.set(name, select.value);
-      else u.searchParams.delete(name);
-      location.assign(u);
+    const value = search.get(name) || "";
+    addSub(name, document.querySelector(`#${name}-row`), {
+      value,
+      options: options.map((text, i) => ({ value: i ? text : "", text })),
+      onPick: (v) => {
+        const u = new URL(location.href);
+        if (v) u.searchParams.set(name, v);
+        else u.searchParams.delete(name);
+        location.assign(u);
+      },
     });
-    if (select.value) {
+    if (value) {
       const hidden = document.createElement("input");
       hidden.type = "hidden";
       hidden.name = name;
-      hidden.value = select.value;
+      hidden.value = value;
       document.querySelector("header form").append(hidden);
     }
   }
-  syncMenuValues();
-  optionsPopup.addEventListener("change", syncMenuValues);
   addEventListener("ms-prefs", () => {
     rules = domainRules();
     closeDetailPanel({ instant: true });
@@ -1072,7 +1070,7 @@
   });
 
   document.addEventListener("mousedown", (e) => {
-    if (!optionsPopup.contains(e.target) && e.target !== optionsBtn) {
+    if (!optionsPopup.contains(e.target) && !optionsBtn.contains(e.target)) {
       setOptionsOpen(false);
     }
   });

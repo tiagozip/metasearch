@@ -102,32 +102,20 @@
           </svg>
         </button>
         <div class="options-popup options-menu" id="options-popup" inert>
-          <label class="menu-row menu-select">
+          <button type="button" class="menu-row menu-select" id="size-row" aria-haspopup="listbox">
             <span>size</span>
             <span class="menu-value">
               <span class="menu-value-text"></span>
-              <svg class="menu-chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m8 10 4 4 4-4" /></svg>
+              <svg class="menu-chevron menu-chevron-side" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6" /></svg>
             </span>
-            <select id="size-select">
-              <option value="">any size</option>
-              <option value="small">small</option>
-              <option value="medium">medium</option>
-              <option value="large">large</option>
-            </select>
-          </label>
-          <label class="menu-row menu-select">
+          </button>
+          <button type="button" class="menu-row menu-select" id="layout-row" aria-haspopup="listbox">
             <span>layout</span>
             <span class="menu-value">
               <span class="menu-value-text"></span>
-              <svg class="menu-chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m8 10 4 4 4-4" /></svg>
+              <svg class="menu-chevron menu-chevron-side" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6" /></svg>
             </span>
-            <select id="layout-select">
-              <option value="">any layout</option>
-              <option value="wide">wide</option>
-              <option value="tall">tall</option>
-              <option value="square">square</option>
-            </select>
-          </label>
+          </button>
           <hr class="menu-sep" />
           <label class="menu-row">
             <span class="menu-label">hide ai<a

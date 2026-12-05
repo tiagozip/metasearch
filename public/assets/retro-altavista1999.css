@@ -720,9 +720,8 @@
   background: none !important;
 }
 
-:root[data-retro="altavista1999"] .options-popup .menu-value,
 :root[data-retro="altavista1999"] .options-popup .switch .slider,
-:root[data-retro="altavista1999"] .options-popup svg {
+:root[data-retro="altavista1999"] .options-popup .menu-main svg {
   display: none !important;
 }
 
@@ -732,7 +731,7 @@
 }
 
 :root[data-retro="altavista1999"] .options-popup .switch input,
-:root[data-retro="altavista1999"] .options-popup .menu-select select {
+:root[data-retro="altavista1999"] .options-popup .menu-select .menu-value {
   all: revert;
   position: static;
   opacity: 1;
@@ -1030,4 +1029,24 @@
   :root[data-retro="altavista1999"] .news-result-header {
     margin-left: 20px !important;
   }
+}
+
+:root[data-retro="altavista1999"] .options-popup .menu-select .menu-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 60%;
+  cursor: default;
+}
+
+:root[data-retro="altavista1999"]
+  .options-popup
+  .menu-select
+  .menu-value::after {
+  content: "\25BE";
+  font-size: 10px;
+}
+
+:root[data-retro="altavista1999"] .options-popup .menu-value-lead {
+  display: none;
 }

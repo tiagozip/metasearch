@@ -920,7 +920,8 @@
 }
 
 :root[data-retro="bing2013"][data-scheme="dark"] nav.tabs .tab,
-:root[data-retro="bing2013"][data-scheme="dark"] nav.tabs .b13-tab {
+:root[data-retro="bing2013"][data-scheme="dark"] nav.tabs .b13-tab,
+:root[data-retro="bing2013"][data-scheme="dark"] nav.tabs .tab-filter-btn {
   color: #8a8a8a;
 }
 
@@ -1062,8 +1063,7 @@
     left: 12px;
     right: 12px;
     width: auto;
-    white-space: nowrap;
-    overflow-x: auto;
+    white-space: normal;
   }
   :root[data-retro="bing2013"]:not([data-page="home"]) .b13-signin-r {
     display: none;
@@ -1517,4 +1517,43 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
+}
+
+:root[data-retro="bing2013"] nav.tabs .tab-filter {
+  display: inline-block;
+  margin: 0 1.8em 0 0;
+}
+
+:root[data-retro="bing2013"] nav.tabs .tab-filter-btn {
+  all: unset;
+  color: #777;
+  cursor: pointer;
+}
+
+:root[data-retro="bing2013"] nav.tabs .tab-filter.set .tab-filter-btn,
+:root[data-retro="bing2013"] nav.tabs .tab-filter.open .tab-filter-btn {
+  color: #000;
+}
+
+:root[data-retro="bing2013"][data-scheme="dark"]
+  nav.tabs
+  :is(.tab-filter.set, .tab-filter.open)
+  .tab-filter-btn {
+  color: #fff;
+}
+
+:root[data-retro="bing2013"] nav.tabs .tab-filter-btn:hover {
+  text-decoration: underline;
+}
+
+:root[data-retro="bing2013"] nav.tabs .tab-filter-btn svg {
+  display: none;
+}
+
+:root[data-retro="bing2013"] nav.tabs .tab-filter-menu {
+  left: 0;
+  right: auto;
+  transform-origin: top left;
+  text-transform: none;
+  font-weight: 400;
 }

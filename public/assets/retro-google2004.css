@@ -56,7 +56,9 @@
 :root[data-retro="google2004"] .omnibox-goo,
 :root[data-retro="google2004"] .omnibox-shade,
 :root[data-retro="google2004"] .teto,
-:root[data-retro="google2004"] header img:not(.retro-logo img),
+:root[data-retro="google2004"]
+  header
+  img:not(.retro-logo img, .options-popup img),
 :root[data-retro="google2004"] .search-bar svg,
 :root[data-retro="google2004"] #sidebar,
 :root[data-retro="google2004"] .engine-banner,
@@ -745,7 +747,6 @@
 }
 
 :root[data-retro="google2004"] .options-popup .switch .slider,
-:root[data-retro="google2004"] .options-popup .menu-value,
 :root[data-retro="google2004"] .options-popup .menu-chevron,
 :root[data-retro="google2004"] .options-popup #open-settings svg {
   display: none !important;
@@ -756,7 +757,7 @@
   margin: 0;
 }
 
-:root[data-retro="google2004"] .options-popup .menu-select select {
+:root[data-retro="google2004"] .options-popup .menu-select .menu-value {
   all: revert;
   font:
     13px arial,
@@ -1365,4 +1366,21 @@
   color: var(--g-fg) !important;
   border: 1px solid var(--g-rule) !important;
   font-family: inherit;
+}
+
+:root[data-retro="google2004"] .options-popup .menu-select .menu-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 60%;
+  cursor: default;
+}
+
+:root[data-retro="google2004"] .options-popup .menu-select .menu-value::after {
+  content: "\25BE";
+  font-size: 10px;
+}
+
+:root[data-retro="google2004"] .options-popup .menu-value-lead {
+  display: none;
 }

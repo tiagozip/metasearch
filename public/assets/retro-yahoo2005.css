@@ -598,6 +598,7 @@
 
 :root[data-retro="yahoo2005"][data-scheme="dark"] a,
 :root[data-retro="yahoo2005"][data-scheme="dark"] #options-btn,
+:root[data-retro="yahoo2005"][data-scheme="dark"] .y-side .tab-filter-btn,
 :root[data-retro="yahoo2005"][data-scheme="dark"] #results-all .result-title,
 :root[data-retro="yahoo2005"][data-scheme="dark"] .retro-url .y-meta a,
 :root[data-retro="yahoo2005"][data-scheme="dark"] .sitelinks a.sitelink,
@@ -1184,4 +1185,28 @@
     position: static;
     margin: 4px 0 0;
   }
+}
+
+:root[data-retro="yahoo2005"] .y-side .tab-filter {
+  display: inline-block;
+  margin: 0;
+}
+
+:root[data-retro="yahoo2005"] .y-side .tab-filter-btn {
+  all: unset;
+  color: #0000de;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+:root[data-retro="yahoo2005"] .y-side .tab-filter-btn svg {
+  display: none;
+}
+
+:root[data-retro="yahoo2005"] .y-side .tab-filter-menu {
+  left: 0;
+  right: auto;
+  transform-origin: top left;
+  white-space: normal;
 }

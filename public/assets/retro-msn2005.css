@@ -1218,3 +1218,43 @@
     margin-left: 10.5em;
   }
 }
+
+:root[data-retro="msn2005"]:not([data-page="home"])
+  header.m-rp
+  nav.tabs
+  .tab-filter {
+  order: 6;
+  margin: 0;
+  align-self: auto;
+}
+
+:root[data-retro="msn2005"]:not([data-page="home"])
+  header.m-rp
+  nav.tabs
+  .tab-filter-btn {
+  all: unset;
+  color: #fff;
+  font:
+    1em Tahoma,
+    Arial,
+    sans-serif;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+:root[data-retro="msn2005"]:not([data-page="home"])
+  header.m-rp
+  nav.tabs
+  .tab-filter.set
+  .tab-filter-btn {
+  font-weight: bold;
+  text-decoration: none;
+}
+
+:root[data-retro="msn2005"]:not([data-page="home"])
+  header.m-rp
+  nav.tabs
+  .tab-filter-btn
+  svg {
+  display: none;
+}
