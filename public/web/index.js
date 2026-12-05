@@ -135,6 +135,43 @@
     return "#";
   };
 
+  const thumbSources = (...thumbs) =>
+    thumbs
+      .flatMap((t) => [
+        t?.original && safeUrl(t.original) !== "#"
+          ? `https://external-content.duckduckgo.com/iu/?u=${encodeURIComponent(t.original)}&f=1`
+          : "",
+        t?.src ? safeUrl(t.src) : "",
+      ])
+      .filter((u, i, a) => u.startsWith("https://") && a.indexOf(u) === i);
+
+  const shortAge = (age) =>
+    (age || "")
+      .replace(
+        /^(\d+) (minute|hour|day|week|month|year)s? ago$/,
+        (_, n, u) =>
+          `${n}${{ minute: "m", hour: "h", day: "d", week: "w", month: "mo", year: "y" }[u]} ago`,
+      )
+      .replace(/^([A-Z][a-z]{2})[a-z]+ (\d+, \d{4})$/, "$1 $2");
+
+  const loadThumb = (img, sources, fail) => {
+    let i = 0;
+    img.onerror = () => {
+      i++;
+      if (i < sources.length) img.src = sources[i];
+      else fail();
+    };
+    img.onload = () => {
+      if (
+        img.currentSrc.startsWith("https://external-content.duckduckgo.com/") &&
+        img.naturalWidth === 260 &&
+        img.naturalHeight === 180
+      )
+        img.onerror();
+    };
+    img.src = sources[0];
+  };
+
   const safeHtml = (html) => {
     const allowed = new Set([
       "strong",
@@ -507,7 +544,8 @@
     const title = r.title || "";
     const age = r.age || "";
     const url = safeUrl(r.url);
-    const thumb = r.thumbnail?.src ? safeUrl(r.thumbnail.src) : "";
+    const thumbs = thumbSources(r.thumbnail);
+    const thumb = thumbs[0] || "";
 
     let urlPath = "";
     let urlSource = "";
@@ -602,6 +640,24 @@
     if (engine === "kagi" || engine === "exa")
       desc.textContent = r.description || "";
     else desc.innerHTML = safeHtml(r.description);
+    const extract = data.results?.infobox?.results?.[0]?.extract;
+    if (
+      extract &&
+      (r.meta_url?.hostname || urlSource).endsWith("wikipedia.org") &&
+      /^[A-Z][\w ]{1,20}: |\(\d{4}-\d\d-\d\d\)/.test(desc.textContent)
+    )
+      desc.textContent =
+        extract.match(/^.{80,280}?[.!?](?=\s|$)/)?.[0] || extract.slice(0, 280);
+    const lowTitle = title.toLowerCase();
+    const lowQuery = (currentQuery || "").trim().toLowerCase();
+    for (const b of desc.querySelectorAll("strong, b")) {
+      const text = b.textContent.trim().toLowerCase();
+      if (
+        lowTitle.includes(text) ||
+        (lowQuery && lowTitle.includes(lowQuery) && text.includes(lowQuery))
+      )
+        b.replaceWith(b.textContent);
+    }
 
     const content = document.createElement("div");
     content.className = "result-content";
@@ -665,11 +721,10 @@
       thumbLink.href = url;
       thumbLink.className = "result-thumb-link";
       const thumbImg = document.createElement("img");
-      thumbImg.src = thumb;
       thumbImg.className = "result-thumb";
       thumbImg.alt = "";
       thumbImg.loading = "lazy";
-      thumbImg.onerror = () => thumbLink.remove();
+      loadThumb(thumbImg, thumbs, () => thumbLink.remove());
       thumbLink.append(thumbImg);
       if (!hasHadWebResult) firstWebThumb = { link: thumbLink, src: thumb };
       article.append(thumbLink);
@@ -870,39 +925,30 @@
     const siteName =
       r.profile?.name || r.meta_url?.hostname?.replace(/^www\./, "") || "";
     const title = r.title || "";
-    const age = r.age || "";
+    const age = shortAge(r.age);
     const url = safeUrl(r.url);
-    const thumb = r.thumbnail?.src ? safeUrl(r.thumbnail.src) : "";
+    const thumbs = thumbSources(r.thumbnail);
 
     const card = document.createElement("a");
     card.href = url;
     card.className = "news-card";
 
-    if (thumb) {
+    const placeholder = () => {
+      const box = document.createElement("div");
+      box.className = "news-card-thumb-placeholder";
+      const name = document.createElement("span");
+      name.textContent = siteName;
+      box.append(name);
+      return box;
+    };
+    if (thumbs.length) {
       const img = document.createElement("img");
-      img.src = thumb;
       img.className = "news-card-thumb";
       img.alt = "";
       img.loading = "lazy";
-      img.onerror = () => img.remove();
+      loadThumb(img, thumbs, () => img.replaceWith(placeholder()));
       card.append(img);
-    } else {
-      const img = document.createElement("div");
-      img.src = thumb;
-      img.className = "news-card-thumb-placeholder";
-      img.alt = "";
-      img.loading = "lazy";
-      card.append(img);
-
-      if (favicon) {
-        const faviconImg = document.createElement("img");
-        faviconImg.src = safeUrl(favicon);
-        faviconImg.className = "favicon";
-        faviconImg.alt = "";
-        faviconImg.loading = "lazy";
-        img.append(faviconImg);
-      }
-    }
+    } else card.append(placeholder());
 
     const header = document.createElement("div");
     header.className = "news-card-header";
@@ -950,18 +996,21 @@
       /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/,
     )?.[1];
     const thumbs = [
-      r.thumbnail?.src,
-      r.video?.thumbnail?.src,
-      ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : "",
-      r.thumbnail?.original,
-      r.video?.thumbnail?.original,
-    ]
-      .map((u) => (u ? safeUrl(u) : ""))
-      .filter((u, i, a) => u.startsWith("https://") && a.indexOf(u) === i);
+      ...(ytId
+        ? [
+            `https://i.ytimg.com/vi/${ytId}/hq720.jpg`,
+            `https://i.ytimg.com/vi/${ytId}/mqdefault.jpg`,
+          ]
+        : []),
+      ...thumbSources(r.thumbnail, r.video?.thumbnail),
+      ...(/^https:\/\/(?:www\.|m\.)?facebook\.com\//.test(url)
+        ? [`/vthumb?u=${encodeURIComponent(url)}`]
+        : []),
+    ];
     const thumb = thumbs[0] || "";
     const duration = r.video?.duration || "";
     const creator = r.video?.creator || "";
-    const age = r.age || "";
+    const age = shortAge(r.age);
 
     const thumbContainer = document.createElement("div");
     thumbContainer.className = "video-thumb-container";
@@ -971,18 +1020,11 @@
       thumbImg.className = "video-thumb";
       thumbImg.alt = "";
       thumbImg.loading = "lazy";
-      let attempt = 0;
-      thumbImg.onerror = () => {
-        attempt++;
-        if (attempt < thumbs.length) {
-          thumbImg.src = thumbs[attempt];
-          return;
-        }
+      loadThumb(thumbImg, thumbs, () => {
         const placeholder = document.createElement("div");
         placeholder.className = "video-thumb-placeholder";
         thumbImg.replaceWith(placeholder);
-      };
-      thumbImg.src = thumb;
+      });
       thumbContainer.append(thumbImg);
     } else {
       const placeholder = document.createElement("div");
@@ -1000,7 +1042,9 @@
     const titleEl = document.createElement("a");
     titleEl.href = url;
     titleEl.className = "result-title";
-    titleEl.textContent = r.title || "";
+    const titleText = document.createElement("span");
+    titleText.textContent = r.title || "";
+    titleEl.append(titleText);
 
     const creatorSpan = document.createElement("span");
     creatorSpan.className = "creator";

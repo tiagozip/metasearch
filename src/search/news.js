@@ -54,6 +54,7 @@ export default async function searchNews(
         thumbnail: r.thumbnail
           ? {
               src: r.thumbnail.src,
+              original: r.thumbnail.original,
             }
           : null,
         is_live: r.is_live || false,

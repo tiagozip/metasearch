@@ -108,7 +108,7 @@
 
     const titleEl = document.createElement("h2");
     titleEl.className = "news-result-title";
-    titleEl.innerHTML = safeHtml(title);
+    titleEl.innerHTML = `<span>${safeHtml(title)}</span>`;
     content.append(titleEl);
 
     if (description) {

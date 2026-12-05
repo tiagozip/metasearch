@@ -57,7 +57,9 @@ export default async function search(
                       img: r.profile.img,
                     }
                   : null,
-                thumbnail: r.thumbnail ? { src: r.thumbnail.src } : null,
+                thumbnail: r.thumbnail
+                  ? { src: r.thumbnail.src, original: r.thumbnail.original }
+                  : null,
                 deep_results: r.deep_results?.buttons
                   ? {
                       buttons: r.deep_results.buttons.map((b) => ({
@@ -97,7 +99,9 @@ export default async function search(
                       img: r.profile.img,
                     }
                   : null,
-                thumbnail: r.thumbnail ? { src: r.thumbnail.src } : null,
+                thumbnail: r.thumbnail
+                  ? { src: r.thumbnail.src, original: r.thumbnail.original }
+                  : null,
               })),
             }
           : null,

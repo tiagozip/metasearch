@@ -964,6 +964,67 @@ export default new Elysia({ adapter: CloudflareAdapter })
       },
     });
   })
+  .get("/vthumb", async ({ query, set, request }) => {
+    if (await limited(env.THUMB_LIMIT, request)) {
+      set.status = 429;
+      return { error: "slow down" };
+    }
+    let page;
+    try {
+      page = new URL(String(query?.u || ""));
+    } catch {}
+    if (
+      page?.protocol !== "https:" ||
+      !/(?:^|\.)facebook\.com$/.test(page.hostname) ||
+      !/\/videos?\/|\/watch|\/reel\//.test(page.pathname + page.search)
+    ) {
+      set.status = 400;
+      return { error: "bad video url" };
+    }
+    const fail = () => {
+      set.status = 404;
+      set.headers["cache-control"] = "public, max-age=3600";
+      return { error: "no thumbnail" };
+    };
+    const html = await fetch(page, {
+      headers: { "user-agent": "facebookexternalhit/1.1" },
+      cf: { cacheTtl: 86400, cacheEverything: true },
+      signal: AbortSignal.timeout(6000),
+    })
+      .then((r) => (r.ok ? r.text() : ""))
+      .catch(() => "");
+    const img = /<meta property="og:image" content="([^"]+)"/
+      .exec(html)?.[1]
+      ?.replaceAll("&amp;", "&");
+    let target;
+    try {
+      target = new URL(img);
+    } catch {}
+    if (
+      target?.protocol !== "https:" ||
+      !/(?:^|\.)fbcdn\.net$/.test(target.hostname)
+    )
+      return fail();
+    const res = await fetch(target, {
+      cf: { cacheTtl: 86400, cacheEverything: true },
+      redirect: "manual",
+      signal: AbortSignal.timeout(6000),
+    }).catch(() => null);
+    const type = res?.headers.get("content-type") || "";
+    if (
+      res?.status !== 200 ||
+      !/^image\/(?:png|jpeg|gif|webp|avif)(?:;|$)/i.test(type)
+    )
+      return fail();
+    return new Response(res.body, {
+      headers: {
+        "content-type": type,
+        "cache-control": "public, max-age=86400",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'; sandbox",
+      },
+    });
+  })
   .get("/rimg/t", async ({ query, set, request }) => {
     if (await limited(env.THUMB_LIMIT, request)) {
       set.status = 429;
