@@ -1636,9 +1636,17 @@ aside {
 }
 
 .infobox-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: #f9e2af;
   font-weight: 500;
   white-space: nowrap;
+  vertical-align: -1px;
+
+  svg {
+    flex: none;
+  }
 }
 
 .infobox-long-desc {
@@ -1921,7 +1929,16 @@ aside {
 
   dd {
     margin: 0;
+    min-width: 0;
     color: var(--text);
+    overflow-wrap: anywhere;
+
+    .infobox-attr-link svg {
+      display: inline-block;
+      margin-left: 4px;
+      vertical-align: -1px;
+      color: var(--muted);
+    }
 
     a {
       color: var(--text);

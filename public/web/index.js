@@ -1527,7 +1527,11 @@ import { menuPicker } from "../web/menu.js";
         if (rating.ratingValue) {
           const ratingEl = document.createElement("span");
           ratingEl.className = "infobox-rating";
-          ratingEl.textContent = `★ ${rating.ratingValue}${rating.bestRating ? `/${rating.bestRating}` : ""}`;
+          ratingEl.innerHTML =
+            '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z"/></svg>';
+          ratingEl.append(
+            `${rating.ratingValue}${rating.bestRating ? `/${rating.bestRating}` : ""}`,
+          );
           descEl.append(" ", ratingEl);
         }
       }
@@ -1708,6 +1712,26 @@ import { menuPicker } from "../web/menu.js";
       }, 1);
     }
 
+    const attrLink = (text) => {
+      const a = document.createElement("a");
+      a.className = "infobox-attr-link";
+      a.href = safeUrl(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+      a.target = "_blank";
+      a.rel = "noopener";
+      const label = text
+        .replace(/^https?:\/\/(www\.)?/i, "")
+        .replace(/\/$/, "");
+      for (const [n, part] of label.split("/").entries()) {
+        if (n) a.append("/", document.createElement("wbr"));
+        a.append(part);
+      }
+      a.insertAdjacentHTML(
+        "beforeend",
+        '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></svg>',
+      );
+      return a;
+    };
+
     let attrList = info.attributes || [];
     if (entity && info.facts?.length) {
       const isHead = (a) => a?.[0]?.includes("<strong>");
@@ -1803,9 +1827,19 @@ import { menuPicker } from "../web/menu.js";
                 img.className = "infobox-attr-img";
                 img.loading = "lazy";
                 img.onerror = () => {
-                  dd.textContent = val;
+                  dd.replaceChildren(attrLink(val));
                 };
                 dd.append(img);
+              } else if (
+                /^(?:https?:\/\/|www\.)\S+$|^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S+|\.?$)/i.test(
+                  val,
+                ) &&
+                (/^(?:https?:\/\/|www\.)|\//i.test(val) ||
+                  /\.(?:com|org|net|io|dev|app|co|gov|edu|tv|me|ai|uk|de|fr|jp)$/.test(
+                    val,
+                  ))
+              ) {
+                dd.append(attrLink(val));
               } else {
                 dd.innerHTML = safeHtml(attr[1]);
               }
@@ -1876,6 +1910,7 @@ import { menuPicker } from "../web/menu.js";
           toggleBtn.setAttribute("aria-label", moreLabel);
         } else toggleBtn.textContent = moreLabel;
         toggleBtn.setAttribute("aria-expanded", "false");
+        let toggleSeq = 0;
         toggleBtn.onclick = () => {
           const expanded = !attrsContainer.classList.contains("expanded");
           if (entity)
@@ -1898,10 +1933,15 @@ import { menuPicker } from "../web/menu.js";
               : rest;
             if (expanded) attrsContainer.style.height = `${to}px`;
             else dl.scrollTo({ top: 0 });
+            const seq = ++toggleSeq;
             const land = () => {
-              if (!attrsContainer.classList.contains("expanded"))
+              if (
+                seq === toggleSeq &&
+                !attrsContainer.classList.contains("expanded")
+              )
                 attrsContainer.classList.remove("floating");
             };
+            for (const a of attrsContainer.getAnimations()) a.cancel();
             if (reducedMotion) return land();
             attrsContainer
               .animate([{ height: `${from}px` }, { height: `${to}px` }], {
@@ -1918,17 +1958,16 @@ import { menuPicker } from "../web/menu.js";
           );
         };
         if (entity)
-          dl.addEventListener(
-            "wheel",
-            (e) => {
-              if (!matchMedia("(min-width: 961px)").matches) return;
-              const open = attrsContainer.classList.contains("expanded");
-              if (e.deltaY > 0 && !open) toggleBtn.click();
-              else if (e.deltaY < -24 && open && dl.scrollTop <= 0)
-                toggleBtn.click();
-            },
-            { passive: true },
-          );
+          dl.addEventListener("wheel", (e) => {
+            if (!matchMedia("(min-width: 961px)").matches) return;
+            const open = attrsContainer.classList.contains("expanded");
+            if (e.deltaY > 0 && !open) {
+              if (dl.scrollHeight - dl.clientHeight < 120) return;
+              e.preventDefault();
+              toggleBtn.click();
+            } else if (e.deltaY < -24 && open && dl.scrollTop <= 0)
+              toggleBtn.click();
+          });
         const wrap = document.createElement("div");
         wrap.className = "infobox-toggle-wrap";
         wrap.append(toggleBtn);
@@ -1960,7 +1999,10 @@ import { menuPicker } from "../web/menu.js";
           );
         }
         const track = attachScrollbar(attrsContainer, dl, () => {
-          if (!attrsContainer.classList.contains("expanded"))
+          if (
+            !attrsContainer.classList.contains("expanded") &&
+            dl.scrollHeight - dl.clientHeight >= 120
+          )
             entityToggle.firstChild.click();
         });
         attrsContainer.addEventListener("pointerleave", () => {
