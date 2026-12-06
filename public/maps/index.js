@@ -299,6 +299,14 @@
     suggestionsEl.classList.add("open");
   }
 
+  function goTo(lng, lat) {
+    const view = { center: [lng, lat], zoom: 17.2, pitch: 60, bearing: 0 };
+    const far =
+      map.getCenter().distanceTo(new mapboxgl.LngLat(lng, lat)) > 30000;
+    if (far || !motion.matches) map.jumpTo(view);
+    else map.flyTo({ ...view, speed: 1.2, curve: 1.6, essential: true });
+  }
+
   function selectSuggestion(s) {
     if (!s.coords) return;
     const [lng, lat] = s.coords;
@@ -306,15 +314,7 @@
     input.value = s.name;
     input.blur();
     placePin(lng, lat);
-    map.flyTo({
-      center: [lng, lat],
-      zoom: 17.2,
-      pitch: 60,
-      bearing: 0,
-      speed: 1.2,
-      curve: 1.6,
-      essential: true,
-    });
+    goTo(lng, lat);
     openPanel(s);
   }
 
@@ -488,15 +488,7 @@
           coords: [lng, lat],
         };
         placePin(lng, lat);
-        map.flyTo({
-          center: [lng, lat],
-          zoom: 17.2,
-          pitch: 60,
-          bearing: 0,
-          speed: 1.2,
-          curve: 1.6,
-          essential: true,
-        });
+        goTo(lng, lat);
         openPanel(s, data);
         return;
       }
