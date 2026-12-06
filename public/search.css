@@ -6951,6 +6951,10 @@ body.images-detail-sidebar-open .images-body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.media-ext {
+  color: var(--muted);
+  font-weight: 500;
+}
 .media-sub {
   color: var(--muted);
   font-size: 0.8125rem;

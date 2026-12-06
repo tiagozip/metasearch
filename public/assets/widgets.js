@@ -499,7 +499,7 @@ reg({
       section.classList.toggle("lo-light", lum > 0.75);
       art.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor">${inner}</svg>`;
       title.textContent = name;
-      hexEl.textContent = raw ? "svg" : `#${hex}`;
+      hexEl.textContent = raw ? "" : `#${hex}`;
       let t;
       copy.onclick = () => {
         navigator.clipboard

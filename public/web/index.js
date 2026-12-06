@@ -3467,13 +3467,16 @@ import { menuPicker } from "../web/menu.js";
     meta.className = "media-meta";
     const name = document.createElement("div");
     name.className = "w-title media-name";
-    name.textContent = file.name;
+    const [, base, ext] = /^(.*?)(\.\w+)?$/.exec(file.name);
+    const extEl = document.createElement("span");
+    extEl.className = "media-ext";
+    extEl.textContent = ext || "";
+    name.append(base, extEl);
     name.title = file.name;
     const sub = document.createElement("div");
     sub.className = "media-sub";
     const kb = file.size / 1024;
     sub.textContent = [
-      file.mime?.split("/")[1]?.replace("+xml", ""),
       file.width &&
         `${file.width.toLocaleString()} × ${file.height.toLocaleString()}`,
       file.size &&
