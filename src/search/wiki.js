@@ -197,3 +197,47 @@ export async function enrichEntity(infobox, warm) {
     w?.k === k ? await w.info : remember(k, await compute(lang, title));
   Object.assign(info, found);
 }
+
+const FILE_EXT = /\.(?:svg|png|jpe?g|gif|webp|tiff?)$/i;
+
+export async function wikiFile(result) {
+  const host = result?.meta_url?.hostname || "";
+  if (
+    !/^(?:[a-z-]+\.(?:m\.)?wikipedia\.org|commons\.(?:m\.)?wikimedia\.org)$/.test(
+      host,
+    )
+  )
+    return null;
+  const fromTitle = /^File:(.+?)(?: [-–|] .*)?$/.exec(result.title || "")?.[1];
+  const fromPath = /File:([^›]+)$/.exec(result.display_url || "")?.[1]?.trim();
+  const name = [fromTitle, fromPath?.replaceAll("_", " ")].find((n) =>
+    FILE_EXT.test(n || ""),
+  );
+  if (!name) return null;
+  const api = host.replace(".m.", ".");
+  const res = await getJson(
+    `https://${api}/w/api.php?action=query&titles=${encodeURIComponent(`File:${name}`)}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1600&format=json&formatversion=2`,
+  );
+  const info = res.query?.pages?.[0]?.imageinfo?.[0];
+  const clean = (u) => {
+    try {
+      const url = new URL(u);
+      return /^(?:upload|thumb)\.wikimedia\.org$/.test(url.hostname)
+        ? `${url.origin}${url.pathname}`
+        : null;
+    } catch {
+      return null;
+    }
+  };
+  const url = clean(info?.url);
+  if (!url) return null;
+  return {
+    name,
+    url,
+    thumb: clean(info.thumburl) || url,
+    mime: info.mime,
+    width: info.width,
+    height: info.height,
+    size: info.size,
+  };
+}

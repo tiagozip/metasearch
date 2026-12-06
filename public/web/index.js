@@ -3409,6 +3409,139 @@ import { menuPicker } from "../web/menu.js";
       .catch(dismiss);
   };
 
+  let ccSeq = 0;
+  const copyCheck = () => {
+    const id = `cc${ccSeq++}`;
+    return `<svg class="cc" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><mask id="${id}" maskUnits="userSpaceOnUse"><rect class="cc-mask-bg" fill="#fff" stroke="none"/><rect fill="#000" stroke="#000" stroke-width="4.2"/></mask><rect class="cc-back" mask="url(#${id})"/><rect/><path class="cc-tick" d="M8.5 12.3L11.1 14.9L15.5 9.7" pathLength="1"/></svg>`;
+  };
+  const DOWNLOAD_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></svg>`;
+
+  const copyButton = (label, copy) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "w-btn media-btn";
+    btn.innerHTML = `${copyCheck()}<span></span>`;
+    const text = btn.lastChild;
+    text.textContent = label;
+    let timer;
+    btn.onclick = () =>
+      Promise.resolve(copy())
+        .then(() => {
+          btn.classList.add("copied");
+          text.textContent = "copied";
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            btn.classList.remove("copied");
+            text.textContent = label;
+          }, 1500);
+        })
+        .catch(() => {
+          text.textContent = "failed";
+        });
+    return btn;
+  };
+
+  const renderFileCard = (file) => {
+    const proxied = (u) => `/wf?u=${encodeURIComponent(u)}`;
+    const svg = file.mime === "image/svg+xml";
+    const section = document.createElement("section");
+    section.className = "rich-result media-card";
+    const stage = document.createElement("div");
+    stage.className = "media-stage";
+    const img = document.createElement("img");
+    img.className = "media-img";
+    img.alt = file.name.replace(/\.\w+$/, "");
+    img.decoding = "async";
+    img.src = proxied(svg ? file.url : file.thumb);
+    stage.append(img);
+
+    const meta = document.createElement("div");
+    meta.className = "media-meta";
+    const name = document.createElement("div");
+    name.className = "w-title media-name";
+    name.textContent = file.name;
+    name.title = file.name;
+    const sub = document.createElement("div");
+    sub.className = "media-sub";
+    const kb = file.size / 1024;
+    sub.textContent = [
+      file.mime?.split("/")[1]?.replace("+xml", ""),
+      file.width &&
+        `${file.width.toLocaleString()} × ${file.height.toLocaleString()}`,
+      file.size &&
+        (kb < 1024
+          ? `${Math.max(1, Math.round(kb))} KB`
+          : `${(kb / 1024).toFixed(1)} MB`),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    meta.append(name, sub);
+
+    const actions = document.createElement("div");
+    actions.className = "w-btn-row media-actions";
+    const grab = () =>
+      fetch(proxied(file.url)).then((r) =>
+        r.ok ? r : Promise.reject(r.status),
+      );
+    const dl = document.createElement("a");
+    dl.className = "w-btn media-btn";
+    dl.href = proxied(file.url);
+    dl.download = file.name.replaceAll(" ", "_");
+    dl.innerHTML = `${DOWNLOAD_SVG}<span>download</span>`;
+    if (svg)
+      actions.append(
+        copyButton("copy svg", () =>
+          navigator.clipboard.write([
+            new ClipboardItem({
+              "text/plain": grab()
+                .then((r) => r.text())
+                .then((t) => new Blob([t], { type: "text/plain" })),
+            }),
+          ]),
+        ),
+      );
+    actions.append(
+      copyButton("copy url", () => navigator.clipboard.writeText(file.url)),
+      dl,
+    );
+    actions.firstChild.classList.add("primary");
+
+    const bar = document.createElement("div");
+    bar.className = "media-bar";
+    bar.append(meta, actions);
+    section.append(stage, bar);
+
+    img.onerror = () => section.remove();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 32;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      try {
+        ctx.drawImage(img, 0, 0, 32, 32);
+        const px = ctx.getImageData(0, 0, 32, 32).data;
+        let ink = 0;
+        let weight = 0;
+        let clear = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          const a = px[i + 3] / 255;
+          if (a < 0.5) clear++;
+          ink += a * (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]);
+          weight += a;
+        }
+        if (clear < 64 || !weight) {
+          section.classList.add("opaque");
+          return;
+        }
+        const lum = ink / weight / 255;
+        const bg = getComputedStyle(stage).backgroundColor.match(/\d+/g) || [];
+        const bgLum = (0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]) / 255;
+        if (Math.abs(lum - bgLum) < 0.3)
+          section.classList.add(lum < 0.5 ? "ink-dark" : "ink-light");
+      } catch {}
+    };
+    return section;
+  };
+
   const renderAllTab = () => {
     const results = data.results;
     const mixed = results.mixed || [];
@@ -3453,6 +3586,7 @@ import { menuPicker } from "../web/menu.js";
       return section;
     };
 
+    if (results.file?.url) frag.append(renderFileCard(results.file));
     const richSection = renderRichResults(results.rich);
     if (richSection) frag.append(richSection);
 

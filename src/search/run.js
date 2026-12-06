@@ -5,7 +5,7 @@ import searchKagiWeb from "./kagi.js";
 import searchMixed from "./mixed.js";
 import searchNews from "./news.js";
 import { emptyResults } from "./shape.js";
-import { enrichEntity, warmEntity } from "./wiki.js";
+import { enrichEntity, warmEntity, wikiFile } from "./wiki.js";
 
 function firstWeb(data) {
   const web = data?.results?.web?.results || [];
@@ -125,11 +125,22 @@ export async function runSearch({
     }));
   }
 
-  if (page === 0 && data?.results?.infobox)
-    await Promise.race([
-      enrichEntity(data.results.infobox, warm),
-      new Promise((r) => setTimeout(r, 1000)),
-    ]);
+  const lead = page === 0 && tab === "web" ? web?.[0] : null;
+  await Promise.race([
+    Promise.all([
+      page === 0 && data?.results?.infobox
+        ? enrichEntity(data.results.infobox, warm)
+        : null,
+      lead
+        ? wikiFile(lead)
+            .then((file) => {
+              if (file) data.results.file = file;
+            })
+            .catch(() => {})
+        : null,
+    ]),
+    new Promise((r) => setTimeout(r, 1000)),
+  ]);
 
   const ranked = data?.results?.web?.results;
   if (page === 0 && Array.isArray(ranked) && ranked.length) {

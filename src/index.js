@@ -972,6 +972,50 @@ export default new Elysia({ adapter: CloudflareAdapter })
       },
     });
   })
+  .get("/wf", async ({ query, set, request }) => {
+    if (await limited(env.THUMB_LIMIT, request)) {
+      set.status = 429;
+      return { error: "slow down" };
+    }
+    let target;
+    try {
+      target = new URL(String(query?.u || ""));
+    } catch {}
+    if (
+      target?.protocol !== "https:" ||
+      !/^(?:upload|thumb)\.wikimedia\.org$/.test(target.hostname) ||
+      target.search
+    ) {
+      set.status = 400;
+      return { error: "bad file url" };
+    }
+    const res = await fetch(target, {
+      headers: {
+        "user-agent": "metasearch/1.0 (+https://search.tiago.zip/about)",
+      },
+      cf: { cacheTtl: 86400, cacheEverything: true },
+      redirect: "manual",
+      signal: AbortSignal.timeout(8000),
+    }).catch(() => null);
+    const type = res?.headers.get("content-type") || "";
+    if (
+      res?.status !== 200 ||
+      !/^image\/(?:png|jpeg|gif|webp|svg\+xml|tiff)(?:;|$)/i.test(type)
+    ) {
+      set.status = 404;
+      set.headers["cache-control"] = "public, max-age=3600";
+      return { error: "no file" };
+    }
+    return new Response(res.body, {
+      headers: {
+        "content-type": type,
+        "cache-control": "public, max-age=86400",
+        "x-content-type-options": "nosniff",
+        "content-security-policy":
+          "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      },
+    });
+  })
   .get("/vthumb", async ({ query, set, request }) => {
     if (await limited(env.THUMB_LIMIT, request)) {
       set.status = 429;
