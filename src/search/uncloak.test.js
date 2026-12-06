@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
-import markCloaked, { absolutize, destinationOf } from "./uncloak.js";
+import markCloaked, {
+  absolutize,
+  destinationOf,
+  signCloaked,
+  verifyLink,
+} from "./uncloak.js";
 
 test("destinationOf reads the real link from brave's redirect page", () => {
   const html =
@@ -53,4 +58,17 @@ test("absolutize points cloaked links at our own domain", () => {
     "https://search.tiago.zip/go/v1/abcdefghijklmnopqrstuv",
   );
   expect(out.results[1].url).toBe("https://a.com");
+});
+
+test("signed cloaked links verify and forged ones don't", async () => {
+  const data = await signCloaked(
+    { results: [{ url: "/go/v1/abcdefghijklmnopqrstuv" }] },
+    "secret",
+  );
+  const signed = data.results[0].url.slice(7);
+  expect(await verifyLink(signed, "secret")).toBe("abcdefghijklmnopqrstuv");
+  expect(await verifyLink(signed, "other")).toBe(null);
+  expect(await verifyLink("abcdefghijklmnopqrstuv", "secret")).toBe(null);
+  const again = await signCloaked(structuredClone(data), "secret");
+  expect(again.results[0].url).toBe(data.results[0].url);
 });

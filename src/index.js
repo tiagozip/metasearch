@@ -14,8 +14,13 @@ import { IMG_LAYOUTS, IMG_SIZES } from "./search/images.js";
 import * as maps from "./search/maps.js";
 import searchMixed from "./search/mixed.js";
 import { reverseImage, rimgEngines } from "./search/rimg.js";
-import { runSearch } from "./search/run.js";
-import { absolutize, resolveToken, TOKEN } from "./search/uncloak.js";
+import { runSearch as runRawSearch } from "./search/run.js";
+import {
+  absolutize,
+  resolveToken,
+  signCloaked,
+  verifyLink,
+} from "./search/uncloak.js";
 import * as templates from "./templates.js";
 import {
   enrichTranslation,
@@ -35,6 +40,9 @@ const CACHE = {
 };
 
 const getSecret = () => new TextEncoder().encode(env.JWT_SECRET);
+
+const runSearch = async (opts) =>
+  signCloaked(await runRawSearch(opts), env.JWT_SECRET);
 
 const kagiEnabled = () => env.KAGI_ENABLED === "true" && Boolean(env.KAGI_DB);
 
@@ -2160,7 +2168,10 @@ export default new Elysia({ adapter: CloudflareAdapter })
   .get("/go/v1/:token", async ({ params, set, redirect, request }) => {
     set.headers["cache-control"] = "no-store";
     set.headers["referrer-policy"] = "no-referrer";
-    if (!TOKEN.test(params.token)) {
+    const token = env.JWT_SECRET
+      ? await verifyLink(params.token, env.JWT_SECRET)
+      : null;
+    if (!token) {
       set.status = 400;
       return "bad link";
     }
@@ -2169,7 +2180,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
       return "slow down";
     }
     try {
-      const url = await resolveToken(params.token, {
+      const url = await resolveToken(token, {
         clearance: braveClearance(),
       });
       if (url) return redirect(url, 302);

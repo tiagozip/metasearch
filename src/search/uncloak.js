@@ -48,6 +48,62 @@ export const absolutize = (node, origin) => {
   return node;
 };
 
+const encoder = new TextEncoder();
+
+const linkKey = (secret) =>
+  crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"],
+  );
+
+export async function signCloaked(node, secret) {
+  const key = await linkKey(secret);
+  const walk = async (n) => {
+    if (!n || typeof n !== "object") return;
+    for (const [k, v] of Object.entries(n)) {
+      if (!isCloaked(v)) {
+        await walk(v);
+        continue;
+      }
+      const token = v.slice(7).split(".")[0];
+      const sig = await crypto.subtle.sign(
+        "HMAC",
+        key,
+        encoder.encode(`go/v1:${token}`),
+      );
+      const b64 = btoa(String.fromCharCode(...new Uint8Array(sig)));
+      n[k] =
+        `/go/v1/${token}.${b64.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")}`;
+    }
+  };
+  await walk(node);
+  return node;
+}
+
+export async function verifyLink(param, secret) {
+  const [token, sig, extra] = String(param).split(".");
+  if (
+    extra !== undefined ||
+    !TOKEN.test(token) ||
+    !/^[A-Za-z0-9_-]{43}$/.test(sig ?? "")
+  )
+    return null;
+  const bytes = Uint8Array.from(
+    atob(`${sig.replaceAll("-", "+").replaceAll("_", "/")}=`),
+    (c) => c.charCodeAt(0),
+  );
+  const ok = await crypto.subtle.verify(
+    "HMAC",
+    await linkKey(secret),
+    bytes,
+    encoder.encode(`go/v1:${token}`),
+  );
+  return ok ? token : null;
+}
+
 export async function resolveToken(token, options = {}) {
   const resp = await braveFetch(`https://search.brave.com/go/v1/${token}`, {
     attempts: 1,
