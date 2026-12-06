@@ -164,20 +164,20 @@ const remember = (k, info) => {
 };
 
 export function warmEntity(query, lang = "en") {
-  const guess = query.trim().replace(/\s+/g, "_");
-  if (!guess || guess.length > 80 || /[#?|]/.test(guess)) return null;
+  const q = query.trim();
+  if (!q || q.length > 120) return null;
   return getJson(
-    `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(guess)}`,
+    `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=1&srprop=&srinfo=&format=json&formatversion=2`,
   )
     .then((s) => {
-      if (s.type !== "standard" || !s.titles?.canonical) return null;
-      const k = key(lang, s.titles.canonical);
+      const found = s.query?.search?.[0]?.title;
+      if (!found) return null;
+      const title = encodeURIComponent(found.replaceAll(" ", "_"));
+      const k = key(lang, title);
       if (memo.has(k)) return { k, info: Promise.resolve(memo.get(k)) };
       return {
         k,
-        info: compute(lang, s.titles.canonical, Promise.resolve(s)).then(
-          (info) => remember(k, info),
-        ),
+        info: compute(lang, title).then((info) => remember(k, info)),
       };
     })
     .catch(() => null);

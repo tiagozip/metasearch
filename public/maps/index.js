@@ -1,5 +1,6 @@
 (() => {
-  const ctx = __results_template__;
+  if (!self.__ms) return;
+  const ctx = self.__ms.data;
   const urlQuery = new URLSearchParams(window.location.search).get("q") || "";
   const initialQuery = ctx?.initialQuery || urlQuery || "";
 

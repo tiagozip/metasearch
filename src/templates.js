@@ -23,20 +23,17 @@ async function load(key, path, fn) {
   return html;
 }
 
-const injectCss = async (html) =>
-  html.replace("/**css**/", await load("css", "/search.css"));
-
-export const css = () => load("css", "/search.css");
-export const web = () => load("web", "/web/index.html", injectCss);
-const injectMenu = async (js) => {
-  const menu = (await readAsset("/web/menu.js")).replace("export ", "");
-  return js.replace("__menu_picker__;", () => menu);
+let manifest;
+const injectPage = async (html) => {
+  manifest ??= JSON.parse(await readAsset("/assets/page-manifest.json"));
+  return html.replace(
+    /\/s\/@page\/([\w.]+)/g,
+    (_, name) => `/s/${manifest[name]}`,
+  );
 };
 
-export const webJs = () => load("webJs", "/web/index.js", injectMenu);
-export const images = () => load("images", "/images/index.html", injectCss);
-export const imagesJs = () => load("imagesJs", "/images/index.js", injectMenu);
-export const news = () => load("news", "/news/index.html", injectCss);
-export const newsJs = () => load("newsJs", "/news/index.js");
-export const maps = () => load("maps", "/maps/index.html", injectCss);
-export const mapsJs = () => load("mapsJs", "/maps/index.js");
+export const home = () => load("home", "/index.html", injectPage);
+export const web = () => load("web", "/web/index.html", injectPage);
+export const images = () => load("images", "/images/index.html", injectPage);
+export const news = () => load("news", "/news/index.html", injectPage);
+export const maps = () => load("maps", "/maps/index.html", injectPage);

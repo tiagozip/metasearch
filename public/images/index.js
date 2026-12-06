@@ -1,4 +1,7 @@
+import { menuPicker } from "../web/menu.js";
+
 (() => {
+  if (!self.__ms) return;
   const captcha = () => import("/s/captcha.js");
   const solveCaptcha = async () => (await captcha()).solveCaptcha();
   const refillPool = async () =>
@@ -48,7 +51,7 @@
   let detailPanel = null;
   let isLoading = false;
   let hasMoreResults = true;
-  let pk = "__results_pk__";
+  let pk = self.__ms.pk;
   const currentQuery = new URLSearchParams(window.location.search).get("q");
 
   const AI_KEYWORDS = [
@@ -935,8 +938,7 @@
           "X-Galileo-Hash": [...`${currentQuery}${pk}`]
             .reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0)
             .toString(16),
-          "X-Galileo-JWT": "__results_cl__",
-          "X-Galileo-Pass": "%%galileo_pass%%",
+          "X-Galileo-JWT": self.__ms.cl,
         },
         body: pk,
       });
@@ -1012,7 +1014,6 @@
     setOptionsOpen(false);
   });
   const search = new URLSearchParams(location.search);
-  __menu_picker__;
   const { addSub } = menuPicker(
     optionsPopup,
     matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -1113,7 +1114,7 @@
   (async () => {
     await initBlocklist();
 
-    const data = __results_template__;
+    const data = self.__ms.data;
     hasMoreResults = data.more_results_available !== false;
     refillWhenLow(data);
 

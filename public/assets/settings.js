@@ -53,6 +53,9 @@ export const prefs = {
   get bold() {
     return store.get("ms-bold") !== "0";
   },
+  get thumbs() {
+    return store.get("ms-thumbs") !== "0";
+  },
   get imageButton() {
     return store.get("ms-imgbtn") === "1";
   },
@@ -128,6 +131,7 @@ const settingsLink = () => {
     ...(prefs.newTab ? { n: 1 } : {}),
     ...(prefs.highlight ? {} : { h: 0 }),
     ...(prefs.bold ? {} : { b: 0 }),
+    ...(prefs.thumbs ? {} : { th: 0 }),
     ...(prefs.imageButton ? { img: 1 } : {}),
     ...(store.get("ms-wp-fx") ? { wf: store.get("ms-wp-fx") } : {}),
     ...(Object.keys(domains).length ? { d: domains } : {}),
@@ -284,6 +288,10 @@ const resultsSection = () =>
         changed();
       },
     ),
+    toggle("show thumbnails next to results", "", prefs.thumbs, (on) => {
+      store.set("ms-thumbs", on ? "" : "0");
+      changed();
+    }),
   );
 
 const SITE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
@@ -1198,6 +1206,7 @@ const linkSection = () => {
       "ms-newtab",
       "ms-highlight",
       "ms-bold",
+      "ms-thumbs",
       "ms-imgbtn",
       "ms-domains",
       "ms-lenses",

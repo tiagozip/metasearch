@@ -1,4 +1,7 @@
+import { menuPicker } from "../web/menu.js";
+
 (() => {
+  if (!self.__ms) return;
   let isLoading, hasHadWebResult, firstWebThumb, spotifyShown;
   let webCount = 0;
   const currentQuery = new URLSearchParams(window.location.search).get("q");
@@ -716,7 +719,11 @@
     if (cloakedHost) article.dataset.display = r.display_url;
     article.append(content);
 
-    if (thumb && (!hasHadWebResult || urlSource.endsWith("wikipedia.org"))) {
+    if (
+      thumb &&
+      pref("ms-thumbs") !== "0" &&
+      (!hasHadWebResult || urlSource.endsWith("wikipedia.org"))
+    ) {
       const thumbLink = document.createElement("a");
       thumbLink.href = url;
       thumbLink.className = "result-thumb-link";
@@ -3539,7 +3546,7 @@
     return frag;
   };
 
-  const data = __results_template__;
+  const data = self.__ms.data;
   let blockedCount = 0;
   for (const key of ["web", "discussions", "news", "videos"]) {
     const list = data.results?.[key]?.results;
@@ -3578,6 +3585,7 @@
     linksOnly.checked = /(?:^|;\s*)links_only=1\b/.test(document.cookie);
     document.body.classList.toggle("links-only", linksOnly.checked);
     document.body.classList.toggle("no-bold", pref("ms-bold") === "0");
+    document.body.classList.toggle("no-thumbs", pref("ms-thumbs") === "0");
     const rules = domainRules();
     for (const el of document.querySelectorAll(".web-result[data-url]")) {
       el.style.display =
@@ -3611,7 +3619,6 @@
   const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
   const globe = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/></svg>`;
 
-  __menu_picker__;
   const { buildPicker, addSub } = menuPicker(optionsPopup, reducedMotion);
 
   const timeEl = document.querySelector("#time-filter");
@@ -3758,7 +3765,7 @@
     import("/s/settings.js").then((m) => m.openSettings());
   });
 
-  const engines = __engines__;
+  const engines = self.__ms.engines;
   const engineRow = document.querySelector("#engine-row");
   if (engines.length > 1)
     addSub("engine", engineRow, {
@@ -3881,7 +3888,7 @@
     }
   }
 
-  let pk = "__results_pk__";
+  let pk = self.__ms.pk;
   const loadMoreResults = async () => {
     if (isLoading || !hasMoreResults || !currentQuery) return;
 
@@ -3896,8 +3903,7 @@
           "X-Galileo-Hash": [...`${currentQuery}${pk}`]
             .reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0)
             .toString(16),
-          "X-Galileo-JWT": "__results_cl__",
-          "X-Galileo-Pass": "%%galileo_pass%%",
+          "X-Galileo-JWT": self.__ms.cl,
         },
         body: pk,
       });

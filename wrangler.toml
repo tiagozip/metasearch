@@ -2,6 +2,10 @@ name = "metasearch"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
 
+[build]
+command = "bun scripts/build.js"
+watch_dir = ["src", "public/web", "public/images", "public/news", "public/maps", "public/search.css", "public/assets/widgets.js", "public/assets/omnibox.js", "public/assets/convert.js", "public/assets/currency.js", "public/assets/langs.js"]
+
 [assets]
 directory = "./public"
 binding = "ASSETS"

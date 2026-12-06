@@ -20,6 +20,7 @@ test("parseCfg keeps valid settings and drops the rest", () => {
       n: 1,
       h: 0,
       b: 0,
+      th: 0,
       d: {
         "Pinterest.com": "b",
         "x.com": "toString",
@@ -46,6 +47,7 @@ test("parseCfg keeps valid settings and drops the rest", () => {
     newTab: true,
     highlight: false,
     bold: false,
+    thumbs: false,
     imageButton: false,
     wallpaperEffect: "",
     domains: {

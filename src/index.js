@@ -1311,10 +1311,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
 
     if (!q && type !== "maps") {
       set.headers["cache-control"] = cfg ? "no-store" : CACHE.day;
-      const resp = await env.ASSETS.fetch(
-        new Request("https://assets/index.html"),
-      );
-      const html = await resp.text();
+      const html = await templates.home();
       return withCfg(
         html.replace("%%colo%%", () => coloCity(request.cf?.colo)),
       );
@@ -1880,13 +1877,11 @@ export default new Elysia({ adapter: CloudflareAdapter })
     set.headers["cache-control"] = CACHE.day;
     set.headers.Vary = "Accept-Encoding";
 
-    let template, results;
+    let results;
 
     if (payload.t === "maps") {
-      template = await templates.mapsJs();
       results = { initialQuery: payload.s || null };
     } else if (payload.t === "images") {
-      template = await templates.imagesJs();
       results = await runSearch({
         query: payload.s,
         type: "images",
@@ -1902,7 +1897,6 @@ export default new Elysia({ adapter: CloudflareAdapter })
         interactive: true,
       });
     } else if (payload.t === "news") {
-      template = await templates.newsJs();
       results = await runSearch({
         query: payload.s,
         type: "news",
@@ -1920,14 +1914,12 @@ export default new Elysia({ adapter: CloudflareAdapter })
         payload.s || "",
       )
     ) {
-      template = await templates.webJs();
       results = {
         engine: "brave",
         results: {},
         more_results_available: false,
       };
     } else {
-      template = await templates.webJs();
       results = await runSearch({
         query: payload.s,
         type: "web",
@@ -1945,40 +1937,33 @@ export default new Elysia({ adapter: CloudflareAdapter })
 
     if (results?.search_error) set.headers["cache-control"] = "no-store";
 
-    const js = template
-      .replace(
-        "__results_pk__",
-        await sign(
-          {
-            q: payload.s,
-            p: 1,
-            t: payload.t,
-            e: results.engine,
-            ...(payload.l ? { l: payload.l } : {}),
-            ...(payload.ss ? { ss: payload.ss } : {}),
-            ...(payload.f ? { f: payload.f } : {}),
-            ...(payload.r ? { r: payload.r } : {}),
-            ...(payload.z ? { z: payload.z } : {}),
-            ...(payload.o ? { o: payload.o } : {}),
-          },
-          "2h",
-        ),
-      )
-      .replace(
-        "__results_cl__",
-        await sign(
-          {
-            v: payload.s,
-            _: crypto.randomUUID().split("-")[0],
-          },
-          "6h",
-        ),
-      )
-      .replace("__results_template__", () => JSON.stringify(results))
-      .replace("__engines__", () => JSON.stringify(enginesOn()))
-      .replace("%%galileo_pass%%", "");
-
-    return js;
+    const data = {
+      pk: await sign(
+        {
+          q: payload.s,
+          p: 1,
+          t: payload.t,
+          e: results.engine,
+          ...(payload.l ? { l: payload.l } : {}),
+          ...(payload.ss ? { ss: payload.ss } : {}),
+          ...(payload.f ? { f: payload.f } : {}),
+          ...(payload.r ? { r: payload.r } : {}),
+          ...(payload.z ? { z: payload.z } : {}),
+          ...(payload.o ? { o: payload.o } : {}),
+        },
+        "2h",
+      ),
+      cl: await sign(
+        {
+          v: payload.s,
+          _: crypto.randomUUID().split("-")[0],
+        },
+        "6h",
+      ),
+      data: results,
+      engines: enginesOn(),
+    };
+    return `self.__ms=${JSON.stringify(data)};`;
   })
   .post(
     "/p",
@@ -2200,7 +2185,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
     if (!resp.ok && resp.status !== 304) return out;
     out.headers.set(
       "cache-control",
-      /^(undyne-[\d.]+-light\.onnx|undyne-vocab\.txt|ort-wasm-simd-threaded\.(wasm|mjs)|ort\.wasm\.min\.mjs|inter-var-v4\.woff2)$/.test(
+      /^(page-[\w-]+\.[0-9a-f]{12}\.(js|css)|undyne-[\d.]+-light\.onnx|undyne-vocab\.txt|ort-wasm-simd-threaded\.(wasm|mjs)|ort\.wasm\.min\.mjs|inter-var-v4\.woff2)$/.test(
         params.file,
       )
         ? CACHE.immutable
