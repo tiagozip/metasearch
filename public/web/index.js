@@ -126,7 +126,7 @@
 
   const safeUrl = (url) => {
     if (!url) return "#";
-    if (/^\/go\/v1\/[\w-]+$/.test(url)) return url;
+    if (/^\/go\/v1\/[\w-]+\.[\w-]{43}$/.test(url)) return url;
     try {
       const parsed = new URL(url);
       if (parsed.protocol === "http:" || parsed.protocol === "https:")

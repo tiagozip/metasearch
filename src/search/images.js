@@ -1,5 +1,6 @@
 import braveData from "./braveData.js";
 import braveFetch from "./braveFetch.js";
+import { decodeEntities } from "./kagibot/parse.js";
 import markCloaked from "./uncloak.js";
 
 export const IMG_SIZES = ["small", "medium", "large"];
@@ -55,7 +56,7 @@ export default async function searchImages(
         simplified.body?.response?.query?.more_results_available ?? false,
       results: imageResults
         .map((r) => ({
-          title: r.title,
+          title: decodeEntities(r.title),
           url: r.url,
           source: r.source,
           thumbnail: r.thumbnail?.src || r.properties?.url,

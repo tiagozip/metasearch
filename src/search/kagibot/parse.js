@@ -1,4 +1,4 @@
-function decodeEntities(s) {
+export function decodeEntities(s) {
   return String(s || "")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/g, "&")
