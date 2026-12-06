@@ -1957,17 +1957,6 @@ import { menuPicker } from "../web/menu.js";
             { deferCollapse: true, duration: 200 },
           );
         };
-        if (entity)
-          dl.addEventListener("wheel", (e) => {
-            if (!matchMedia("(min-width: 961px)").matches) return;
-            const open = attrsContainer.classList.contains("expanded");
-            if (e.deltaY > 0 && !open) {
-              if (dl.scrollHeight - dl.clientHeight < 120) return;
-              e.preventDefault();
-              toggleBtn.click();
-            } else if (e.deltaY < -24 && open && dl.scrollTop <= 0)
-              toggleBtn.click();
-          });
         const wrap = document.createElement("div");
         wrap.className = "infobox-toggle-wrap";
         wrap.append(toggleBtn);
@@ -1999,13 +1988,24 @@ import { menuPicker } from "../web/menu.js";
           );
         }
         const track = attachScrollbar(attrsContainer, dl, () => {
-          if (
-            !attrsContainer.classList.contains("expanded") &&
-            dl.scrollHeight - dl.clientHeight >= 120
-          )
+          if (!attrsContainer.classList.contains("expanded"))
             entityToggle.firstChild.click();
         });
+        let hoverTimer;
+        attrsContainer.addEventListener("pointerenter", (e) => {
+          if (
+            e.pointerType !== "mouse" ||
+            !matchMedia("(min-width: 961px)").matches ||
+            dl.scrollHeight <= dl.clientHeight
+          )
+            return;
+          hoverTimer = setTimeout(() => {
+            if (!attrsContainer.classList.contains("expanded"))
+              entityToggle.firstChild.click();
+          }, 100);
+        });
         attrsContainer.addEventListener("pointerleave", () => {
+          clearTimeout(hoverTimer);
           if (
             attrsContainer.classList.contains("expanded") &&
             !track.classList.contains("drag")
