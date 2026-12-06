@@ -440,10 +440,19 @@ reg({
     const ccId = `cc-logo-${Math.random().toString(36).slice(2)}`;
     const copyIcon = `<svg class="cc" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><mask id="${ccId}" maskUnits="userSpaceOnUse"><rect class="cc-mask-bg" fill="#fff" stroke="none"/><rect fill="#000" stroke="#000" stroke-width="4.2"/></mask><rect class="cc-back" mask="url(#${ccId})"/><rect/><path class="cc-tick" d="M8.5 12.3L11.1 14.9L15.5 9.7" pathLength="1"/></svg>`;
     const dlIcon = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></svg>`;
-    const art = h("div", { class: "w-logo-art", "aria-hidden": "true" });
+    const art = h("div", {
+      class: "w-logo-art",
+      "aria-hidden": "true",
+    });
     const title = h("div", { class: "w-title media-name" });
     const hexEl = h("div", { class: "media-sub" });
-    const copyText = h("span", null, "copy svg");
+    const copyText = h("span", null, "copied");
+    const copyLabel = h(
+      "span",
+      { class: "swap-label" },
+      h("span", null, "copy svg"),
+      copyText,
+    );
     const copy = h(
       "button",
       {
@@ -452,7 +461,7 @@ reg({
         disabled: true,
         html: copyIcon,
       },
-      copyText,
+      copyLabel,
     );
     const dl = h("button", {
       type: "button",
@@ -496,16 +505,19 @@ reg({
         navigator.clipboard
           ?.writeText(svg)
           .then(() => {
-            copy.classList.add("copied");
             copyText.textContent = "copied";
-            clearTimeout(t);
-            t = setTimeout(() => {
-              copy.classList.remove("copied");
-              copyText.textContent = "copy svg";
-            }, 1500);
+            copy.classList.add("copied", "swapped");
           })
           .catch(() => {
-            copyText.textContent = "copy failed";
+            copyText.textContent = "failed";
+            copy.classList.add("swapped");
+          })
+          .finally(() => {
+            clearTimeout(t);
+            t = setTimeout(
+              () => copy.classList.remove("copied", "swapped"),
+              1500,
+            );
           });
       };
       dl.onclick = () => {

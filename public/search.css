@@ -54,14 +54,12 @@
 
   --btn-bg: var(--surface0);
   --btn-shadow:
-    inset 0 1px 0 #ffffff1f, inset 0 1px 2px -0.5px #ffffff1a,
-    inset 0 8px 24px -4px #ffffff0f, inset 0 -4px 12px -4px #ffffff14,
-    0 0 0 1px #00000059, 0 0.5px 0.5px #00000029, 0 2px 2px -1px #0000001f,
-    0 3px 3px -1.5px #0000001a, 0 5px 5px -2.5px #00000014;
+    inset 0 1px 0 #ffffff0d, inset 0 8px 24px -4px #ffffff05,
+    0 0 0 1px #00000038, 0 0.5px 0.5px #00000014, 0 2px 2px -1px #0000000f;
   --btn-lit: brightness(1.2);
   --btn-primary-shadow:
-    inset 0 1px 0 #fffffff2, inset 0 1px 2px -0.5px #fffc,
-    inset 0 12px 16px -10px #ffffff80, inset 0 -12px 16px -10px #0000003d,
+    inset 0 1px 0 #ffffff66, inset 0 1px 2px -0.5px #ffffff38,
+    inset 0 12px 16px -10px #ffffff38, inset 0 -12px 16px -10px #0000003d,
     inset 0 -1px 2px -1px #00000024, 0 0 0 1px #0006, 0 0.5px 0.5px #00000029,
     0 2px 2px -1px #0000001f, 0 3px 3px -1.5px #0000001a,
     0 5px 5px -2.5px #00000014;
@@ -86,14 +84,12 @@
 :root[data-theme="light"] {
   --btn-bg: var(--fade);
   --btn-shadow:
-    inset 0 1px 0 #ffffffe6, inset 0 1px 2px -0.5px #ffffffb3,
-    inset 0 -6px 12px -6px #0000000a, inset 0 -1px 0 #0000000d,
-    0 0 0 1px #0000000f, 0 0.5px 0.5px #0000000a, 0 2px 2px -1px #00000008,
-    0 3px 3px -1.5px #00000006, 0 5px 5px -2.5px #00000005;
+    inset 0 1px 0 #ffffff80, inset 0 -1px 0 #00000008,
+    0 0 0 1px #0000000d, 0 0.5px 0.5px #00000008, 0 2px 2px -1px #00000005;
   --btn-lit: brightness(1.04);
   --btn-primary-shadow:
-    inset 0 1px 0 #ffffff24, inset 0 1px 2px -0.5px #ffffff1f,
-    inset 0 8px 24px -4px #ffffff1a, inset 0 -4px 12px -4px #ffffff0f,
+    inset 0 1px 0 #ffffff17, inset 0 1px 2px -0.5px #ffffff12,
+    inset 0 8px 24px -4px #ffffff12, inset 0 -4px 12px -4px #ffffff0f,
     0 0 0 1px color-mix(in oklch, var(--blue), black 40%),
     0 0.5px 0.5px #00000014, 0 2px 2px -1px #00000014,
     0 3px 3px -1.5px #00000014, 0 5px 5px -2.5px #00000012;
@@ -6906,14 +6902,18 @@ body.images-detail-sidebar-open .images-body {
 }
 
 .rich-result.media-card {
-  padding: 8px;
+  --media-pad: 6px;
+  padding: var(--media-pad);
 }
 .media-stage {
   display: grid;
   place-items: center;
-  min-height: 280px;
-  padding: 48px 40px;
-  border-radius: calc(var(--r-card) - 8px);
+  --stage-px: 24px;
+  --media-h: 220px;
+  container-type: inline-size;
+  min-height: 260px;
+  padding: 40px var(--stage-px);
+  border-radius: calc(var(--r-card) - var(--media-pad));
   background: var(--panel);
   transition: background-color var(--duration-slow) var(--ease-out);
 }
@@ -6924,13 +6924,15 @@ body.images-detail-sidebar-open .images-body {
   background: #1e1e2e;
 }
 .media-img {
+  --fit-w: calc(100cqw - var(--stage-px) * 2);
+  --fit-h: calc(var(--media-h) * var(--ar, 1));
   display: block;
-  max-width: min(100%, 520px);
-  max-height: 240px;
+  width: min(var(--fit-w), 560px, var(--fit-h), var(--nw, 100cqw));
+  height: auto;
   object-fit: contain;
 }
 .media-card.opaque .media-img {
-  border-radius: 6px;
+  border-radius: 4px;
   outline: 1px solid var(--outline);
   outline-offset: -1px;
 }
@@ -6939,7 +6941,7 @@ body.images-detail-sidebar-open .images-body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 0 0 12px;
+  padding: var(--media-pad) 0 0 var(--media-pad);
 }
 .media-meta {
   min-width: 0;
@@ -6952,16 +6954,15 @@ body.images-detail-sidebar-open .images-body {
 .media-sub {
   color: var(--muted);
   font-size: 0.8125rem;
+  line-height: 1.3;
   font-variant-numeric: tabular-nums;
-  margin-top: 2px;
-  min-height: 1.2em;
 }
 .media-actions {
   flex-wrap: nowrap;
   flex-shrink: 0;
 }
 .media-card .w-btn {
-  border-radius: calc(var(--r-card) - 8px);
+  border-radius: calc(var(--r-card) - var(--media-pad));
 }
 a.w-btn {
   text-decoration: none;
@@ -6989,11 +6990,10 @@ a.w-btn {
 }
 @media (max-width: 640px) {
   .media-stage {
+    --stage-px: 16px;
+    --media-h: 180px;
     min-height: 200px;
-    padding: 28px 20px;
-  }
-  .media-img {
-    max-height: 180px;
+    padding-block: 28px;
   }
   .w-logo-art {
     width: 96px;
@@ -7002,10 +7002,11 @@ a.w-btn {
   .media-bar {
     flex-direction: column;
     align-items: stretch;
-    padding: 10px 0 0;
+    gap: 10px;
+    padding: 8px 0 0;
   }
   .media-meta {
-    padding: 0 4px;
+    padding: 0 var(--media-pad);
   }
   .media-actions .w-btn {
     flex: 1;
@@ -15660,5 +15661,33 @@ html:has(.rimg-mode),
   .cc rect,
   .cc .cc-tick {
     transition: none !important;
+  }
+}
+
+.swap-label {
+  display: inline-grid;
+}
+.swap-label > span {
+  grid-area: 1 / 1;
+  text-align: center;
+  transition:
+    opacity 0.15s var(--ease-out),
+    filter 0.15s var(--ease-out),
+    translate 0.15s var(--ease-out);
+}
+.swap-label > span:last-child,
+.swapped .swap-label > span:first-child {
+  opacity: 0;
+  filter: blur(2px);
+  translate: 0 2px;
+}
+.swapped .swap-label > span:last-child {
+  opacity: 1;
+  filter: none;
+  translate: 0 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .swap-label > span {
+    transition: none;
   }
 }

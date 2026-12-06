@@ -3420,23 +3420,25 @@ import { menuPicker } from "../web/menu.js";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "w-btn media-btn";
-    btn.innerHTML = `${copyCheck()}<span></span>`;
-    const text = btn.lastChild;
-    text.textContent = label;
+    btn.innerHTML = `${copyCheck()}<span class="swap-label"><span></span><span>copied</span></span>`;
+    btn.querySelector(".swap-label > span").textContent = label;
+    const alt = btn.querySelector(".swap-label > span:last-child");
     let timer;
+    const reset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => btn.classList.remove("copied", "swapped"), 1500);
+    };
     btn.onclick = () =>
       Promise.resolve(copy())
         .then(() => {
-          btn.classList.add("copied");
-          text.textContent = "copied";
-          clearTimeout(timer);
-          timer = setTimeout(() => {
-            btn.classList.remove("copied");
-            text.textContent = label;
-          }, 1500);
+          alt.textContent = "copied";
+          btn.classList.add("copied", "swapped");
+          reset();
         })
         .catch(() => {
-          text.textContent = "failed";
+          alt.textContent = "failed";
+          btn.classList.add("swapped");
+          reset();
         });
     return btn;
   };
@@ -3452,6 +3454,12 @@ import { menuPicker } from "../web/menu.js";
     img.className = "media-img";
     img.alt = file.name.replace(/\.\w+$/, "");
     img.decoding = "async";
+    if (file.width && file.height) {
+      img.width = file.width;
+      img.height = file.height;
+      img.style.setProperty("--ar", file.width / file.height);
+      if (!svg) img.style.setProperty("--nw", `${file.width}px`);
+    }
     img.src = proxied(svg ? file.url : file.thumb);
     stage.append(img);
 
