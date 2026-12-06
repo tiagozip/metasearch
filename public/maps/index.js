@@ -877,9 +877,7 @@
 
   if (initialQuery) {
     input.value = initialQuery;
-    map.once("load", () => {
-      runSearch(initialQuery);
-      smartGoto(initialQuery);
-    });
+    runSearch(initialQuery);
+    smartGoto(initialQuery);
   }
 })();
