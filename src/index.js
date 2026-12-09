@@ -65,8 +65,7 @@ const engineOrder = (primary) => [
   ]),
 ];
 
-const braveClearance = (tokens = true) =>
-  env.KAGI_DB ? { db: env.KAGI_DB, tokens } : undefined;
+const braveClearance = () => (env.KAGI_DB ? { db: env.KAGI_DB } : undefined);
 
 const limited = async (limiter, request) => {
   if (!limiter) return false;
@@ -145,7 +144,7 @@ const apiSearch = async (payload, origin) => {
         lens: payload.lens,
         db: env.KAGI_DB,
         relaySecret: env.RIMG_RELAY_SECRET,
-        clearance: braveClearance(false),
+        clearance: braveClearance(),
       });
     data = await search(engineOrder(engine));
     if (data.search_error) {
