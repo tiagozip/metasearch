@@ -268,16 +268,24 @@ const BING_MAX = 700_000;
 
 const bingSession = () => {
   const jar = new Map();
+  const relay = env.RIMG_RELAY_SECRET;
   return async (path, init = {}) => {
-    const res = await withTimeout(new URL(path, BING), {
-      ...init,
-      redirect: "manual",
-      headers: {
-        "user-agent": `${UA} Edg/130.0.0.0`,
-        cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "),
-        ...init.headers,
+    const target = new URL(path, BING);
+    const res = await withTimeout(
+      relay
+        ? `https://rimgrelay.tiago.zip/bing?u=${encodeURIComponent(target)}`
+        : target,
+      {
+        ...init,
+        redirect: "manual",
+        headers: {
+          "user-agent": `${UA} Edg/130.0.0.0`,
+          cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "),
+          ...init.headers,
+          ...(relay && { "x-rimg-relay-secret": relay }),
+        },
       },
-    });
+    );
     for (const c of res.headers.getSetCookie()) {
       const [pair] = c.split(";");
       const eq = pair.indexOf("=");
@@ -331,7 +339,7 @@ const bing = async ({ url, image, publicUrl }) => {
   let bcid;
   let api;
   let signature;
-  for (let attempt = 0; attempt < 3 && !signature; attempt++) {
+  for (let attempt = 0; attempt < 6 && !signature; attempt++) {
     go = bingSession();
     let landing;
     if (bin) {
