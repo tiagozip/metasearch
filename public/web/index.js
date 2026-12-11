@@ -73,9 +73,10 @@ import { menuPicker } from "../web/menu.js";
     (e) => {
       const a = e.target.closest?.("#results-all a[href], #sidebar a[href]");
       if (!a || pref("ms-newtab") !== "1") return;
+      const url = new URL(a.href);
       if (
-        !/^https?:/.test(a.href) ||
-        new URL(a.href).origin === location.origin
+        !/^https?:$/.test(url.protocol) ||
+        (url.origin === location.origin && !url.pathname.startsWith("/go/"))
       )
         return;
       a.target = "_blank";
