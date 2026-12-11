@@ -67,6 +67,78 @@ const withTimeout = (url, init = {}) =>
     signal: AbortSignal.timeout(TIMEOUT),
   });
 
+const IMAGE_TYPES = [
+  [/^\x89PNG/, "image/png"],
+  [/^\xff\xd8\xff/, "image/jpeg"],
+  [/^GIF8/, "image/gif"],
+  [/^RIFF.{4}WEBP/s, "image/webp"],
+  [/^.{4}ftypavi[fs]/s, "image/avif"],
+  [/^BM/, "image/bmp"],
+];
+
+export const sniffImage = (bytes) => {
+  const head = String.fromCharCode(...new Uint8Array(bytes.slice(0, 16)));
+  return IMAGE_TYPES.find(([re]) => re.test(head))?.[1];
+};
+
+export const IMAGE_MAX = 8 * 1024 * 1024;
+
+export const fetchImage = async (url, resize) => {
+  const res = await fetch(url, {
+    headers: {
+      ...HEADERS,
+      accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8",
+    },
+    cf: {
+      cacheTtl: 3600,
+      cacheEverything: true,
+      ...(resize && {
+        image: {
+          width: 1600,
+          height: 1600,
+          fit: "scale-down",
+          format: "jpeg",
+          quality: 82,
+        },
+      }),
+    },
+    signal: AbortSignal.timeout(10000),
+  }).catch((e) => {
+    throw e?.name === "TimeoutError"
+      ? e
+      : new Error("couldn't reach the image url");
+  });
+  if (!res.ok) {
+    await res.body?.cancel();
+    throw new Error(`the image url answered http ${res.status}`);
+  }
+  if (Number(res.headers.get("content-length")) > IMAGE_MAX) {
+    await res.body?.cancel();
+    throw new Error("the image is over 8 MB");
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (let r = await reader.read(); !r.done; r = await reader.read()) {
+    size += r.value.byteLength;
+    if (size > IMAGE_MAX) {
+      await reader.cancel();
+      throw new Error("the image is over 8 MB");
+    }
+    chunks.push(r.value);
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  const type = sniffImage(bytes);
+  if (!type)
+    throw new Error("that url isn't a png, jpeg, webp, gif, avif or bmp image");
+  return { bytes: bytes.buffer, type };
+};
+
 const fileForm = (field, image) => {
   const form = new FormData();
   form.append(
@@ -109,6 +181,7 @@ const yandex = async ({ url, image }) => {
     .find((s) => s.includes("initialState") && s.includes("cbir"));
   if (!blob) throw new Error("no results state");
   const st = JSON.parse(unescapeHtml(blob)).initialState;
+  const text = st.cbirOcr?.plainText?.trim();
 
   return {
     link: page,
@@ -137,6 +210,7 @@ const yandex = async ({ url, image }) => {
     tags: (st.cbirTags?.tags || [])
       .map((t) => t.text)
       .filter((t) => t && !/[Ѐ-ӿ]/.test(t)),
+    ...(text && { text }),
   };
 };
 
@@ -146,43 +220,51 @@ const tineye = async ({ url, image, publicUrl }) => {
     ? "https://rimgrelay.tiago.zip/tineye?sort=score&order=desc"
     : "https://tineye.com/api/v1/result_json/?sort=score&order=desc";
   const headers = relay ? { "x-rimg-relay-secret": relay } : {};
-  const resp = image
-    ? await withTimeout(api, {
-        method: "POST",
-        headers,
-        body: fileForm("image", image),
-      })
-    : await withTimeout(`${api}&url=${encodeURIComponent(url)}`, { headers });
+  const resp = await withTimeout(api, {
+    method: "POST",
+    headers,
+    body: fileForm("image", image),
+  });
   const d = await resp.json().catch(() => ({}));
   if (d.suggestions?.key === "NO_SIGNATURE_ERROR")
     throw new Error("the image is too simple for tineye to match");
+  if (resp.status === 429)
+    throw new Error("tineye is rate limiting searches, try again later");
   if (!resp.ok)
     throw new Error(d.suggestions?.description?.[0] || `http ${resp.status}`);
+  const seen = new Set();
   const source = url || publicUrl;
   return {
     link: source
       ? `https://tineye.com/search?url=${encodeURIComponent(source)}`
       : "https://tineye.com/",
     total: d.num_matches ?? 0,
-    pages: (d.matches || []).slice(0, LIMIT).map((m) => {
-      const b = m.backlinks?.[0] || {};
-      return {
-        title: slugTitle(b.backlink) || b.image_name || m.domain,
-        url: b.backlink || b.url,
-        domain: m.domain || hostOf(b.backlink),
-        thumb: m.image_url,
-        image: b.url,
-        width: m.width,
-        height: m.height,
-        date: b.crawl_date,
-      };
-    }),
+    pages: (d.matches || [])
+      .map((m) => {
+        const b = m.backlinks?.[0] || {};
+        return {
+          title: slugTitle(b.backlink) || b.image_name || m.domain,
+          url: b.backlink || b.url,
+          domain: m.domain || hostOf(b.backlink),
+          thumb: m.image_url,
+          image: b.url,
+          width: m.width,
+          height: m.height,
+          date: b.crawl_date,
+        };
+      })
+      .filter((p) => p.url && !seen.has(p.url) && seen.add(p.url))
+      .slice(0, LIMIT),
     similar: [],
     tags: [],
+    ...(d.query?.width && {
+      source: { width: d.query.width, height: d.query.height },
+    }),
   };
 };
 
 const BING = "https://www.bing.com";
+const BING_MAX = 700_000;
 
 const bingSession = () => {
   const jar = new Map();
@@ -231,41 +313,54 @@ const bingItem = (v) => ({
 });
 
 const bing = async ({ url, image, publicUrl }) => {
-  const go = bingSession();
-  let landing;
-  if (image && image.bytes.byteLength <= 700_000) {
-    const form = new FormData();
-    form.append("imgurl", "");
-    form.append("cbir", "sbi");
-    let bin = "";
-    const bytes = new Uint8Array(image.bytes);
+  const small =
+    image.bytes.byteLength <= BING_MAX
+      ? image
+      : url && (await fetchImage(url, true).catch(() => null));
+  let bin = "";
+  if (small?.bytes.byteLength <= BING_MAX) {
+    const bytes = new Uint8Array(small.bytes);
     for (let i = 0; i < bytes.length; i += 0x8000)
       bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    form.append("imageBin", btoa(bin));
-    const up = await go("/images/kblob?iss=sbi&FORM=SBIWEB&sbisrc=ImgPicker", {
-      method: "POST",
-      body: form,
-    });
-    if (!up.ok) throw new Error(`upload rejected (${up.status})`);
-    landing = (await up.json()).redirectUrl;
-  } else if (url || publicUrl) {
-    const res = await go(
-      `/images/search?view=detailv2&iss=sbi&FORM=SBIHMP&sbisrc=UrlPaste&q=imgurl:${encodeURIComponent(url || publicUrl)}&idpbck=1`,
-    );
-    landing = res.headers.get("location");
-  } else {
+    bin = btoa(bin);
+  } else if (!url && !publicUrl) {
     throw new Error("image too large for bing");
   }
-  const page = new URL(landing || "/", BING);
-  const bcid = page.searchParams.get("bcid");
-  if (!bcid) throw new Error("bing couldn't read the image");
-
-  const html = await (
-    await go(page, { headers: { accept: "text/html" } })
-  ).text();
-  const api = html.match(/\/images\/api\/custom\/knowledge[^"]*/)?.[0];
-  const signature = bingSignature(html);
-  if (!api || !signature) throw new Error("bing changed its page");
+  let go;
+  let page;
+  let bcid;
+  let api;
+  let signature;
+  for (let attempt = 0; attempt < 3 && !signature; attempt++) {
+    go = bingSession();
+    let landing;
+    if (bin) {
+      const form = new FormData();
+      form.append("imgurl", "");
+      form.append("cbir", "sbi");
+      form.append("imageBin", bin);
+      const up = await go(
+        "/images/kblob?iss=sbi&FORM=SBIWEB&sbisrc=ImgPicker",
+        { method: "POST", body: form },
+      );
+      if (!up.ok) throw new Error(`upload rejected (${up.status})`);
+      landing = (await up.json().catch(() => null))?.redirectUrl;
+    } else {
+      const res = await go(
+        `/images/search?view=detailv2&iss=sbi&FORM=SBIHMP&sbisrc=UrlPaste&q=imgurl:${encodeURIComponent(url || publicUrl)}&idpbck=1`,
+      );
+      landing = res.headers.get("location");
+    }
+    page = new URL(landing || "/", BING);
+    bcid = page.searchParams.get("bcid");
+    if (!bcid) throw new Error("bing couldn't read the image");
+    const html = await (
+      await go(page, { headers: { accept: "text/html" } })
+    ).text();
+    api = html.match(/data-knowledge-api-url="([^"]+)"/)?.[1];
+    signature = api && bingSignature(html);
+  }
+  if (!signature) throw new Error("bing changed its page");
   const form = new FormData();
   form.append(
     "knowledgeRequest",
@@ -303,6 +398,7 @@ const bing = async ({ url, image, publicUrl }) => {
       .filter((s) => s.thumb)
       .slice(0, LIMIT),
     tags: guess ? [guess] : [],
+    ...(guess && { guess }),
   };
 };
 

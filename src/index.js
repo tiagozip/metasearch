@@ -13,7 +13,13 @@ import { getChallenge, redeem } from "./search/bravePow.js";
 import { IMG_LAYOUTS, IMG_SIZES } from "./search/images.js";
 import * as maps from "./search/maps.js";
 import searchMixed from "./search/mixed.js";
-import { reverseImage, rimgEngines } from "./search/rimg.js";
+import {
+  fetchImage,
+  IMAGE_MAX,
+  reverseImage,
+  rimgEngines,
+  sniffImage,
+} from "./search/rimg.js";
 import { runSearch as runRawSearch } from "./search/run.js";
 import {
   absolutize,
@@ -893,9 +899,8 @@ export default new Elysia({ adapter: CloudflareAdapter })
         set.status = 429;
         return { error: "slow down" };
       }
-      const max = 8 * 1024 * 1024;
       const declared = Number(request.headers.get("content-length"));
-      if (!(declared > 0) || declared > max || !request.body) {
+      if (!(declared > 0) || declared > IMAGE_MAX || !request.body) {
         set.status = 413;
         return { error: "images can be up to 8 MB" };
       }
@@ -903,7 +908,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
       let size = 0;
       for await (const chunk of request.body) {
         size += chunk.byteLength;
-        if (size > max) {
+        if (size > IMAGE_MAX) {
           set.status = 413;
           return { error: "images can be up to 8 MB" };
         }
@@ -919,15 +924,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
         bytes.set(chunk, at);
         at += chunk.byteLength;
       }
-      const head = String.fromCharCode(...new Uint8Array(bytes.slice(0, 16)));
-      const type = [
-        [/^\x89PNG/, "image/png"],
-        [/^\xff\xd8\xff/, "image/jpeg"],
-        [/^GIF8/, "image/gif"],
-        [/^RIFF.{4}WEBP/s, "image/webp"],
-        [/^.{4}ftypavi[fs]/s, "image/avif"],
-        [/^BM/, "image/bmp"],
-      ].find(([re]) => re.test(head))?.[1];
+      const type = sniffImage(bytes);
       if (!type) {
         set.status = 415;
         return { error: "send a png, jpeg, webp, gif, avif or bmp image" };
@@ -1123,6 +1120,50 @@ export default new Elysia({ adapter: CloudflareAdapter })
       },
     });
   })
+  .get("/rimg/fav", async ({ query, set, request }) => {
+    if (await limited(env.THUMB_LIMIT, request)) {
+      set.status = 429;
+      return { error: "slow down" };
+    }
+    const domain = String(query?.d || "").toLowerCase();
+    if (domain.length > 253 || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(domain)) {
+      set.status = 400;
+      return { error: "bad domain" };
+    }
+    const icon = async (d) => {
+      const r = await fetch(`https://icons.duckduckgo.com/ip3/${d}.ico`, {
+        cf: { cacheTtl: 86400, cacheEverything: true },
+        redirect: "manual",
+        signal: AbortSignal.timeout(6000),
+      }).catch(() => null);
+      if (
+        r?.status === 200 &&
+        /^image\//i.test(r.headers.get("content-type") || "")
+      )
+        return r;
+      await r?.body?.cancel();
+      return null;
+    };
+    const labels = domain.split(".");
+    const res =
+      (await icon(domain)) ??
+      (labels.length > 2 ? await icon(labels.slice(-2).join(".")) : null);
+    const type = res?.headers.get("content-type") || "";
+    if (!res) {
+      return new Response(null, {
+        status: 404,
+        headers: { "cache-control": "public, max-age=3600" },
+      });
+    }
+    return new Response(res.body, {
+      headers: {
+        "content-type": type,
+        "cache-control": "public, max-age=86400",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'; sandbox",
+      },
+    });
+  })
   .get("/rimg", async ({ query, set, request }) => {
     const engine = String(query?.engine || "");
     if (!rimgEngines.includes(engine)) {
@@ -1152,7 +1193,19 @@ export default new Elysia({ adapter: CloudflareAdapter })
         publicUrl: new URL(`/rimg/img/${id}`, request.url).href,
       };
     } else if (/^https?:\/\/\S+$/.test(url) && url.length < 2048) {
-      input = { url };
+      const started = Date.now();
+      const image = await fetchImage(url).catch((e) => ({
+        error:
+          e?.name === "TimeoutError"
+            ? "the image url took too long to answer"
+            : e?.message || "couldn't fetch the image url",
+      }));
+      if (image.error) {
+        set.status = 422;
+        set.headers["cache-control"] = "no-store";
+        return { engine, ok: false, ms: Date.now() - started, ...image };
+      }
+      input = { url, image };
     } else {
       set.status = 400;
       return { error: "pass an image url or an uploaded image id" };

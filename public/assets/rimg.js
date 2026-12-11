@@ -3,7 +3,6 @@ const PAGE_STEP = 20;
 
 const CAMERA = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 7h1a2 2 0 0 0 2-2a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2"/><circle cx="12" cy="13" r="3"/></svg>`;
 const CLOSE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
-const OUT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>`;
 
 const h = (tag, props = {}, ...kids) => {
   const el = document.createElement(tag);
@@ -203,11 +202,8 @@ export function fillReverseImage(section, { id, url }) {
   document.body.classList.add("rimg-mode");
   document.getElementById("results-all")?.before(section);
 
-  const meta = h(
-    "p",
-    { class: "rimg-q-meta" },
-    id ? "uploaded image" : new URL(url).hostname.replace(/^www\./, ""),
-  );
+  let own = 0;
+  let ownAr = 0;
   const frame = h(
     "a",
     { class: "rimg-q-frame", href: imageUrl, rel: "noopener noreferrer" },
@@ -215,164 +211,277 @@ export function fillReverseImage(section, { id, url }) {
       src: id ? `/rimg/img/${id}` : url,
       alt: "the image you searched with",
       onload() {
-        meta.prepend(`${this.naturalWidth} × ${this.naturalHeight} · `);
+        own = this.naturalWidth * this.naturalHeight;
+        meta.textContent = `${this.naturalWidth} × ${this.naturalHeight}`;
+        ownAr = this.naturalWidth / this.naturalHeight;
+        counts();
+        render();
       },
       onerror() {
         frame.classList.add("broken");
       },
     }),
   );
-  const tags = h("div", { class: "rimg-tags", hidden: true });
+  const title = h("h1", { class: "rimg-title" }, "search by image");
+  const fails = h("p", { class: "rimg-fails", hidden: true });
+  const meta = h("p", { class: "rimg-q-meta" });
+  const summary = h(
+    "p",
+    { class: "rimg-summary" },
+    "searching yandex, bing and tineye…",
+  );
+  const SEARCH_ICON = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>`;
+  const chips = h("nav", {
+    class: "rimg-chips",
+    hidden: true,
+    "aria-label": "related searches",
+  });
   const links = {
+    "google lens": `https://lens.google.com/uploadbyurl?url=${enc}`,
     yandex: `https://yandex.com/images/search?rpt=imageview&url=${enc}`,
     bing: `https://www.bing.com/images/search?view=detailv2&iss=sbi&q=imgurl:${enc}`,
     tineye: `https://tineye.com/search?url=${enc}`,
   };
-  const elsewhere = [
-    ["google lens", `https://lens.google.com/uploadbyurl?url=${enc}`],
-    ...ENGINES.map((e) => [e, links[e]]),
-  ].map(([name, href]) => {
-    const a = h(
-      "a",
-      {
-        class: "rimg-out",
-        href,
-        target: "_blank",
-        rel: "noopener noreferrer",
-      },
-      name,
+  const elsewhere = () =>
+    h(
+      "p",
+      { class: "rimg-else" },
+      "try it on ",
+      Object.entries(links).flatMap(([name, href], i, all) => [
+        h("a", { href, target: "_blank", rel: "noopener noreferrer" }, name),
+        i < all.length - 2 ? ", " : i === all.length - 2 ? " or " : "",
+      ]),
     );
-    a.insertAdjacentHTML("beforeend", OUT);
-    links[name] = a;
-    return h("li", {}, a);
-  });
 
-  const switcher = h("div", {
-    class: "rimg-switch",
+  const tabs = h("div", {
+    class: "rimg-tabs",
     role: "tablist",
-    "aria-label": "engines",
+    "aria-label": "results",
   });
-  const panel = h("div", {
-    class: "rimg-panel",
-    role: "tabpanel",
-    "aria-live": "polite",
+  const SORT_ICON = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M4 12h7M4 18h5M17 4v16M14 17l3 3l3 -3"/></svg>`;
+  const CHECK = `<svg class="pick-check" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10"/></svg>`;
+  const sortLabel = h("span");
+  const sortBtn = h("button", {
+    type: "button",
+    class: "tab-filter-btn",
+    "aria-haspopup": "listbox",
+    "aria-expanded": "false",
   });
+  sortBtn.innerHTML = SORT_ICON;
+  sortBtn.append(sortLabel);
+  const sortList = h("div", {
+    class: "pick-list",
+    role: "listbox",
+    "aria-label": "sort",
+  });
+  const sorter = h(
+    "div",
+    { class: "tab-filter rimg-sorter" },
+    sortBtn,
+    h(
+      "div",
+      { class: "tab-filter-menu" },
+      h("div", { class: "pick" }, sortList),
+    ),
+  );
+  const panel = h("div", { class: "rimg-panel", "aria-live": "polite" });
+  const foot = h("div", { class: "rimg-foot", hidden: true }, elsewhere());
   section.append(
     h(
-      "aside",
-      { class: "rimg-q" },
+      "div",
+      { class: "rimg-head" },
       frame,
-      meta,
-      tags,
-      h(
-        "div",
-        { class: "rimg-q-group" },
-        h("h2", { class: "rimg-h" }, "search elsewhere"),
-        h("ul", { class: "rimg-outs" }, elsewhere),
-      ),
+      h("div", { class: "rimg-head-text" }, title, meta, summary, fails, chips),
     ),
-    h("div", { class: "rimg-main" }, switcher, panel),
+    h("div", { class: "tabs rimg-bar" }, tabs, sorter),
+    panel,
+    foot,
   );
 
   const state = new Map();
-  const tabFor = new Map();
-  let current = ENGINES[0];
-  let touched = false;
-  const seenTags = new Set();
-  const chips = h("div", { class: "rimg-chips" });
-  const count = (r) =>
-    r?.ok ? r.total || r.pages.length || r.similar?.length || 0 : 0;
+  let sort = sessionStorage.getItem("rimg-sort") || "best";
+  let view = "";
+  const depth = {};
 
-  const skeleton = () =>
-    h(
-      "div",
-      { class: "rimg-rows", "aria-hidden": "true" },
-      [70, 55, 80, 60, 75, 50].map((w) =>
-        h(
-          "div",
-          { class: "rimg-row rimg-sk" },
-          h("span", { class: "sk rimg-row-thumb" }),
-          h(
-            "div",
-            { class: "rimg-row-text" },
-            h("span", { class: "sk sk-source" }),
-            h("span", { class: "sk sk-mid", style: `width:${w}%` }),
-            h("span", { class: "sk sk-source" }),
-          ),
-        ),
-      ),
+  const norm = (u) => {
+    try {
+      const x = new URL(u);
+      return `${x.hostname.replace(/^www\./, "")}${x.pathname.replace(/\/+$/, "")}${x.search}`.toLowerCase();
+    } catch {
+      return u;
+    }
+  };
+  const area = (p) => (p.width || 0) * (p.height || 0);
+  const shown = new Set();
+  const lookalike = (p) =>
+    ownAr > 0 &&
+    p.width > 0 &&
+    p.height > 0 &&
+    Math.abs(p.width / p.height / ownAr - 1) > 0.03;
+  const domainOf = (p) =>
+    p.domain || new URL(p.url).hostname.replace(/^www\./, "");
+  const fmtDate = (d) => {
+    const date = d && new Date(d);
+    return date && !Number.isNaN(date.getTime())
+      ? date.toLocaleDateString(undefined, { year: "numeric", month: "short" })
+      : "";
+  };
+  const proxied = (u) => safe(u) && `/rimg/t?u=${encodeURIComponent(u)}`;
+
+  const merge = (key) => {
+    const byKey = new Map();
+    for (const engine of ENGINES) {
+      const r = state.get(engine);
+      if (!r?.ok) continue;
+      const list = r[key] || [];
+      list.forEach((p, i) => {
+        const href = safe(p.url);
+        if (!href) return;
+        const k =
+          key === "similar" ? norm(p.image || p.thumb || href) : norm(href);
+        const rank = i / Math.max(list.length, 1);
+        const hit = byKey.get(k);
+        if (!hit) {
+          byKey.set(k, { ...p, url: href, engines: [engine], rank });
+          return;
+        }
+        hit.engines.push(engine);
+        hit.rank = Math.min(hit.rank, rank);
+        if (area(p) > area(hit)) {
+          hit.width = p.width;
+          hit.height = p.height;
+          hit.image = p.image || hit.image;
+        }
+        hit.title ||= p.title;
+        hit.thumb ||= p.thumb;
+        if (p.date && (!hit.date || p.date < hit.date)) hit.date = p.date;
+      });
+    }
+    return [...byKey.values()];
+  };
+  const score = (p) => p.rank - (p.engines.length - 1) * 0.25;
+  const ordered = (items) =>
+    items.toSorted((a, b) =>
+      sort === "size"
+        ? area(b) - area(a) || score(a) - score(b)
+        : score(a) - score(b),
     );
 
   const favicon = (domain) =>
     h("img", {
       class: "favicon",
-      src: `https://icons.duckduckgo.com/ip3/${domain}.ico`,
+      src: `/rimg/fav?d=${encodeURIComponent(domain)}`,
       alt: "",
       loading: "lazy",
       onerror() {
-        this.remove();
+        this.replaceWith(
+          h("span", { class: "favicon rimg-nofav", "aria-hidden": "true" }),
+        );
       },
     });
 
-  const row = (p) => {
-    const href = safe(p.url);
-    if (!href) return null;
-    const domain = p.domain || new URL(href).hostname.replace(/^www\./, "");
-    const thumb = safe(p.thumb) && `/rimg/t?u=${encodeURIComponent(p.thumb)}`;
-    const date = p.date && new Date(p.date);
-    const meta = [
+  const result = (p) => {
+    const domain = domainOf(p);
+    let path = "";
+    try {
+      path = decodeURIComponent(new URL(p.url).pathname).replace(/\/+$/, "");
+    } catch {}
+    if (path.length > 26) path = `${path.slice(0, 25).trimEnd()}…`;
+    const bits = [
       p.width && p.height && `${p.width} × ${p.height}`,
-      date &&
-        !Number.isNaN(date.getTime()) &&
-        date.toLocaleDateString(undefined, { year: "numeric", month: "short" }),
+      p.date && `crawled ${fmtDate(p.date)}`,
+      lookalike(p) && "cropped or edited",
+      `via ${p.engines.join(", ")}`,
     ].filter(Boolean);
+    const thumb = proxied(p.thumb);
     return h(
-      "a",
-      { class: "rimg-row", href, rel: "noopener noreferrer" },
-      thumb &&
-        h("img", {
-          class: "rimg-row-thumb",
-          src: thumb,
-          alt: "",
-          loading: "lazy",
-          onerror() {
-            this.classList.add("noimg");
-          },
-        }),
+      "article",
+      {
+        class: `result web-result rimg-result${shown.has(p.url) ? "" : " rimg-new"}`,
+        "data-key": p.url,
+      },
       h(
         "div",
-        { class: "rimg-row-text" },
+        { class: "result-content" },
         h(
-          "span",
-          { class: "rimg-row-source" },
+          "div",
+          { class: "result-source" },
           favicon(domain),
-          h("span", { class: "source-name" }, domain),
+          h("span", { class: "site-name" }, domain),
+          path &&
+            h(
+              "span",
+              { class: "url-path" },
+              path.replaceAll("/", " › ").trim(),
+            ),
         ),
         h(
-          "span",
-          { class: "rimg-row-title", title: p.title || "" },
+          "a",
+          { class: "result-title", href: p.url, rel: "noopener noreferrer" },
           p.title || domain,
         ),
-        meta.length > 0 &&
-          h("span", { class: "rimg-row-meta" }, meta.join(" · ")),
+        bits.length > 0 &&
+          h(
+            "p",
+            { class: "rimg-result-meta" },
+            ...bits.map((b) => h("span", {}, b)),
+          ),
+      ),
+      thumb &&
+        h(
+          "a",
+          {
+            class: "result-thumb-link",
+            href: p.url,
+            rel: "noopener noreferrer",
+            tabindex: "-1",
+            "aria-hidden": "true",
+          },
+          h("img", {
+            class: "result-thumb",
+            src: thumb,
+            alt: "",
+            loading: "lazy",
+            onerror() {
+              this.parentNode.remove();
+            },
+          }),
+        ),
+    );
+  };
+
+  const best = (p) => {
+    const thumb = proxied(p.thumb);
+    const target = safe(p.image) || p.url;
+    return h(
+      "a",
+      { class: "rimg-best", href: target, rel: "noopener noreferrer" },
+      thumb && h("img", { src: thumb, alt: "", loading: "lazy" }),
+      h(
+        "span",
+        { class: "rimg-best-text" },
+        h("span", { class: "rimg-best-label" }, "largest copy"),
+        h("span", { class: "rimg-best-size" }, `${p.width} × ${p.height}`),
+        h("span", { class: "rimg-best-from" }, domainOf(p)),
       ),
     );
   };
 
   const card = (p) => {
-    const href = safe(p.url);
-    const thumb = safe(p.thumb) && `/rimg/t?u=${encodeURIComponent(p.thumb)}`;
-    if (!href || !thumb) return null;
-    const domain = p.domain || new URL(href).hostname.replace(/^www\./, "");
+    const thumb = proxied(p.thumb);
+    if (!thumb) return null;
+    const domain = domainOf(p);
     const size = p.width && p.height ? `${p.width} × ${p.height}` : "";
+    const again = [p.image, p.url].find((u) => safe(u) && isImageUrl(u));
+    const style = `--ar:${p.width && p.height ? (p.width / p.height).toFixed(3) : 1}`;
     const item = h(
       "a",
       {
         class: "image-item",
-        href,
+        href: p.url,
         rel: "noopener noreferrer",
-        title: [p.title, size].filter(Boolean).join(" · "),
-        style: `--ar:${p.width && p.height ? (p.width / p.height).toFixed(3) : 1}`,
+        title: p.title || "",
+        style,
       },
       h(
         "div",
@@ -385,7 +494,11 @@ export function fillReverseImage(section, { id, url }) {
             item.classList.add("loaded");
           },
           onerror() {
-            item.classList.add("loaded", "noimg");
+            if (this.dataset.retried) return item.parentNode.remove();
+            this.dataset.retried = "1";
+            setTimeout(() => {
+              this.src = `${thumb}&r=1`;
+            }, 1500);
           },
         }),
       ),
@@ -402,188 +515,290 @@ export function fillReverseImage(section, { id, url }) {
         ),
       ),
     );
-    return item;
+    if (!again) return item;
+    const btn = h("button", {
+      type: "button",
+      class: "rimg-again",
+      "aria-label": "search with this image",
+      title: "search with this image",
+      onclick: () => go(again),
+    });
+    btn.innerHTML = CAMERA;
+    return h("div", { class: "rimg-card", style }, item, btn);
   };
 
-  const block = (title, items, total, list) => {
-    const grid = h("div", {
-      class: list ? "rimg-rows" : "images-grid rimg-cards",
+  const endless = (out, entries, add, key) => {
+    const sentinel = h("div", {
+      class: "rimg-sentinel",
+      "aria-hidden": "true",
     });
-    const more = h("button", { type: "button", class: "rimg-more" });
-    let shown = 0;
+    let at = 0;
     const step = () => {
-      grid.append(
-        ...items
-          .slice(shown, shown + PAGE_STEP)
-          .map(list ? row : card)
-          .filter(Boolean),
-      );
-      shown += PAGE_STEP;
-      more.hidden = shown >= items.length;
-      more.textContent = `Show ${Math.min(PAGE_STEP, items.length - shown)} more`;
+      const upto = Math.max(at + PAGE_STEP, at ? 0 : depth[key] || 0);
+      for (const e of entries.slice(at, upto)) add(e);
+      at = Math.min(upto, entries.length);
+      depth[key] = at;
+      if (at >= entries.length) io.disconnect();
     };
-    more.onclick = step;
+    const io = new IntersectionObserver(
+      (seen) => seen.some((e) => e.isIntersecting) && step(),
+      { rootMargin: "600px 0px" },
+    );
     step();
-    return h(
-      "section",
-      { class: "rimg-block" },
-      h(
-        "h2",
-        { class: "rimg-h" },
-        title,
-        total > items.length &&
-          h("span", { class: "rimg-dim" }, `${total.toLocaleString()} found`),
-      ),
+    if (at < entries.length) requestAnimationFrame(() => io.observe(sentinel));
+    return [out, sentinel];
+  };
+  const list = (items, key) => {
+    const groups = new Map();
+    for (const p of items) {
+      const d = domainOf(p);
+      if (!groups.has(d)) groups.set(d, []);
+      groups.get(d).push(p);
+    }
+    const out = h("div", { class: "rimg-list" });
+    return endless(
+      out,
+      [...groups.values()].flat(),
+      (p) => out.append(result(p)),
+      key,
+    );
+  };
+  const similarBlock = (items) => {
+    const grid = h("div", { class: "images-grid rimg-cards" });
+    return endless(
       grid,
-      more,
+      ordered(items),
+      (p) => {
+        const c = card(p);
+        if (c) grid.append(c);
+      },
+      "similar",
     );
   };
 
-  const render = () => {
-    const r = state.get(current);
-    panel.replaceChildren();
-    if (!r) {
-      panel.append(skeleton());
-      return;
-    }
-    if (!r.ok || (!r.pages.length && !r.similar?.length)) {
-      const simple = /too simple/.test(r.error || "");
-      const retry = h(
-        "button",
-        {
-          type: "button",
-          class: "results-retry",
-          onclick: () => run(r.engine),
-        },
-        "Try again",
-      );
-      panel.append(
+  const skeleton = () =>
+    h(
+      "div",
+      { class: "rimg-list", "aria-hidden": "true" },
+      ...[0, 1, 2].map(() =>
         h(
           "div",
-          { class: "results-empty" },
-          h(
-            "p",
-            { class: "results-empty-title" },
-            r.ok || simple
-              ? `${r.engine} found nothing`
-              : `${r.engine} didn't answer`,
-          ),
-          h(
-            "p",
-            { class: "results-empty-detail" },
-            r.ok
-              ? "try another engine above, or one of the links on the side"
-              : r.error,
-          ),
-          !r.ok && !simple && retry,
+          { class: "result-skeleton" },
+          h("span", { class: "sk sk-source" }),
+          h("span", { class: "sk sk-title" }),
+          h("span", { class: "sk sk-line" }),
+          h("span", { class: "sk sk-line sk-short" }),
         ),
-      );
+      ),
+    );
+
+  const describe = () => {
+    const waiting = ENGINES.filter((e) => !state.has(e));
+    const parts = [];
+    if (waiting.length) parts.push(`still asking ${waiting.join(" and ")}`);
+    summary.textContent = parts.join(", ");
+    summary.hidden = !parts.length;
+  };
+
+  function render() {
+    requestAnimationFrame(() => {
+      for (const a of panel.querySelectorAll(".rimg-new"))
+        shown.add(a.dataset.key);
+    });
+    const answered = ENGINES.filter((e) => state.has(e));
+    panel.replaceChildren();
+    const all = merge("pages");
+    const allExact = all.filter((p) => !lookalike(p));
+    const top = allExact.reduce(
+      (m, p) => (area(p) > area(m || {}) ? p : m),
+      null,
+    );
+    const biggest = top && area(top) > Math.max(own, 1) ? top : null;
+    describe();
+
+    const pages = merge("pages");
+    const exact = ordered(pages.filter((p) => !lookalike(p)));
+    const loose = ordered(pages.filter(lookalike));
+    const similar = merge("similar");
+
+    const views = [
+      ["similar", "similar", similar.length],
+      ["pages", "pages", exact.length],
+      ["edited", "edited", loose.length],
+    ].filter(([, , n]) => n);
+    const current = views.find(([k]) => k === view)?.[0] || views[0]?.[0];
+    tabs.replaceChildren(
+      ...views.map(([k, label, n]) =>
+        h(
+          "button",
+          {
+            type: "button",
+            role: "tab",
+            class: `tab${k === current ? " active" : ""}`,
+            "aria-selected": String(k === current),
+            onclick: () => {
+              if (k === current) return;
+              view = k;
+              const root = document.documentElement;
+              if (
+                !document.startViewTransition ||
+                matchMedia("(prefers-reduced-motion: reduce)").matches
+              )
+                return render();
+              root.classList.add("rimg-vt");
+              document
+                .startViewTransition(render)
+                .finished.finally(() => root.classList.remove("rimg-vt"));
+            },
+          },
+          label,
+          h("span", { class: "rimg-tab-n" }, n.toLocaleString()),
+        ),
+      ),
+    );
+    sorter.hidden = !current || current === "similar";
+    if (current === "similar") panel.append(...similarBlock(similar));
+    if (current === "pages") {
+      if (biggest) panel.append(best(biggest));
+      panel.append(...list(exact, "pages"));
+    }
+    if (current === "edited") panel.append(...list(loose, "edited"));
+    const any = pages.length || similar.length;
+    foot.hidden = !any;
+    if (any) {
+      if (answered.length < ENGINES.length) panel.append(skeleton());
       return;
     }
-    if (r.pages.length)
-      panel.append(block("pages with this image", r.pages, r.total, true));
-    if (r.similar?.length) panel.append(block("similar images", r.similar, 0));
+    if (answered.length < ENGINES.length) return panel.append(skeleton());
+    panel.append(
+      h(
+        "div",
+        { class: "results-empty" },
+        h("p", { class: "results-empty-title" }, "no matches found"),
+        h(
+          "p",
+          { class: "results-empty-detail" },
+          "it might still be online somewhere these engines haven't indexed.",
+        ),
+        elsewhere(),
+      ),
+    );
+  }
+
+  const counts = () => {
+    const failed = ENGINES.filter((e) => state.get(e)?.ok === false);
+    fails.hidden = !failed.length;
+    fails.replaceChildren(
+      ...failed.flatMap((e) => [
+        h("span", {}, `${e} didn't answer, `),
+        h(
+          "button",
+          {
+            type: "button",
+            class: "rimg-retry",
+            title: state.get(e).error || "",
+            onclick: () => run(e),
+          },
+          "retry",
+        ),
+      ]),
+    );
   };
 
-  const indicator = h("span", {
-    class: "rimg-switch-ind",
-    "aria-hidden": "true",
-  });
-  const place = () => {
-    const b = tabFor.get(current);
-    if (!b) return;
-    indicator.style.translate = `${b.offsetLeft}px 0`;
-    indicator.style.width = `${b.offsetWidth}px`;
-  };
-  const select = (engine) => {
-    current = engine;
-    for (const [e, b] of tabFor) {
-      b.setAttribute("aria-selected", String(e === engine));
-      b.tabIndex = e === engine ? 0 : -1;
-    }
-    place();
-    render();
+  const updateHead = () => {
+    const answers = ["bing", "yandex", "tineye"]
+      .map((e) => state.get(e))
+      .filter((r) => r?.ok);
+    const guess = answers.map((r) => r.guess || r.tags?.[0]).find(Boolean);
+    title.textContent = guess || "search by image";
+    const seen = new Set([title.textContent.toLowerCase()]);
+    const tags = answers
+      .flatMap((r) => r.tags || [])
+      .filter((t) => !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()))
+      .slice(0, 4);
+    chips.hidden = !tags.length;
+    chips.replaceChildren(
+      ...tags.map((t) => {
+        const row = h(
+          "a",
+          { class: "rimg-chip", href: `/?q=${encodeURIComponent(t)}` },
+          h("span", {}, t),
+        );
+        row.insertAdjacentHTML("afterbegin", SEARCH_ICON);
+        return row;
+      }),
+    );
   };
 
-  const run = (engine) => {
+  function run(engine) {
     state.delete(engine);
-    const b = tabFor.get(engine);
-    b.dataset.state = "loading";
-    b.val.textContent = "";
-    if (engine === current) render();
+    counts();
     fetch(`/rimg?engine=${engine}&${param}`)
       .then((r) => r.json())
       .catch(() => ({ engine, ok: false, error: "network error" }))
       .then((r) => {
         state.set(engine, r);
-        b.dataset.state = r.ok ? (count(r) ? "done" : "empty") : "failed";
-        b.val.textContent = count(r) ? count(r).toLocaleString() : "";
-        b.title = r.ok ? "" : r.error || "";
-        if (r.ok && r.link && links[engine]) links[engine].href = r.link;
-        const fresh = (r.tags || []).filter(
-          (t) => !seenTags.has(t.toLowerCase()) && seenTags.size < 8,
-        );
-        if (fresh.length) {
-          if (tags.hidden) {
-            tags.hidden = false;
-            tags.append(h("h2", { class: "rimg-h" }, "looks like"), chips);
-          }
-          for (const t of fresh) {
-            seenTags.add(t.toLowerCase());
-            chips.append(
-              h(
-                "a",
-                { class: "rimg-chip", href: `/?q=${encodeURIComponent(t)}` },
-                t,
-              ),
-            );
-          }
-        }
-        const fallback =
-          !touched &&
-          state.has(current) &&
-          !count(state.get(current)) &&
-          ENGINES.find((e) => count(state.get(e)));
-        if (fallback) select(fallback);
-        else if (engine === current) render();
+        if (r.ok && r.link) links[engine] = r.link;
+        updateHead();
+        counts();
+        render();
       });
-  };
-
-  for (const engine of ENGINES) {
-    const val = h("span", { class: "rimg-switch-val" });
-    const b = h(
-      "button",
-      {
-        type: "button",
-        role: "tab",
-        class: "rimg-switch-tab",
-        onclick: () => {
-          touched = true;
-          select(engine);
-        },
-        onkeydown(e) {
-          const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-          if (!d) return;
-          touched = true;
-          const next =
-            ENGINES[
-              (ENGINES.indexOf(engine) + d + ENGINES.length) % ENGINES.length
-            ];
-          select(next);
-          tabFor.get(next).focus();
-        },
-      },
-      h("span", {}, engine),
-      val,
-    );
-    b.val = val;
-    tabFor.set(engine, b);
-    switcher.append(b);
   }
-  switcher.append(indicator);
-  const sizes = new ResizeObserver(place);
-  for (const el of [switcher, ...tabFor.values()]) sizes.observe(el);
-  select(current);
-  requestAnimationFrame(() => switcher.classList.add("rimg-switch-ready"));
+
+  const sorts = [
+    ["best", "best match"],
+    ["size", "largest first"],
+  ];
+  const setOpen = (open) => {
+    sorter.classList.toggle("open", open);
+    sortBtn.setAttribute("aria-expanded", String(open));
+    if (open)
+      sortList
+        .querySelector('[aria-selected="true"]')
+        ?.focus({ preventScroll: true });
+  };
+  for (const [key, label] of sorts) {
+    const item = h(
+      "button",
+      { type: "button", role: "option", "aria-selected": String(sort === key) },
+      h("span", { class: "pick-text" }, label),
+    );
+    item.insertAdjacentHTML("beforeend", CHECK);
+    item.onclick = () => {
+      sort = key;
+      sessionStorage.setItem("rimg-sort", key);
+      sortLabel.textContent = label;
+      sorter.classList.toggle("set", key !== "best");
+      for (const o of sortList.children)
+        o.setAttribute("aria-selected", String(o === item));
+      setOpen(false);
+      render();
+    };
+    sortList.append(item);
+  }
+  sortLabel.textContent = sorts.find(([k]) => k === sort)?.[1] || sorts[0][1];
+  sorter.classList.toggle("set", sort !== "best");
+  sortBtn.onclick = (e) => {
+    e.stopPropagation();
+    setOpen(!sorter.classList.contains("open"));
+  };
+  sorter.addEventListener("keydown", (e) => {
+    const items = [...sortList.children];
+    const i = items.indexOf(document.activeElement);
+    if (e.key === "Escape") {
+      setOpen(false);
+      sortBtn.focus();
+    } else if (i >= 0 && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      items[
+        (i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length
+      ].focus();
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (!sorter.contains(e.target)) setOpen(false);
+  });
+  counts();
+  render();
   for (const engine of ENGINES) run(engine);
 }

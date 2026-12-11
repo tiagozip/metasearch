@@ -43,19 +43,29 @@ const bundleCss = async (entry) => {
   return result.outputFiles[0].contents;
 };
 
-const built = await Promise.all([
-  bundleCss("public/search.css").then((code) => ["search.css", code]),
-  ...Object.entries(scripts).map(async ([name, entry]) => [
-    name,
-    await bundleJs(entry),
-  ]),
-]);
+const hashed = (name, code) => {
+  const hash = createHash("sha256").update(code).digest("hex").slice(0, 12);
+  const [base, ext] = name.split(".");
+  return `page-${base}.${hash}.${ext}`;
+};
+
+const rimg = await bundleJs(["public/assets/rimg.js", "es"]);
+const rimgFile = hashed("rimg.js", rimg);
+
+const built = [
+  ["rimg.js", rimg],
+  ...(await Promise.all([
+    bundleCss("public/search.css").then((code) => ["search.css", code]),
+    ...Object.entries(scripts).map(async ([name, entry]) => [
+      name,
+      (await bundleJs(entry)).replaceAll("/s/rimg.js", `/s/${rimgFile}`),
+    ]),
+  ])),
+];
 
 const manifest = {};
 for (const [name, code] of built) {
-  const hash = createHash("sha256").update(code).digest("hex").slice(0, 12);
-  const [base, ext] = name.split(".");
-  const file = `page-${base}.${hash}.${ext}`;
+  const file = hashed(name, code);
   manifest[name] = file;
   if (!existsSync(`${out}/${file}`)) writeFileSync(`${out}/${file}`, code);
 }
