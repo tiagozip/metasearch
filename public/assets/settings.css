@@ -48,9 +48,9 @@ html[data-retro] :is(.mss, .mss-modal) {
 html[data-retro][data-theme="light"] :is(.mss, .mss-modal) {
   color-scheme: light;
   --text: #4c4f69;
-  --bg: #eff1f5;
-  --surface0: #ccd0da;
-  --surface1: #bcc0cc;
+  --bg: #ffffff;
+  --surface0: #e6e8ee;
+  --surface1: #d6d9e1;
   --subtext: #6c6f85;
   --blue: #1e66f5;
   --muted: #7c7f93;

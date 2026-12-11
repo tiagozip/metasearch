@@ -80,9 +80,10 @@
       :root[data-theme="light"] {
         color-scheme: light;
         --text: #4c4f69;
-        --bg: #eff1f5;
-        --surface0: #ccd0da;
-        --surface1: #bcc0cc;
+        --bg: #ffffff;
+        --search-bg: #f3f4f7;
+        --surface0: #e6e8ee;
+        --surface1: #d6d9e1;
         --subtext: #6c6f85;
         --blue: #1e66f5;
         --muted: #7c7f93;
@@ -194,7 +195,7 @@
 
         .search-bar {
           height: 42px;
-          background-color: var(--surface0);
+          background-color: var(--search-bg, var(--surface0));
           border: 1px solid #7f849c78;
           width: 100%;
           border-radius: 10px;

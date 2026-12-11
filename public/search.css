@@ -112,13 +112,13 @@
   --text-dim: #4c4f69a3;
   --rule: #bcc0cc;
   --hairline: #4c4f6926;
-  --panel: #e6e9ef;
-  --panel-hover: #dce0e8;
+  --panel: #f3f4f7;
+  --panel-hover: #eaecf1;
   --fade: #ffffff;
   --bg: #ffffff;
   --search-bg: #f3f4f7;
-  --surface0: #ccd0da;
-  --surface1: #bcc0cc;
+  --surface0: #e6e8ee;
+  --surface1: #d6d9e1;
   --subtext: #6c6f85;
   --blue: #1e66f5;
   --muted: #7c7f93;
@@ -4202,7 +4202,7 @@ aside {
 }
 
 .forum-name {
-  color: white;
+  color: var(--text);
   font-weight: 500;
 }
 
@@ -4444,6 +4444,7 @@ aside {
   }
 
   .faq-source-host {
+    flex-shrink: 0;
     color: var(--blue);
     white-space: nowrap;
   }
@@ -4456,9 +4457,6 @@ aside {
 
     &:empty {
       display: none;
-    }
-    &::before {
-      content: "· ";
     }
   }
 
