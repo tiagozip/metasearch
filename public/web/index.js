@@ -394,10 +394,19 @@ import { menuPicker } from "../web/menu.js";
     }
     if (!picks.length) return;
 
-    const analyzed = await Promise.all(picks.map(analyzeImage));
-    const valid = analyzed.filter(
-      (a) => !a.broken && Math.min(a.naturalW, a.naturalH) >= 48,
-    );
+    const usable = (a) => !a.broken && Math.min(a.naturalW, a.naturalH) >= 48;
+    let analyzed = [];
+    if (single) {
+      for (const pick of picks) {
+        const a = await analyzeImage(pick);
+        analyzed.push(a);
+        if (usable(a) && !a.hasWhiteBg) {
+          analyzed = [a];
+          break;
+        }
+      }
+    } else analyzed = await Promise.all(picks.map(analyzeImage));
+    const valid = analyzed.filter(usable);
     if (!valid.length) return;
 
     const noWhiteBg = valid.filter((a) => !a.hasWhiteBg);
