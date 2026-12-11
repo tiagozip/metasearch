@@ -1494,7 +1494,9 @@ import { menuPicker } from "../web/menu.js";
       new ResizeObserver(sync).observe(scroller);
       return track;
     };
-    const desc = info.description || "";
+    const desc = (info.description || "")
+      .replace(/\s*\([^()]*\bQ\d+\b[^()]*\)/g, "")
+      .trim();
     const longDesc = (entity && info.extract) || info.long_desc || "";
     const profiles = info.profiles || [];
 
@@ -1892,8 +1894,9 @@ import { menuPicker } from "../web/menu.js";
               for (const link of profilesSection.querySelectorAll(
                 ".infobox-profile",
               )) {
-                const shape = icons[link.dataset.brand] || icons.world;
-                link.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
+                const shape = icons[link.dataset.brand];
+                if (!shape && link.querySelector("img")) continue;
+                link.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape || icons.world}</svg>`;
               }
             })
             .catch(() => {});

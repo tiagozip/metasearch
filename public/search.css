@@ -114,8 +114,9 @@
   --hairline: #4c4f6926;
   --panel: #e6e9ef;
   --panel-hover: #dce0e8;
-  --fade: #eff1f5;
-  --bg: #eff1f5;
+  --fade: #ffffff;
+  --bg: #ffffff;
+  --search-bg: #f3f4f7;
   --surface0: #ccd0da;
   --surface1: #bcc0cc;
   --subtext: #6c6f85;
@@ -349,6 +350,10 @@ header .search-container .search-bar {
   header .search-container .search-bar:not(:has(input:focus)):hover {
     border-color: #7f849cb0;
   }
+}
+:root[data-theme="light"] .search-container .search-bar {
+  background-color: var(--search-bg);
+  border-color: #7c7f9347;
 }
 
 .body {

@@ -27,7 +27,7 @@ const STYLE = `
 }
 .omnibox-blob {
   position: absolute;
-  background: var(--surface0, #313244);
+  background: var(--search-bg, var(--surface0, #313244));
 }
 .omnibox-blob-bar {
   top: 0;
