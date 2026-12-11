@@ -581,9 +581,12 @@ aside {
     }
   }
 
-  .tab-filter ~ .engine-chip,
-  .tab-filter ~ .opt {
+  .tab-filter ~ .engine-chip {
     margin-left: 0;
+  }
+
+  .tab-filter + .opt {
+    margin-left: -20px;
   }
 
   &:has(.options-popup.visible) .opt {
@@ -14211,7 +14214,9 @@ html:has(.rimg-mode),
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, var(--subtext) 40%, transparent);
     text-underline-offset: 3px;
-    transition: color var(--duration-fast), text-decoration-color var(--duration-fast);
+    transition:
+      color var(--duration-fast),
+      text-decoration-color var(--duration-fast);
   }
   .results-empty & {
     margin-top: 12px;
