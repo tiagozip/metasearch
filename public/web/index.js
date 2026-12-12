@@ -650,8 +650,7 @@ import { menuPicker } from "../web/menu.js";
 
     const desc = document.createElement("p");
     desc.className = "result-desc";
-    if (engine === "kagi" || engine === "exa")
-      desc.textContent = r.description || "";
+    if (engine !== "brave") desc.textContent = r.description || "";
     else desc.innerHTML = safeHtml(r.description);
     const extract = data.results?.infobox?.results?.[0]?.extract;
     if (
@@ -712,8 +711,7 @@ import { menuPicker } from "../web/menu.js";
         if (c.description) {
           const desc = document.createElement("div");
           desc.className = "link-cluster-desc";
-          if (engine === "kagi" || engine === "exa")
-            desc.textContent = c.description;
+          if (engine !== "brave") desc.textContent = c.description;
           else desc.innerHTML = safeHtml(c.description);
           item.append(desc);
         }
@@ -3970,7 +3968,9 @@ import { menuPicker } from "../web/menu.js";
   if (engines.length > 1)
     addSub("engine", engineRow, {
       value:
-        document.cookie.match(/(?:^|;\s*)engine=(brave|kagi|exa)\b/)?.[1] ||
+        document.cookie.match(
+          /(?:^|;\s*)engine=(brave|kagi|exa|browserbase)\b/,
+        )?.[1] ||
         data.fallback_from ||
         data.engine ||
         "brave",
