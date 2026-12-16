@@ -54,18 +54,24 @@ import { menuPicker } from "../web/menu.js";
     }
     return patterns.find((p) => p.re.test(p.host ? host : url))?.rule;
   };
+  const targetUrl = (r) => {
+    const host = r.meta_url?.hostname;
+    if (!r.url?.startsWith("/go/") || !host) return r.url;
+    const path = (r.display_url || "").split(" › ").slice(1).join("/");
+    return `https://${host}/${path}`;
+  };
   const arrange = (list = []) => {
     const rules = domainRules();
     const rank = { raise: 0, lower: 2 };
     return list
-      .map((r) => ({ r, rule: ruleFor(r.url, rules) }))
+      .map((r) => ({ r, rule: ruleFor(targetUrl(r), rules) }))
       .filter(({ rule }) => rule !== "block")
       .sort((a, b) => (rank[a.rule] ?? 1) - (rank[b.rule] ?? 1))
       .map(({ r }) => r);
   };
   const dropBlocked = (list = []) => {
     const rules = domainRules();
-    return list.filter((r) => ruleFor(r.url, rules) !== "block");
+    return list.filter((r) => ruleFor(targetUrl(r), rules) !== "block");
   };
 
   document.addEventListener(
@@ -723,7 +729,7 @@ import { menuPicker } from "../web/menu.js";
 
     const article = document.createElement("article");
     article.className = "result web-result";
-    article.dataset.url = cloakedHost ? `https://${cloakedHost}/` : r.url || "";
+    article.dataset.url = targetUrl(r) || "";
     if (cloakedHost) article.dataset.display = r.display_url;
     article.append(content);
 
