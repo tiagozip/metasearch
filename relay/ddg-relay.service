@@ -1,0 +1,25 @@
+[Unit]
+Description=DuckDuckGo-over-Tor relay for metasearch
+After=network-online.target tor.service
+Wants=network-online.target
+Requires=tor.service
+
+[Service]
+# put RELAY_SECRET=... (and optionally PORT, TOR_SOCKS) in this file, mode 0600
+EnvironmentFile=/etc/ddg-relay.env
+ExecStart=/usr/bin/node /opt/metasearch/relay/ddg-relay.mjs
+Restart=always
+RestartSec=3
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=200M
+
+[Install]
+WantedBy=multi-user.target
