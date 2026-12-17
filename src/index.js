@@ -50,28 +50,53 @@ const getSecret = () => new TextEncoder().encode(env.JWT_SECRET);
 const runSearch = async (opts) =>
   signCloaked(await runRawSearch(opts), env.JWT_SECRET);
 
+const ENGINE_NAMES = [
+  "all",
+  "brave",
+  "kagi",
+  "exa",
+  "duckduckgo",
+  "startpage",
+  "browserbase",
+];
+
 const kagiEnabled = () => env.KAGI_ENABLED === "true" && Boolean(env.KAGI_DB);
 
 const exaEnabled = () => Boolean(env.RIMG_RELAY_SECRET);
 
-const enginesOn = () => [
+const ddgEnabled = () => Boolean(env.DDG_RELAY_URL && env.DDG_RELAY_SECRET);
+
+const ddgRelay = () =>
+  ddgEnabled()
+    ? { url: env.DDG_RELAY_URL, secret: env.DDG_RELAY_SECRET }
+    : undefined;
+
+const realEngines = () => [
   "brave",
-  ...(kagiEnabled() ? ["kagi"] : []),
+  ...(kagiEnabled() || (env.KAGI_FALLBACK === "true" && env.KAGI_DB)
+    ? ["kagi"]
+    : []),
   ...(exaEnabled() ? ["exa"] : []),
+  ...(ddgEnabled() ? ["duckduckgo"] : []),
+  "startpage",
   "browserbase",
 ];
 
-const engineOrder = (primary) => [
-  ...new Set([
-    enginesOn().includes(primary) ? primary : "brave",
-    "brave",
-    ...(kagiEnabled() || (env.KAGI_FALLBACK === "true" && env.KAGI_DB)
-      ? ["kagi"]
-      : []),
-    ...(exaEnabled() ? ["exa"] : []),
-    "browserbase",
-  ]),
+// "all" queries every engine at once and merges the results
+const enginesOn = () => [
+  "all",
+  "brave",
+  ...(kagiEnabled() ? ["kagi"] : []),
+  ...(exaEnabled() ? ["exa"] : []),
+  ...(ddgEnabled() ? ["duckduckgo"] : []),
+  "startpage",
+  "browserbase",
 ];
+
+const engineOrder = (primary) =>
+  primary === "all" || !enginesOn().includes(primary)
+    ? ["all", ...realEngines()]
+    : [...new Set([primary, ...realEngines()])];
 
 const braveClearance = () => (env.KAGI_DB ? { db: env.KAGI_DB } : undefined);
 
@@ -120,10 +145,10 @@ const apiSearch = async (payload, origin) => {
     };
   }
 
-  const reqEngine = (payload.engine || env.SEARCH_ENGINE || "brave")
+  const reqEngine = (payload.engine || env.SEARCH_ENGINE || "all")
     .toString()
     .toLowerCase();
-  if (!["brave", "kagi", "exa", "browserbase"].includes(reqEngine)) {
+  if (!ENGINE_NAMES.includes(reqEngine)) {
     return {
       status: 400,
       body: {
@@ -131,7 +156,7 @@ const apiSearch = async (payload, origin) => {
       },
     };
   }
-  const engine = enginesOn().includes(reqEngine) ? reqEngine : "brave";
+  const engine = enginesOn().includes(reqEngine) ? reqEngine : "all";
 
   const page = Math.floor(Number(payload.page ?? 0));
   if (!Number.isFinite(page) || page < 0) {
@@ -152,6 +177,7 @@ const apiSearch = async (payload, origin) => {
         lens: payload.lens,
         db: env.KAGI_DB,
         relaySecret: env.RIMG_RELAY_SECRET,
+        ddgRelay: ddgRelay(),
         clearance: braveClearance(),
       });
     data = await search(engineOrder(engine));
@@ -174,10 +200,10 @@ const apiSearch = async (payload, origin) => {
 
 const pickEngine = (cookieHeader) => {
   const picked =
-    /(?:^|;\s*)engine=(brave|kagi|exa|browserbase)\b/.exec(
+    /(?:^|;\s*)engine=(all|brave|kagi|exa|duckduckgo|startpage|browserbase)\b/.exec(
       cookieHeader || "",
-    )?.[1] || (env.SEARCH_ENGINE || "brave").toString().toLowerCase();
-  return enginesOn().includes(picked) ? picked : "brave";
+    )?.[1] || (env.SEARCH_ENGINE || "all").toString().toLowerCase();
+  return enginesOn().includes(picked) ? picked : "all";
 };
 
 const sign = async (payload, expiry) => {
@@ -1432,6 +1458,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
           region,
           db: env.KAGI_DB,
           relaySecret: env.RIMG_RELAY_SECRET,
+          ddgRelay: ddgRelay(),
           clearance: braveClearance(),
         });
         if (data.first_result?.url) return redirect(data.first_result.url);
@@ -1992,6 +2019,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
         layout: payload.o,
         db: env.KAGI_DB,
         relaySecret: env.RIMG_RELAY_SECRET,
+        ddgRelay: ddgRelay(),
         clearance: braveClearance(),
         interactive: true,
       });
@@ -2005,6 +2033,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
         region: payload.r,
         db: env.KAGI_DB,
         relaySecret: env.RIMG_RELAY_SECRET,
+        ddgRelay: ddgRelay(),
         clearance: braveClearance(),
         interactive: true,
       });
@@ -2029,6 +2058,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
         region: payload.r,
         db: env.KAGI_DB,
         relaySecret: env.RIMG_RELAY_SECRET,
+        ddgRelay: ddgRelay(),
         clearance: braveClearance(),
         interactive: true,
       });
@@ -2124,9 +2154,10 @@ export default new Elysia({ adapter: CloudflareAdapter })
         query: q,
         type: isImages ? "images" : isNews ? "news" : "web",
         page,
-        engines: payload.e
-          ? [payload.e]
-          : engineOrder(pickEngine(headers?.cookie)),
+        engines:
+          payload.e && payload.e !== "all"
+            ? [payload.e]
+            : engineOrder(payload.e || pickEngine(headers?.cookie)),
         lens: payload.l,
         safe: payload.ss || cookieSafe(headers?.cookie),
         time: payload.f,
@@ -2135,6 +2166,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
         layout: payload.o,
         db: env.KAGI_DB,
         relaySecret: env.RIMG_RELAY_SECRET,
+        ddgRelay: ddgRelay(),
         clearance: braveClearance(),
         interactive: true,
       });

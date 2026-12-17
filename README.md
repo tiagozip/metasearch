@@ -58,6 +58,21 @@ wrangler secret put JWT_SECRET
 bun run deploy
 ```
 
+### duckduckgo (optional)
+
+duckduckgo shows an image captcha to datacenter and cloudflare addresses but not to tor exits, and workers cannot speak socks. so web results come through a small relay that fetches the page over tor. it is off until both secrets are set.
+
+```bash
+# on any machine with tor and curl (node >= 18 or bun)
+RELAY_SECRET=<long random string> node relay/ddg-relay.mjs
+
+# put it behind tls, then on the worker side
+wrangler secret put DDG_RELAY_URL      # https://your-relay.example.com/ddg
+wrangler secret put DDG_RELAY_SECRET   # the same string
+```
+
+the relay only returns the html of a search at html.duckduckgo.com, so it is not an open proxy. the instant-answer infobox uses duckduckgo's public api and needs none of this.
+
 ### updating bangs
 
 bangs are embedded in the bundle for zero-latency lookups. to refresh them:

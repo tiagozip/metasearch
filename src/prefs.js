@@ -112,7 +112,15 @@ export function parseCfg(raw) {
     retroScheme: ["light", "dark"].includes(obj.rs) ? obj.rs : "",
     mascot: MASCOTS.includes(obj.m) && obj.m !== "teto" ? obj.m : "",
     accent: /^#[0-9a-f]{6}$/i.test(obj.a) ? obj.a : "",
-    engine: ["brave", "kagi", "exa", "browserbase"].includes(obj.e)
+    engine: [
+      "all",
+      "brave",
+      "kagi",
+      "exa",
+      "duckduckgo",
+      "startpage",
+      "browserbase",
+    ].includes(obj.e)
       ? obj.e
       : "",
     safe: SAFE.includes(obj.s) ? obj.s : "",

@@ -1,11 +1,15 @@
 import { parseQuery } from "../query.js";
+import { mergeRuns, rebuildMixed } from "./aggregate.js";
 import searchBrowserbase from "./browserbase.js";
+import searchDdg from "./ddg.js";
+import ddgAnswer from "./ddgAnswer.js";
 import searchExa from "./exa.js";
 import searchImages, { IMG_LAYOUTS, IMG_SIZES } from "./images.js";
 import searchKagiWeb from "./kagi.js";
 import searchMixed from "./mixed.js";
 import searchNews from "./news.js";
 import { emptyResults } from "./shape.js";
+import searchStartpage from "./startpage.js";
 import { enrichEntity, warmEntity, wikiFile } from "./wiki.js";
 
 function firstWeb(data) {
@@ -18,6 +22,35 @@ function firstWeb(data) {
     snippet: r.description || r.snippet || "",
   };
 }
+
+const AGGREGATE_TIMEOUT_MS = 10000;
+
+const withTimeout = (promise, ms) => {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("timed out")), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+};
+
+// Brave carries the non-web blocks (infobox, news, faq, ...) and the layout
+// list, so it is the base when present; the merged web list replaces its own.
+const combineRuns = (runs) => {
+  const base = runs.find((r) => r.eng === "brave") || runs[0];
+  const merged = mergeRuns(runs.map((r) => ({ engine: r.eng, data: r.data })));
+  const results = { ...base.data.results };
+  if (!results.infobox?.results?.length) {
+    const other = runs.find((r) => r.data.results?.infobox?.results?.length);
+    if (other) results.infobox = other.data.results.infobox;
+  }
+  results.web = { ...(base.data.results?.web || {}), results: merged };
+  results.mixed = rebuildMixed(results.mixed, merged.length);
+  return {
+    ...base.data,
+    more_results_available: runs.some((r) => r.data.more_results_available),
+    results,
+  };
+};
 
 const hasAnything = (data, tab) => {
   const r = data?.results;
@@ -42,6 +75,7 @@ export async function runSearch({
   db,
   clearance,
   relaySecret,
+  ddgRelay,
   interactive = false,
   safe,
   time,
@@ -62,57 +96,121 @@ export async function runSearch({
   const tab = parsed.tab || type || "web";
   const q = parsed.engineQuery || parsed.query || "";
   const webTab = tab !== "images" && tab !== "news" && tab !== "maps";
+  // "all" as the first entry asks for every engine at once (web tab only);
+  // any other list keeps the old try-in-order-and-fall-back behaviour.
+  const aggregate = engines[0] === "all" && webTab;
   const order = engines.filter(
-    (e, i, a) => a.indexOf(e) === i && (webTab || e === "brave"),
+    (e, i, a) => e !== "all" && a.indexOf(e) === i && (webTab || e === "brave"),
   );
   if (!order.length) order.push("brave");
   const attempts = order.length > 1 ? 1 : 2;
 
   const t0 = Date.now();
   const warm = page === 0 && tab === "web" && q ? warmEntity(q) : null;
+  const answer =
+    aggregate && page === 0 && q
+      ? ddgAnswer(parsed.query || q).catch(() => null)
+      : null;
   let data;
   let used = order[0];
   const errors = [];
   let powRequired = false;
-  for (const eng of order) {
-    try {
-      let attempt;
-      if (tab === "images")
-        attempt = await searchImages(q, page, {
-          attempts,
-          clearance,
-          safe: filters.safe,
-          size: IMG_SIZES.includes(size) ? size : undefined,
-          layout: IMG_LAYOUTS.includes(layout) ? layout : undefined,
-        });
-      else if (tab === "news")
-        attempt = await searchNews(q, page, {
-          attempts,
-          clearance,
-          ...filters,
-        });
-      else if (eng === "kagi") attempt = await searchKagiWeb(q, page, db);
-      else if (eng === "exa") attempt = await searchExa(q, page, relaySecret);
-      else if (eng === "browserbase")
-        attempt = await searchBrowserbase(q, page);
+  let enginesUsed;
+  const attemptOne = async (eng) => {
+    let attempt;
+    if (tab === "images")
+      attempt = await searchImages(q, page, {
+        attempts,
+        clearance,
+        safe: filters.safe,
+        size: IMG_SIZES.includes(size) ? size : undefined,
+        layout: IMG_LAYOUTS.includes(layout) ? layout : undefined,
+      });
+    else if (tab === "news")
+      attempt = await searchNews(q, page, {
+        attempts,
+        clearance,
+        ...filters,
+      });
+    else if (eng === "kagi") attempt = await searchKagiWeb(q, page, db);
+    else if (eng === "exa") attempt = await searchExa(q, page, relaySecret);
+    else if (eng === "duckduckgo") attempt = await searchDdg(q, page, ddgRelay);
+    else if (eng === "startpage") attempt = await searchStartpage(q, page);
+    else if (eng === "browserbase") attempt = await searchBrowserbase(q, page);
+    else
+      attempt = await searchMixed(q, page, {
+        attempts,
+        clearance,
+        ...filters,
+      });
+    return attempt;
+  };
+
+  if (aggregate) {
+    const settled = await Promise.all(
+      order
+        .filter((e) => e !== "browserbase")
+        .map((eng) =>
+          withTimeout(attemptOne(eng), AGGREGATE_TIMEOUT_MS).then(
+            (result) => ({ eng, result }),
+            (error) => ({ eng, error }),
+          ),
+        ),
+    );
+    const runs = [];
+    for (const { eng, result, error } of settled) {
+      if (result && hasAnything(result, tab)) runs.push({ eng, data: result });
       else
-        attempt = await searchMixed(q, page, {
-          attempts,
-          clearance,
-          ...filters,
+        errors.push({
+          engine: eng,
+          error: error || new Error("returned no results"),
         });
-      const ok = hasAnything(attempt, tab);
-      if (ok || !data) {
-        data = attempt;
-        used = eng;
+    }
+    if (!runs.length && order.includes("browserbase")) {
+      try {
+        const result = await withTimeout(
+          attemptOne("browserbase"),
+          AGGREGATE_TIMEOUT_MS,
+        );
+        if (hasAnything(result, tab))
+          runs.push({ eng: "browserbase", data: result });
+      } catch (error) {
+        errors.push({ engine: "browserbase", error });
       }
-      if (ok) break;
-    } catch (e) {
-      errors.push({ engine: eng, error: e });
-      if (interactive && e?.pow && !data) {
-        powRequired = true;
-        break;
+    }
+    if (runs.length) {
+      data = combineRuns(runs);
+      enginesUsed = runs.map((r) => r.eng);
+      used = "all";
+    } else if (interactive && errors.some((e) => e.error?.pow)) {
+      powRequired = true;
+    }
+  } else {
+    for (const eng of order) {
+      try {
+        const attempt = await attemptOne(eng);
+        const ok = hasAnything(attempt, tab);
+        if (ok || !data) {
+          data = attempt;
+          used = eng;
+        }
+        if (ok) break;
+      } catch (e) {
+        errors.push({ engine: eng, error: e });
+        if (interactive && e?.pow && !data) {
+          powRequired = true;
+          break;
+        }
       }
+    }
+  }
+
+  let answerFrom;
+  if (answer && data && !data.results?.infobox?.results?.length) {
+    const box = await answer;
+    if (box) {
+      data.results.infobox = box;
+      answerFrom = "duckduckgo";
     }
   }
   const failed = !data;
@@ -186,7 +284,19 @@ export async function runSearch({
     page,
     engine: used,
     took,
-    ...(used !== order[0]
+    ...(enginesUsed
+      ? {
+          engines_used: enginesUsed,
+          engines_failed: errors.map((e) => ({
+            engine: e.engine,
+            reason: e.error?.blocked
+              ? "is rate limited"
+              : String(e.error?.message || e.error),
+          })),
+        }
+      : {}),
+    ...(answerFrom ? { answer_from: answerFrom } : {}),
+    ...(!aggregate && used !== order[0]
       ? {
           fallback_from: order[0],
           fallback_reason: errors.find((e) => e.engine === order[0])?.error

@@ -557,6 +557,15 @@ import { menuPicker } from "../web/menu.js";
     }));
   };
 
+  const ENGINE_HOSTS = {
+    brave: "search.brave.com",
+    kagi: "kagi.com",
+    startpage: "startpage.com",
+    exa: "exa.ai",
+    duckduckgo: "duckduckgo.com",
+    browserbase: "browserbase.com",
+  };
+
   const renderWebResult = (r, engine = data.engine) => {
     const favicon = r.meta_url?.favicon || r.profile?.img || "";
     const siteName = r.profile?.name || r.meta_url?.hostname || "";
@@ -656,8 +665,9 @@ import { menuPicker } from "../web/menu.js";
 
     const desc = document.createElement("p");
     desc.className = "result-desc";
-    if (engine !== "brave") desc.textContent = r.description || "";
-    else desc.innerHTML = safeHtml(r.description);
+    if (r.desc_html ?? engine === "brave")
+      desc.innerHTML = safeHtml(r.description);
+    else desc.textContent = r.description || "";
     const extract = data.results?.infobox?.results?.[0]?.extract;
     if (
       extract &&
@@ -717,14 +727,39 @@ import { menuPicker } from "../web/menu.js";
         if (c.description) {
           const desc = document.createElement("div");
           desc.className = "link-cluster-desc";
-          if (engine !== "brave") desc.textContent = c.description;
-          else desc.innerHTML = safeHtml(c.description);
+          // clusters only come from brave, which sends html in its text
+          if (engine === "brave" || r.engines?.includes("brave"))
+            desc.innerHTML = safeHtml(c.description);
+          else desc.textContent = c.description;
           item.append(desc);
         }
 
         cluster.append(item);
       }
       content.append(cluster);
+    }
+
+    if (r.engines?.length) {
+      const from = document.createElement("div");
+      from.className = "result-engines";
+      for (const name of r.engines) {
+        const chip = document.createElement("span");
+        chip.className = "result-engine";
+        chip.title = `found by ${name}`;
+        const host = ENGINE_HOSTS[name];
+        if (host) {
+          const icon = document.createElement("img");
+          icon.src = `https://external-content.duckduckgo.com/ip3/${host}.ico`;
+          icon.alt = name;
+          icon.width = 14;
+          icon.height = 14;
+          icon.loading = "lazy";
+          icon.onerror = () => icon.replaceWith(name);
+          chip.append(icon);
+        } else chip.append(name);
+        from.append(chip);
+      }
+      content.append(from);
     }
 
     const article = document.createElement("article");
@@ -1538,7 +1573,7 @@ import { menuPicker } from "../web/menu.js";
       const descEl = document.createElement("p");
       descEl.className = "infobox-desc";
       descEl.textContent = desc;
-      if (info.ratings.length) {
+      if (info.ratings?.length) {
         const rating = info.ratings[0];
         if (rating.ratingValue) {
           const ratingEl = document.createElement("span");
@@ -3975,11 +4010,11 @@ import { menuPicker } from "../web/menu.js";
     addSub("engine", engineRow, {
       value:
         document.cookie.match(
-          /(?:^|;\s*)engine=(brave|kagi|exa|browserbase)\b/,
+          /(?:^|;\s*)engine=(all|brave|kagi|exa|duckduckgo|startpage|browserbase)\b/,
         )?.[1] ||
         data.fallback_from ||
         data.engine ||
-        "brave",
+        "all",
       options: engines.map((e) => ({ value: e, text: e })),
       onPick: (v) => {
         document.cookie = `engine=${v}; path=/; max-age=31536000; samesite=lax`;

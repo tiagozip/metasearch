@@ -851,6 +851,28 @@ aside {
   }
 }
 
+.result-engines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+
+  .result-engine {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    line-height: 1;
+    color: var(--muted);
+
+    img {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      opacity: 0.85;
+    }
+  }
+}
+
 .result-desc {
   color: var(--text2);
   font-size: 0.9rem;
