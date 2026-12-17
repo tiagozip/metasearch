@@ -162,3 +162,12 @@ test("same title on different hosts is not merged", () => {
   ]);
   expect(out).toHaveLength(2);
 });
+
+test("paths that differ only in case are different pages", () => {
+  expect(resultKey({ url: "https://example.com/Manual" })).not.toBe(
+    resultKey({ url: "https://example.com/manual" }),
+  );
+  expect(resultKey({ url: "https://EXAMPLE.com/a" })).toBe(
+    resultKey({ url: "https://example.com/a" }),
+  );
+});

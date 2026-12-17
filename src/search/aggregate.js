@@ -63,7 +63,7 @@ export function resultKey(r) {
     if (kept.length) query = `?${new URLSearchParams(kept)}`;
   }
   host = host.toLowerCase().replace(/^www\./, "");
-  return `${host}/${segs.map((s) => unquote(s).toLowerCase()).join("/")}${query}`;
+  return `${host}/${segs.map(unquote).join("/")}${query}`;
 }
 
 // Second chance when the URL keys disagree: the same host and the same

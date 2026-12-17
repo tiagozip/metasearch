@@ -21,11 +21,17 @@ mock.module("./startpage.js", () => ({
     return page("https://startpage-only.com/");
   },
 }));
-mock.module("./ddgAnswer.js", () => ({
-  default: async () => ({
-    results: [{ title: "Answer", source: "duckduckgo" }],
-  }),
-}));
+// stub the network, not ./ddgAnswer.js: bun keeps module mocks for the whole
+// run, which would break ddgAnswer.test.js when both files run together
+globalThis.fetch = async () => ({
+  ok: true,
+  text: async () =>
+    JSON.stringify({
+      Heading: "Answer",
+      AbstractText: "An answer.",
+      AbstractURL: "https://example.com/answer",
+    }),
+});
 
 const { runSearch } = await import("./run.js");
 
@@ -79,4 +85,24 @@ test("a plain engine list still behaves as fallback, not aggregation", async () 
   expect(calls).toEqual(["brave"]);
   expect(out.engine).toBe("brave");
   expect(out.answer_from).toBeUndefined();
+});
+
+test("active filters leave out the engines that cannot honor them", async () => {
+  startpageFails = false;
+  calls.length = 0;
+  const out = await runSearch({
+    query: "rice",
+    engines: ["all", "brave", "startpage"],
+    safe: "strict",
+  });
+  expect(calls).toEqual(["brave"]);
+  expect(out.engines_used).toEqual(["brave"]);
+  expect(out.engines_failed).toEqual([]);
+  calls.length = 0;
+  await runSearch({
+    query: "rice",
+    engines: ["all", "brave", "startpage"],
+    time: "pw",
+  });
+  expect(calls).toEqual(["brave"]);
 });
