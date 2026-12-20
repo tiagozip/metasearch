@@ -11,6 +11,7 @@ import { LENSES, resolveSearchPage } from "./query.js";
 import braveFetch from "./search/braveFetch.js";
 import { getChallenge, redeem } from "./search/bravePow.js";
 import { IMG_LAYOUTS, IMG_SIZES } from "./search/images.js";
+import { imageMeta } from "./search/imgmeta.js";
 import * as maps from "./search/maps.js";
 import searchMixed from "./search/mixed.js";
 import {
@@ -1167,6 +1168,31 @@ export default new Elysia({ adapter: CloudflareAdapter })
       },
     });
   })
+  .get("/imgmeta", async ({ query, set, request }) => {
+    const url = String(query?.url || "");
+    if (!/^https?:\/\/\S+$/.test(url) || url.length > 2048) {
+      set.status = 400;
+      return { error: "pass an image url" };
+    }
+    if (await limited(env.META_LIMIT, request)) {
+      set.status = 429;
+      return { error: "slow down" };
+    }
+    try {
+      const meta = await imageMeta(url);
+      set.headers["cache-control"] = "public, max-age=86400";
+      return meta;
+    } catch (e) {
+      set.status = 422;
+      set.headers["cache-control"] = "no-store";
+      return {
+        error:
+          e?.name === "TimeoutError"
+            ? "the image took too long to answer"
+            : e?.message || "couldn't read the image",
+      };
+    }
+  })
   .get("/rimg", async ({ query, set, request }) => {
     const engine = String(query?.engine || "");
     if (!rimgEngines.includes(engine)) {
@@ -1370,7 +1396,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
       : undefined;
 
     set.headers["content-type"] = "text/html";
-    set.headers.Link = `</s/inter-var-v4.woff2>; rel="preload"; as="font"; crossorigin`;
+    set.headers.Link = `</s/fonts/inter-var-v4.woff2>; rel="preload"; as="font"; crossorigin`;
 
     const ua = request.headers.get("user-agent") || "";
     const isUnfurler =
@@ -2009,7 +2035,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
         interactive: true,
       });
     } else if (
-      /^(?:img:[0-9a-f]{24}|https?:\/\/\S+\.(?:jpe?g|png|webp|gif|avif|bmp)(?:[?#]\S*)?)$/i.test(
+      /^(?:img:(?:[0-9a-f]{24}|https?:\/\/\S+)|https?:\/\/\S+\.(?:jpe?g|png|webp|gif|avif|bmp)(?:[?#]\S*)?)$/i.test(
         payload.s || "",
       )
     ) {
@@ -2272,11 +2298,15 @@ export default new Elysia({ adapter: CloudflareAdapter })
     set.status = 502;
     return "couldn't open this link, try again";
   })
-  .get("/s/:file", async ({ params, request }) => {
-    if (params.file.includes("/") || params.file.includes("..")) return "no";
+  .get("/s/*", async ({ params, request, set }) => {
+    const file = params["*"];
+    if (!/^[\w@.-]+(?:\/[\w@.-]+){0,2}$/.test(file) || file.includes("..")) {
+      set.status = 404;
+      return "not found";
+    }
 
     const resp = await env.ASSETS.fetch(
-      new Request(`https://assets/assets/${params.file}`, {
+      new Request(`https://assets/assets/${file}`, {
         headers: request.headers,
       }),
     );
@@ -2284,11 +2314,11 @@ export default new Elysia({ adapter: CloudflareAdapter })
     if (!resp.ok && resp.status !== 304) return out;
     out.headers.set(
       "cache-control",
-      /^(page-[\w-]+\.[0-9a-f]{12}\.(js|css)|undyne-[\d.]+-light\.onnx|undyne-vocab\.txt|ort-wasm-simd-threaded\.(wasm|mjs)|ort\.wasm\.min\.mjs|inter-var-v4\.woff2)$/.test(
-        params.file,
+      /^(page-[\w-]+\.[0-9a-f]{12}\.(js|css)|undyne\/(undyne-[\d.]+-light\.onnx|vocab\.txt|ort-wasm-simd-threaded\.(wasm|mjs)|ort\.wasm\.min\.mjs)|fonts\/inter-var-v4\.woff2)$/.test(
+        file,
       )
         ? CACHE.immutable
-        : /\.(webp|png|svg|ico)$/.test(params.file)
+        : /\.(webp|png|svg|ico|gif|jpg)$/.test(file)
           ? CACHE.day
           : CACHE.revalidate,
     );

@@ -1,3 +1,40 @@
+const GLOBE = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/></svg>`;
+
+export const regionPicker = (addSub, row) => {
+  const names = new Intl.DisplayNames(["en"], { type: "region" });
+  const value = new URLSearchParams(location.search).get("rg") || "";
+  addSub("region", row, {
+    value,
+    searchable: true,
+    lead: true,
+    options: [
+      { value: "", text: "any region", icon: GLOBE },
+      ..."ar au at be br ca cl cn dk fi fr de hk in id it jp kr my mx nl nz no ph pl pt ru sa za es se ch tw tr gb us"
+        .split(" ")
+        .map((c) => ({ value: c, text: names.of(c.toUpperCase()), flag: c }))
+        .sort((a, b) => a.text.localeCompare(b.text)),
+    ],
+    onPick: (v) => {
+      const u = new URL(location.href);
+      if (v) u.searchParams.set("rg", v);
+      else u.searchParams.delete("rg");
+      location.assign(u);
+    },
+  });
+  if (!value) return;
+  for (const tab of document.querySelectorAll(".tabs a.tab")) {
+    const u = new URL(tab.href);
+    if (u.searchParams.get("type") === "maps") continue;
+    u.searchParams.set("rg", value);
+    tab.href = u;
+  }
+  const hidden = document.createElement("input");
+  hidden.type = "hidden";
+  hidden.name = "rg";
+  hidden.value = value;
+  document.querySelector("header form")?.append(hidden);
+};
+
 export const menuPicker = (optionsPopup, reducedMotion) => {
   const check = `<svg class="pick-check" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10"/></svg>`;
   const buildPicker = ({ options, value, label, searchable, onPick }) => {

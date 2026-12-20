@@ -82,6 +82,7 @@ export async function runSearch({
           attempts,
           clearance,
           safe: filters.safe,
+          region: filters.region,
           size: IMG_SIZES.includes(size) ? size : undefined,
           layout: IMG_LAYOUTS.includes(layout) ? layout : undefined,
         });

@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>addEventListener("pageswap",(e)=>{const s=sessionStorage,v=e.viewTransition;if(!v)return;let to=null;try{to=new URL(e.activation?.entry?.url||"",location.href)}catch{}const b=document.querySelector(".search-bar");if(!b||!to?.searchParams.get("q")||to.searchParams.get("type")||s.getItem("ms-bar-flown")||matchMedia("(prefers-reduced-motion: reduce)").matches){v.skipTransition();return}b.style.viewTransitionName="search-bar";s.setItem("ms-bar-flown","1");s.setItem("ms-bar-fly","1")})</script>
     <script>
       try {
         const d = document.documentElement,
@@ -15,12 +16,12 @@
         if (t === "amoled") d.dataset.amoled = "";
         if (L.getItem("ms-contrast") === "1") d.dataset.contrast = "";
         if (t !== "light" && t !== "dark" && t !== "amoled") q.addEventListener("change", () => (d.dataset.theme = pick()));
-        const r=L.getItem("ms-retro");if(r&&/^[a-z0-9]+$/.test(r)){d.dataset.retro=r;const k=L.getItem("ms-retro-scheme");d.dataset.scheme=k==="dark"||k==="light"?k:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.write(`<link rel="stylesheet" href="/s/retro-${r}.css"><script type="module" src="/s/retro.js"><\/script>`)}
+        const r=L.getItem("ms-retro");if(r&&/^[a-z0-9]+$/.test(r)){d.dataset.retro=r;const k=L.getItem("ms-retro-scheme");d.dataset.scheme=k==="dark"||k==="light"?k:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.write(`<link rel="stylesheet" href="/s/retro/${r}/style.css"><script type="module" src="/s/retro/index.js"><\/script>`)}
         const m = L.getItem("ms-mascot");
         if (m && m !== "teto") {
           d.dataset.mascot = m;
           addEventListener("DOMContentLoaded", () => {
-            const s = `/s/${m}.webp`,
+            const s = `/s/mascots/${m}.webp`,
               f = document.querySelector("link[rel~=icon]");
             if (f) f.href = s;
             document.querySelectorAll('img[src*="teto"]').forEach((i) => {
@@ -364,7 +365,8 @@
       @font-face {
         font-family: "InstrumentSans";
         font-display: swap;
-        src: url("/s/inter-var-v4.woff2");
+        font-weight: 100 900;
+        src: url("/s/fonts/inter-var-v4.woff2") format("woff2");
       }
 
       @view-transition {
@@ -376,7 +378,7 @@
         animation-duration: 0.1s;
       }
     </style>
-    <link rel="preload" href="/s/inter-var-v4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/s/fonts/inter-var-v4.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="color-scheme" content="dark" />
     <meta http-equiv="x-ua-compatible" content="IE=edge,chrome=1" />
     <meta name="robots" content="index,follow" />
@@ -421,7 +423,7 @@
   <body>
     <header>
       <img
-        src="/s/teto.webp"
+        src="/s/mascots/teto.webp"
         width="110"
         height="110"
         alt="teto"
@@ -470,7 +472,7 @@
           badge.rel = "noopener noreferrer";
           badge.classList.add("meowing-badge");
           badge.innerHTML = `
-          <img src="/s/teto.webp" alt="teto" draggable="false" style="width: 32px;">
+          <img src="/s/mascots/teto.webp" alt="teto" draggable="false" style="width: 32px;">
           <span style="margin-left: 12px;">unofficial mirror of</span><b style="margin-left: 4px; font-weight: 500; color: white;">metasearch</b>
           `;
           document.querySelector("header").appendChild(badge);
@@ -525,7 +527,7 @@
         const ctx = canvas.getContext("2d");
         const img = new Image();
         const mascot = document.documentElement.dataset.mascot;
-        img.src = mascot ? `/s/${mascot}.webp` : "/s/teto.webp";
+        img.src = mascot ? `/s/mascots/${mascot}.webp` : "/s/mascots/teto.webp";
 
         const dpr = window.devicePixelRatio || 1;
         const resize = () => {
@@ -612,7 +614,7 @@
       });
     </script>
     <script src="/s/@page/omnibox.js" type="module"></script>
-    <script src="/s/wallpaper.js" type="module"></script>
+    <script src="/s/widgets/wallpaper.js" type="module"></script>
   </body>
 
 </html>

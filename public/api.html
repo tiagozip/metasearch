@@ -20,7 +20,7 @@
           d.dataset.mascot = m;
           addEventListener("DOMContentLoaded", () => {
             const f = document.querySelector("link[rel~=icon]");
-            if (f) f.href = `/s/${m}.webp`;
+            if (f) f.href = `/s/mascots/${m}.webp`;
           });
         }
       } catch {}
@@ -531,7 +531,8 @@
       @font-face {
         font-family: "InterVar";
         font-display: swap;
-        src: url("/s/inter-var-v4.woff2");
+        font-weight: 100 900;
+        src: url("/s/fonts/inter-var-v4.woff2") format("woff2");
       }
 
       .table-wrap {
@@ -664,7 +665,7 @@
         }
       }
     </style>
-    <link rel="preload" href="/s/inter-var-v4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/s/fonts/inter-var-v4.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <header>
@@ -992,7 +993,7 @@ console.log(data.results);</code></pre>
           '<rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path>',
         ) + icon("icon-done", '<path d="M5 12.5l4.5 4.5L19 7.5"></path>');
 
-      const { highlight } = await import("/s/sugar-high.js");
+      const { highlight } = await import("/s/vendor/sugar-high.js");
       for (const pre of document.querySelectorAll("main pre")) {
         const code = pre.querySelector("code");
         if (!code) continue;

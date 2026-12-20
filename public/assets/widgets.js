@@ -6,8 +6,12 @@ import {
   outExtFor,
   parseConvertQuery,
   targetsFor,
-} from "./convert.js";
-import { currencyLabel, parseCurrencyQuery, sortCodes } from "./currency.js";
+} from "./widgets/convert.js";
+import {
+  currencyLabel,
+  parseCurrencyQuery,
+  sortCodes,
+} from "./widgets/currency.js";
 import {
   browserTargetLang,
   codeForName,
@@ -15,7 +19,7 @@ import {
   makeLangPicker,
   requestTranslation,
   speakButton,
-} from "./langs.js";
+} from "./widgets/langs.js";
 
 const h = (tag, props, ...kids) => {
   const el = document.createElement(tag);
@@ -267,7 +271,7 @@ let _hl;
 const highlightInto = async (el, code) => {
   el.textContent = code;
   try {
-    if (!_hl) _hl = (await import("/s/sugar-high.js")).highlight;
+    if (!_hl) _hl = (await import("/s/vendor/sugar-high.js")).highlight;
     if (el.isConnected) el.innerHTML = _hl(code);
   } catch {}
 };
@@ -313,7 +317,7 @@ reg({
     let ok = false;
     const draw = async () => {
       const t = input.value.trim();
-      if (!window.qrcode) await loadScript("/s/qrcode.js");
+      if (!window.qrcode) await loadScript("/s/vendor/qrcode.js");
       const qr = window.qrcode(0, "M");
       try {
         qr.addData(t || " ");
@@ -12350,6 +12354,8 @@ reg({
   match: (q) => {
     const id = q.match(/^img:([0-9a-f]{24})$/)?.[1];
     if (id) return { id };
+    const url = q.match(/^img:(https?:\/\/\S+)$/)?.[1];
+    if (url) return { url };
     return /^https?:\/\/\S+\.(?:jpe?g|png|webp|gif|avif|bmp)(?:[?#]\S*)?$/i.test(
       q,
     )
@@ -12443,7 +12449,7 @@ reg({
     fetch(geo)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then(async (location) => {
-        const { fillWeather } = await import("/s/weather.js");
+        const { fillWeather } = await import("/s/widgets/weather.js");
         await fillWeather(section, { location });
       })
       .catch(() => section.remove())

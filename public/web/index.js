@@ -1,4 +1,4 @@
-import { menuPicker } from "../web/menu.js";
+import { menuPicker, regionPicker } from "../web/menu.js";
 
 (() => {
   if (!self.__ms) return;
@@ -91,7 +91,7 @@ import { menuPicker } from "../web/menu.js";
     true,
   );
 
-  const captcha = () => import("/s/captcha.js");
+  const captcha = () => import("/s/pow/captcha.js");
   const solveCaptcha = async () => (await captcha()).solveCaptcha();
   const refillPool = async () =>
     (await captcha()).refill({ force: true }).catch(() => false);
@@ -638,7 +638,7 @@ import { menuPicker } from "../web/menu.js";
     if (urlPath) {
       const urlPathSpan = document.createElement("span");
       urlPathSpan.className = "url-path";
-      urlPathSpan.textContent = urlPath;
+      urlPathSpan.textContent = urlPath.replace(" › home", "");
       source.append(urlPathSpan);
     }
 
@@ -751,7 +751,7 @@ import { menuPicker } from "../web/menu.js";
       article.append(thumbLink);
     }
 
-    if (!hasHadWebResult) {
+    if (webCount < 2) {
       const sourceHost = URL.canParse(url)
         ? new URL(url).hostname.replace(/^www\./, "").toLowerCase()
         : "";
@@ -844,7 +844,7 @@ import { menuPicker } from "../web/menu.js";
           iframe.height = "300";
           iframe.frameBorder = "0";
           iframe.loading = "lazy";
-          document.querySelector("#results-all").append(iframe);
+          article.append(iframe);
           article.classList.add("youtube-featured");
         }
       }
@@ -871,7 +871,7 @@ import { menuPicker } from "../web/menu.js";
             `<img src="https://tiagozip.github.io/asn-data/logos/${ip.asn.number}.png" alt="Organization icon" style="width: 20px;height: 20px;border-radius: 4px;"> ${ip.asn.organization} (as${ip.asn.number}) // ${ip.city}, ${ip.country}`;
         })();
 
-        document.querySelector("#results-all").append(ipFrame);
+        article.append(ipFrame);
       }
 
       if (sourceHost === "codepen.io") {
@@ -885,7 +885,7 @@ import { menuPicker } from "../web/menu.js";
             "accelerometer; camera; encrypted-media; geolocation; gyroscope; microphone";
           iframe.loading = "lazy";
           iframe.title = "CodePen Embed";
-          document.querySelector("#results-all").append(iframe);
+          article.append(iframe);
           article.classList.add("codepen-featured");
         }
       }
@@ -902,7 +902,7 @@ import { menuPicker } from "../web/menu.js";
           iframe.src = `https://embed.music.apple.com${fullPath}`;
           iframe.allow = "autoplay; encrypted-media";
           iframe.loading = "lazy";
-          document.querySelector("#results-all").append(iframe);
+          article.append(iframe);
           article.classList.add("apple-music-featured");
         }
       }
@@ -910,7 +910,7 @@ import { menuPicker } from "../web/menu.js";
 
     const spotifyMatch =
       !spotifyShown &&
-      webCount < 5 &&
+      webCount < 2 &&
       (cloakedHost === "open.spotify.com"
         ? r.display_url
             .split("›")
@@ -1029,12 +1029,29 @@ import { menuPicker } from "../web/menu.js";
         : []),
     ];
     const thumb = thumbs[0] || "";
-    const duration = r.video?.duration || "";
+    const duration = (() => {
+      const raw = String(r.video?.duration || "");
+      const iso = raw.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+      const parts = iso
+        ? [iso[1], iso[2], iso[3]].map((n) => Number(n) || 0)
+        : raw.split(":").map(Number);
+      if (!raw || parts.some(Number.isNaN) || parts.length > 3) return "";
+      while (parts.length > 2 && !parts[0]) parts.shift();
+      const [head, ...rest] = parts;
+      if (!parts.some(Boolean)) return "";
+      return [
+        String(head),
+        ...rest.map((n) => String(n).padStart(2, "0")),
+      ].join(":");
+    })();
     const creator = r.video?.creator || "";
     const age = shortAge(r.age);
 
-    const thumbContainer = document.createElement("div");
+    const thumbContainer = document.createElement("a");
     thumbContainer.className = "video-thumb-container";
+    thumbContainer.href = url;
+    thumbContainer.tabIndex = -1;
+    thumbContainer.setAttribute("aria-hidden", "true");
 
     if (thumb) {
       const thumbImg = document.createElement("img");
@@ -1064,7 +1081,12 @@ import { menuPicker } from "../web/menu.js";
     titleEl.href = url;
     titleEl.className = "result-title";
     const titleText = document.createElement("span");
-    titleText.textContent = r.title || "";
+    titleText.textContent = (r.title || "")
+      .replace(
+        /\s+[-|–]\s+(?:YouTube|TikTok|Vimeo|Dailymotion|Facebook|Instagram)$/i,
+        "",
+      )
+      .replace(/\s*[([【「][^)\]】」]*$/, "");
     titleEl.append(titleText);
 
     const creatorSpan = document.createElement("span");
@@ -1208,7 +1230,7 @@ import { menuPicker } from "../web/menu.js";
     };
     const start = () => {
       if (worker || !allowed()) return worker;
-      worker = new Worker("/s/undyne.js", { type: "module" });
+      worker = new Worker("/s/undyne/index.js", { type: "module" });
       worker.onmessage = ({ data }) => {
         const p = pending.get(data.id);
         pending.delete(data.id);
@@ -1720,7 +1742,7 @@ import { menuPicker } from "../web/menu.js";
         }
         if (!questionEl.querySelectorAll("pre code").length) return;
 
-        const { highlight } = await import("/s/sugar-high.js");
+        const { highlight } = await import("/s/vendor/sugar-high.js");
         questionEl.querySelectorAll("pre code").forEach((block) => {
           const code = block.textContent || "";
           block.innerHTML = highlight(code);
@@ -1902,7 +1924,7 @@ import { menuPicker } from "../web/menu.js";
         }
         if (entity) {
           headerLeft.append(profilesSection);
-          import("/s/brand-icons.js")
+          import("/s/widgets/brand-icons.js")
             .then(({ default: icons }) => {
               for (const link of profilesSection.querySelectorAll(
                 ".infobox-profile",
@@ -2152,19 +2174,6 @@ import { menuPicker } from "../web/menu.js";
       }).observe(box);
     }
 
-    if (info.spotify?.id && !spotifyShown) {
-      spotifyShown = true;
-      const { type, id } = info.spotify;
-      const iframe = document.createElement("iframe");
-      iframe.className = `spotify-embed infobox-spotify ${type}`;
-      iframe.src = `https://open.spotify.com/embed/${type}/${encodeURIComponent(id)}?utm_source=metasearch`;
-      iframe.allow =
-        "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
-      iframe.loading = "lazy";
-      iframe.title = `${info.title || "spotify"} on spotify`;
-      box.append(iframe);
-    }
-
     return box;
   };
 
@@ -2325,7 +2334,7 @@ import { menuPicker } from "../web/menu.js";
         if (document.querySelector(".rich-weather")) continue;
         section.classList.add("rich-weather");
         section.setAttribute("aria-busy", "true");
-        import("/s/weather.js")
+        import("/s/widgets/weather.js")
           .then((m) => m.fillWeather(section, item.weather))
           .catch(() => section.remove())
           .finally(() => section.removeAttribute("aria-busy"));
@@ -2724,7 +2733,7 @@ import { menuPicker } from "../web/menu.js";
             if (!window.Chart) {
               await new Promise((resolve, reject) => {
                 const script = document.createElement("script");
-                script.src = "/s/chart.js";
+                script.src = "/s/vendor/chart.js";
                 script.onload = resolve;
                 script.onerror = reject;
                 document.head.append(script);
@@ -3404,7 +3413,7 @@ import { menuPicker } from "../web/menu.js";
       : `n=${encodeURIComponent(hit.n)}`;
     Promise.all([
       fetch(`/q?${qs}&r=1d`).then((r) => (r.ok ? r.json() : Promise.reject())),
-      import("/s/quote.js"),
+      import("/s/widgets/quote.js"),
     ])
       .then(([q, m]) => {
         if (!q?.points?.length) return dismiss();
@@ -3820,9 +3829,6 @@ import { menuPicker } from "../web/menu.js";
     location.assign(u);
   };
 
-  const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
-  const globe = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/></svg>`;
-
   const { buildPicker, addSub } = menuPicker(optionsPopup, reducedMotion);
 
   const timeEl = document.querySelector("#time-filter");
@@ -3866,25 +3872,7 @@ import { menuPicker } from "../web/menu.js";
   timeEl.append(timeMenu);
   if (search.get("tf")) keepParam("tf", search.get("tf"));
 
-  const regionValue = search.get("rg") || "";
-  addSub("region", document.querySelector("#region-row"), {
-    value: regionValue,
-    searchable: true,
-    lead: true,
-    options: [
-      { value: "", text: "any region", icon: globe },
-      ..."ar au at be br ca cl cn dk fi fr de hk in id it jp kr my mx nl nz no ph pl pt ru sa za es se ch tw tr gb us"
-        .split(" ")
-        .map((c) => ({
-          value: c,
-          text: regionNames.of(c.toUpperCase()),
-          flag: c,
-        }))
-        .sort((a, b) => a.text.localeCompare(b.text)),
-    ],
-    onPick: (v) => navigateWith({ rg: v }),
-  });
-  if (regionValue) keepParam("rg", regionValue);
+  regionPicker(addSub, document.querySelector("#region-row"));
 
   const lensValue = search.get("cl")
     ? `cl:${search.get("cl")}`
@@ -4027,7 +4015,7 @@ import { menuPicker } from "../web/menu.js";
     if (
       isEmpty &&
       currentQuery &&
-      !/^(?:img:[0-9a-f]{24}|https?:\/\/\S+\.(?:jpe?g|png|webp|gif|avif|bmp)(?:[?#]\S*)?)$/i.test(
+      !/^(?:img:(?:[0-9a-f]{24}|https?:\/\/\S+)|https?:\/\/\S+\.(?:jpe?g|png|webp|gif|avif|bmp)(?:[?#]\S*)?)$/i.test(
         currentQuery,
       )
     ) {

@@ -1,6 +1,39 @@
+import { menuPicker, regionPicker } from "../web/menu.js";
+
 (() => {
   if (!self.__ms) return;
-  const captcha = () => import("/s/captcha.js");
+  const optionsBtn = document.querySelector("#options-btn");
+  const optionsPopup = document.querySelector("#options-popup");
+  const setOptionsOpen = (open) => {
+    if (!open && optionsPopup.contains(document.activeElement))
+      optionsBtn.focus({ preventScroll: true });
+    if (open) optionsPopup.classList.remove("sub");
+    optionsPopup.inert = !open;
+    optionsPopup.classList.toggle("visible", open);
+    optionsBtn.setAttribute("aria-expanded", String(open));
+  };
+  setOptionsOpen(false);
+  optionsBtn.setAttribute("aria-controls", "options-popup");
+  optionsBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setOptionsOpen(!optionsPopup.classList.contains("visible"));
+  });
+  document.addEventListener("mousedown", (e) => {
+    if (!optionsPopup.contains(e.target) && !optionsBtn.contains(e.target))
+      setOptionsOpen(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !optionsPopup.classList.contains("visible"))
+      return;
+    e.preventDefault();
+    setOptionsOpen(false);
+  });
+  const { addSub } = menuPicker(
+    optionsPopup,
+    matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  regionPicker(addSub, document.querySelector("#region-row"));
+  const captcha = () => import("/s/pow/captcha.js");
   const solveCaptcha = async () => (await captcha()).solveCaptcha();
   const refillPool = async () =>
     (await captcha()).refill({ force: true }).catch(() => false);

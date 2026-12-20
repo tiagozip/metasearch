@@ -184,8 +184,9 @@ export function attachImageSearch(bar, input) {
   });
 
   const q = new URLSearchParams(location.search).get("q") || "";
-  if (/^img:[0-9a-f]{24}$/.test(q) || isImageUrl(q))
-    showChip(q.startsWith("img:") ? `/rimg/img/${q.slice(4)}` : q, {
+  const linked = q.match(/^img:(https?:\/\/\S+)$/)?.[1];
+  if (/^img:[0-9a-f]{24}$/.test(q) || linked || isImageUrl(q))
+    showChip(linked || (q.startsWith("img:") ? `/rimg/img/${q.slice(4)}` : q), {
       query: q,
     });
 
@@ -412,7 +413,7 @@ export function fillReverseImage(section, { id, url }) {
             h(
               "span",
               { class: "url-path" },
-              path.replaceAll("/", " › ").trim(),
+              path.replaceAll("/", " › ").replace(" › home", "").trim(),
             ),
         ),
         h(

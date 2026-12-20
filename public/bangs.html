@@ -20,7 +20,7 @@
           d.dataset.mascot = m;
           addEventListener("DOMContentLoaded", () => {
             const f = document.querySelector("link[rel~=icon]");
-            if (f) f.href = `/s/${m}.webp`;
+            if (f) f.href = `/s/mascots/${m}.webp`;
           });
         }
       } catch {}
@@ -489,7 +489,8 @@
       @font-face {
         font-family: "InterVar";
         font-display: swap;
-        src: url("/s/inter-var-v4.woff2");
+        font-weight: 100 900;
+        src: url("/s/fonts/inter-var-v4.woff2") format("woff2");
       }
     </style>
   </head>
@@ -546,7 +547,7 @@
     </div>
 
     <script type="module">
-      import * as fflate from "/s/fflate.min.js";
+      import * as fflate from "/s/vendor/fflate.min.js";
 
       const ICON_CACHE = new Map();
       const ZIP_CACHE = new Map();

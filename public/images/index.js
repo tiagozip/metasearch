@@ -1,8 +1,12 @@
-import { menuPicker } from "../web/menu.js";
+import { menuPicker, regionPicker } from "../web/menu.js";
+import { HEAD_MAX, readMeta } from "./exif.js";
+
+const isImageUrl = (q) =>
+  /^https?:\/\/\S+\.(?:jpe?g|png|webp|gif|avif|bmp)(?:[?#]\S*)?$/i.test(q);
 
 (() => {
   if (!self.__ms) return;
-  const captcha = () => import("/s/captcha.js");
+  const captcha = () => import("/s/pow/captcha.js");
   const solveCaptcha = async () => (await captcha()).solveCaptcha();
   const refillPool = async () =>
     (await captcha()).refill({ force: true }).catch(() => false);
@@ -42,8 +46,9 @@ import { menuPicker } from "../web/menu.js";
     } catch {}
   };
 
-  let detailMode =
-    readCookie("pref_images_detail") === "sidebar" ? "sidebar" : "bar";
+  let detailMode = ["sidebar", "bar"].includes(readCookie("pref_images_detail"))
+    ? readCookie("pref_images_detail")
+    : "carousel";
   let transparentOnly = false;
 
   let allImages = [];
@@ -256,9 +261,9 @@ import { menuPicker } from "../web/menu.js";
     );
 
   const neighborIndex = (from, direction) => {
-    const items = [
-      ...document.querySelectorAll("#images-grid .image-item"),
-    ].filter((el) => el.offsetParent);
+    const items = [...document.querySelectorAll("#images-grid .image-item")]
+      .filter((el) => el.offsetParent)
+      .sort((a, b) => a.dataset.imageIndex - b.dataset.imageIndex);
     const pos = items.findIndex((el) => Number(el.dataset.imageIndex) === from);
     if (pos === -1) return -1;
     const next = items[pos + direction];
@@ -494,6 +499,10 @@ import { menuPicker } from "../web/menu.js";
   };
 
   const closeDetailPanel = ({ instant = false } = {}) => {
+    if (lightbox) {
+      closeCarousel({ instant });
+      return;
+    }
     const selected = document.querySelector(".image-item.selected");
     selected?.classList.remove("selected");
     selectedIndex = -1;
@@ -567,6 +576,10 @@ import { menuPicker } from "../web/menu.js";
   };
 
   const showDetailPanel = (index, { direction = 0, instant = false } = {}) => {
+    if (detailMode === "carousel") {
+      openCarousel(index, { instant });
+      return;
+    }
     const item = itemFor(index);
     const img = allImages[index];
     if (!item || !img) return;
@@ -728,9 +741,856 @@ import { menuPicker } from "../web/menu.js";
   };
 
   const navigateImage = (direction, instant = false) => {
+    if (lightbox) {
+      lightbox.step(direction);
+      return;
+    }
     const next = neighborIndex(selectedIndex, direction);
     if (next >= 0) showDetailPanel(next, { direction, instant });
   };
+
+  let lightbox = null;
+
+  const closeCarousel = ({ instant = false } = {}) => {
+    const lb = lightbox;
+    if (!lb) return;
+    lightbox = null;
+    const selected = document.querySelector(".image-item.selected");
+    selected?.classList.remove("selected");
+    selectedIndex = -1;
+    lb.observer.disconnect();
+    if (lb.keyboard()) selected?.focus({ preventScroll: true });
+    else document.activeElement?.blur();
+    const done = () => {
+      lb.dialog.close();
+      lb.dialog.remove();
+      document.documentElement.classList.remove("lightbox-open");
+    };
+    if (instant || !motion.matches) {
+      done();
+      return;
+    }
+    lb.dialog.style.pointerEvents = "none";
+    const fadeOut = (node, duration) =>
+      node.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration,
+        easing: easeOut,
+        fill: "forwards",
+      });
+    for (const node of lb.chrome) fadeOut(node, 120);
+    const pic = lb.imageFor(lb.current);
+    const thumb = selected?.querySelector("img");
+    const from = pic?.getBoundingClientRect();
+    const to = thumb?.getBoundingClientRect();
+    const visible = to && to.bottom > 0 && to.top < innerHeight && to.width;
+    if (pic && from?.width && visible) {
+      const scale = Math.max(to.width / from.width, to.height / from.height);
+      const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+      const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+      const insetX = Math.max(0, (from.width - to.width / scale) / 2);
+      const insetY = Math.max(0, (from.height - to.height / scale) / 2);
+      pic.animate(
+        [
+          { transform: "none", clipPath: "inset(0px 0px round 8px)" },
+          {
+            transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
+            clipPath: `inset(${insetY}px ${insetX}px round ${10 / scale}px)`,
+          },
+        ],
+        { duration: 220, easing: easeDrawer, fill: "forwards" },
+      );
+    } else if (pic) {
+      pic.animate(
+        [
+          { opacity: 1, scale: 1 },
+          { opacity: 0, scale: 0.96 },
+        ],
+        { duration: 160, easing: easeOut, fill: "forwards" },
+      );
+    }
+    fadeOut(lb.backdrop, 220).finished.then(done, done);
+  };
+
+  const fileFormat = (url) =>
+    url
+      .match(/\.(jpe?g|png|webp|gif|avif|bmp|svg|tiff?)(?:[?#]|$)/i)?.[1]
+      .toLowerCase()
+      .replace("jpeg", "jpg");
+
+  const aspectLabel = (w, h) => {
+    const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+    const d = gcd(w, h);
+    if (w / d <= 21 && h / d <= 21) return `${w / d}:${h / d}`;
+    return `${(w / h).toFixed(2)}:1`;
+  };
+
+  const ICONS = {
+    similar:
+      '<path d="M13 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V13"/><path d="M4.5 16l4-4 3 3"/><circle cx="17" cy="7" r="2.75"/><path d="M19 9l1.75 1.75"/>',
+    spinner: '<path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5"/>',
+    error: '<path d="M7 7l10 10M17 7L7 17"/>',
+    copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
+    link: '<path d="M10 14a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-.5.5"/><path d="M14 10a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l.5-.5"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    globe:
+      '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
+    file: '<path d="M7 17L17 7M8 7h9v9"/>',
+  };
+  const icon = (name) =>
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+
+  const openCarousel = (index, { instant = false } = {}) => {
+    const item = itemFor(index);
+    if (!item || !allImages[index]) return;
+    if (lightbox) closeCarousel({ instant: true });
+    const animate = motion.matches && !instant;
+    const el = (tag, cls, html) => {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (html) node.innerHTML = html;
+      return node;
+    };
+    const link = (cls, href, html) => {
+      const a = el("a", cls, html);
+      a.href = safeUrl(href);
+      a.target = "_blank";
+      a.rel = "noopener";
+      return a;
+    };
+
+    const dialog = el("dialog", "image-lightbox");
+    dialog.setAttribute("aria-label", "image viewer");
+    const backdrop = el("div", "lightbox-backdrop");
+    const stage = el("div", "lightbox-stage");
+    const track = el("div", "lightbox-track");
+    const info = el("aside", "lightbox-info");
+    info.setAttribute("aria-label", "image details");
+    stage.append(track, info);
+
+    const top = el("div", "lightbox-top");
+    const button = (cls, label, inner) => {
+      const b = el("button", `lightbox-btn ${cls}`, inner);
+      b.type = "button";
+      b.setAttribute("aria-label", label);
+      return b;
+    };
+    const close = button(
+      "lightbox-close",
+      "close",
+      svgIcon("M6 18L18 6M6 6l12 12"),
+    );
+    const tools = el("div", "lightbox-tools");
+    const prev = button(
+      "lightbox-prev",
+      "previous image",
+      svgIcon("M15 19l-7-7 7-7"),
+    );
+    const next = button("lightbox-next", "next image", svgIcon("M9 5l7 7-7 7"));
+
+    const bottom = el("div", "lightbox-bottom");
+    const caption = el("div", "lightbox-caption");
+    const strip = el("div", "lightbox-strip");
+    const marker = el("span", "lightbox-strip-marker");
+    strip.append(marker);
+    bottom.append(strip);
+    top.append(caption, tools);
+
+    const railBtn = (name, label) => {
+      const b = el("a", `lightbox-tool tool-${name}`, icon(name));
+      b.setAttribute("aria-label", label);
+      b.title = label;
+      return b;
+    };
+    const similarBtn = railBtn("similar", "search with this image");
+    const copyImgBtn = railBtn("copy", "copy image");
+    const copyBtn = railBtn("link", "copy image link");
+    for (const b of [copyImgBtn, copyBtn]) {
+      b.setAttribute("role", "button");
+      b.tabIndex = 0;
+    }
+    const infoBtn = railBtn("info", "details");
+    infoBtn.setAttribute("role", "button");
+    infoBtn.tabIndex = 0;
+    const divider = el("span", "lightbox-divider");
+    tools.append(copyImgBtn, copyBtn, similarBtn, infoBtn, divider, close);
+
+    dialog.append(backdrop, stage, top, prev, next, bottom);
+
+    const slides = new Map();
+    const thumbs = new Map();
+    const order = [];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          if (entry.isIntersecting)
+            setCurrent(Number(entry.target.dataset.imageIndex));
+      },
+      { root: track, threshold: 0.6 },
+    );
+
+    const ratioOf = (img) => {
+      const w = img.properties?.width;
+      const h = img.properties?.height;
+      return w && h ? w / h : 1;
+    };
+
+    const addSlide = (i) => {
+      const img = allImages[i];
+      if (slides.has(i) || !img) return;
+      const slide = el("div", "lightbox-slide");
+      slide.dataset.imageIndex = i;
+      const figure = el("figure", "lightbox-figure");
+      figure.style.setProperty("--ar", ratioOf(img));
+      const pic = el("img");
+      pic.alt = img.title || "";
+      pic.decoding = "async";
+      pic.draggable = false;
+      if (img.thumbnail)
+        pic.style.backgroundImage = `url(${JSON.stringify(img.thumbnail)})`;
+      figure.append(pic);
+      slide.append(figure);
+      track.append(slide);
+      slides.set(i, slide);
+
+      const thumb = el("button", "lightbox-thumb");
+      thumb.type = "button";
+      thumb.setAttribute("aria-label", img.title || "image");
+      thumb.style.setProperty(
+        "--ar",
+        Math.min(1.6, Math.max(0.6, ratioOf(img))),
+      );
+      const timg = el("img");
+      timg.alt = "";
+      timg.loading = "lazy";
+      timg.src = img.thumbnail || "";
+      thumb.append(timg);
+      thumb.addEventListener("click", () => jump(i));
+      strip.append(thumb);
+      thumbs.set(i, thumb);
+
+      order.push(i);
+      observer.observe(slide);
+    };
+
+    const fullUrlOf = (img) => img.properties?.url || img.thumbnail || "";
+
+    const wake = (i) => {
+      const pos = order.indexOf(i);
+      for (const j of order.slice(Math.max(0, pos - 1), pos + 2)) {
+        const pic = slides.get(j).querySelector("img");
+        if (pic.src) continue;
+        pic.onload = () => {
+          if (lightbox?.current === j) renderInfo(j);
+        };
+        pic.src = `https://external-content.duckduckgo.com/iu/?u=${encodeURIComponent(fullUrlOf(allImages[j]))}`;
+      }
+    };
+
+    const renderCaption = (img) => {
+      const title = el("p", "lightbox-title");
+      title.textContent = img.title || "";
+      title.title = img.title || "";
+      const source = link("lightbox-source", img.url);
+      if (img.meta_url?.favicon) {
+        const favicon = el("img");
+        favicon.src = img.meta_url.favicon;
+        favicon.alt = "";
+        favicon.onerror = () => favicon.remove();
+        source.append(favicon);
+      }
+      source.append((img.meta_url?.hostname || "").replace(/^www\./, ""));
+      caption.replaceChildren(title, source);
+    };
+
+    const metaCache = new Map();
+    let metaTimer = 0;
+    const loadMeta = (i) => {
+      clearTimeout(metaTimer);
+      const url = fullUrlOf(allImages[i]);
+      if (!url || metaCache.has(url) || !dialog.classList.contains("info-open"))
+        return;
+      metaTimer = setTimeout(() => {
+        const fromBrowser = async () => {
+          const res = await fetch(url, {
+            mode: "cors",
+            headers: { range: `bytes=0-${HEAD_MAX - 1}` },
+            signal: AbortSignal.timeout(5000),
+          });
+          if (!res.ok) throw new Error();
+          const total =
+            res.status === 206
+              ? Number(res.headers.get("content-range")?.split("/")[1])
+              : Number(res.headers.get("content-length"));
+          const reader = res.body.getReader();
+          const chunks = [];
+          let read = 0;
+          while (read < HEAD_MAX) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            read += value.byteLength;
+          }
+          reader.cancel().catch(() => {});
+          const bytes = new Uint8Array(read);
+          let o = 0;
+          for (const c of chunks) {
+            bytes.set(c, o);
+            o += c.byteLength;
+          }
+          const meta = readMeta(bytes, total);
+          if (!meta) throw new Error();
+          return meta;
+        };
+        const job = fromBrowser()
+          .catch(() =>
+            fetch(`/imgmeta?url=${encodeURIComponent(url)}`).then((r) =>
+              r.json(),
+            ),
+          )
+          .catch(() => ({ error: true }));
+        metaCache.set(url, job);
+        job.then(() => {
+          if (lightbox?.current === i) renderInfo(i);
+        });
+      }, 180);
+    };
+
+    const ratio = (v) => (Array.isArray(v) ? v[0] / v[1] : v);
+    const exifDate = (v) => {
+      const m = v?.match(/^(\d{4}):(\d\d):(\d\d)[ T](\d\d):(\d\d)/);
+      if (!m) return v;
+      return new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).toLocaleString(
+        undefined,
+        { dateStyle: "medium", timeStyle: "short" },
+      );
+    };
+    const bytesLabel = (n) =>
+      n >= 1048576
+        ? `${(n / 1048576).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(n / 1024))} KB`;
+
+    const renderInfo = async (i) => {
+      const img = allImages[i];
+      const pic = slides.get(i)?.querySelector("img");
+      const fullUrl = fullUrlOf(img);
+      const job = metaCache.get(fullUrl);
+      const meta = job && (await Promise.race([job, null]));
+      if (lightbox?.current !== i) return;
+      const groups = [];
+      let rows = [];
+      const row = (label, value) => {
+        if (!value) return;
+        const r = el("div", "lightbox-info-row");
+        const dt = el("dt");
+        dt.textContent = label;
+        const dd = el("dd");
+        if (value instanceof Node) dd.append(value);
+        else dd.textContent = value;
+        dd.title = dd.textContent;
+        r.append(dt, dd);
+        rows.push(r);
+      };
+      const group = () => {
+        if (rows.length) {
+          const list = el("dl", "lightbox-info-list");
+          list.append(...rows);
+          groups.push(list);
+        }
+        rows = [];
+      };
+
+      const bw = meta?.pixelWidth || pic?.naturalWidth || img.properties?.width;
+      const bh =
+        meta?.pixelHeight || pic?.naturalHeight || img.properties?.height;
+      row("dimensions", bw && bh ? `${bw} × ${bh}` : "");
+      row("aspect ratio", bw && bh ? aspectLabel(bw, bh) : "");
+      let fileHost = "";
+      try {
+        fileHost = new URL(fullUrl).hostname.replace(/^www\./, "");
+      } catch {}
+      if (fileHost) {
+        const a = link("lightbox-info-link", fullUrl);
+        a.textContent = fileHost;
+        row("file", a);
+      }
+      group();
+      const instant = groups.length;
+
+      if (meta) {
+        row(
+          "format",
+          (meta.type?.split("/")[1] || fileFormat(fullUrl) || "")
+            .replace("jpeg", "jpg")
+            .toUpperCase(),
+        );
+        row("file size", meta.size ? bytesLabel(meta.size) : "");
+        const traits = [
+          meta.animated && "animated",
+          meta.alpha && "transparent",
+          meta.lossless && "lossless",
+          meta.progressive && "progressive",
+          meta.icc && "color profile",
+        ].filter(Boolean);
+        row("encoding", traits.join(", "));
+        group();
+      }
+
+      if (meta && !meta.error) {
+        const camera =
+          meta.model &&
+          meta.make &&
+          !meta.model.startsWith(meta.make.split(" ")[0])
+            ? `${meta.make} ${meta.model}`
+            : meta.model || meta.make;
+        row("camera", camera);
+        row("lens", meta.lens);
+        const f = ratio(meta.aperture);
+        row("aperture", f ? `f/${+f.toFixed(1)}` : "");
+        const t = ratio(meta.exposure);
+        row(
+          "shutter",
+          t ? (t >= 1 ? `${+t.toFixed(1)} s` : `1/${Math.round(1 / t)} s`) : "",
+        );
+        row("iso", meta.iso ? String(meta.iso) : "");
+        const fl = ratio(meta.focal);
+        row(
+          "focal length",
+          fl
+            ? `${+fl.toFixed(1)} mm${meta.focal35 && meta.focal35 !== Math.round(fl) ? ` (${meta.focal35} mm full frame)` : ""}`
+            : "",
+        );
+        row("taken", exifDate(meta.taken));
+        row("location", meta.gps ? "embedded in file" : "");
+        group();
+        row("software", meta.software);
+        row("artist", meta.artist);
+        row("copyright", meta.copyright);
+        group();
+      }
+
+      const late = groups.slice(instant);
+      const fresh = late.length && info.dataset.settled !== fullUrl;
+      info.dataset.settled = meta ? fullUrl : "";
+      info.replaceChildren(...groups);
+      if (fresh && job && motion.matches)
+        for (const g of late)
+          g.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: 100,
+            easing: "ease-out",
+          });
+      if (!job) loadMeta(i);
+    };
+
+    const updateTools = (i) => {
+      const fullUrl = fullUrlOf(allImages[i]);
+      similarBtn.href = `/?q=${encodeURIComponent(isImageUrl(fullUrl) ? fullUrl : `img:${fullUrl}`)}`;
+    };
+
+    let near = null;
+    let syncFrame = 0;
+    const syncStrip = () => {
+      syncFrame = 0;
+      if (!order.length || !track.clientWidth) return;
+      const f = Math.min(
+        order.length - 1,
+        Math.max(0, track.scrollLeft / track.clientWidth),
+      );
+      const a = Math.floor(f);
+      const t = f - a;
+      const ta = thumbs.get(order[a]);
+      const tb = thumbs.get(order[Math.min(a + 1, order.length - 1)]);
+      const x = ta.offsetLeft + (tb.offsetLeft - ta.offsetLeft) * t;
+      const w = ta.offsetWidth + (tb.offsetWidth - ta.offsetWidth) * t;
+      marker.style.transform = `translateX(${x}px)`;
+      marker.style.width = `${w}px`;
+      strip.scrollLeft = x + w / 2 - strip.clientWidth / 2;
+      const nearest = thumbs.get(order[Math.round(f)]);
+      if (nearest === near) return;
+      near?.classList.remove("current");
+      near?.removeAttribute("aria-current");
+      nearest.classList.add("current");
+      nearest.setAttribute("aria-current", "true");
+      near = nearest;
+    };
+    const queueSync = () => {
+      if (!syncFrame) syncFrame = requestAnimationFrame(syncStrip);
+    };
+    track.addEventListener("scroll", queueSync, { passive: true });
+    new ResizeObserver(queueSync).observe(track);
+
+    const setCurrent = (i) => {
+      if (!lightbox || lightbox.current === i) return;
+      unzoom();
+      lightbox.current = i;
+      selectedIndex = i;
+      document
+        .querySelector(".image-item.selected")
+        ?.classList.remove("selected");
+      const tile = itemFor(i);
+      tile?.classList.add("selected");
+      tile?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      const img = allImages[i];
+      renderCaption(img);
+      renderInfo(i);
+      updateTools(i);
+      wake(i);
+      const pos = order.indexOf(i);
+      prev.disabled = pos <= 0;
+      next.disabled = pos >= order.length - 1;
+      if (pos >= order.length - 4) loadMoreImages();
+    };
+
+    let glide = null;
+    let lastStep = 0;
+    const stopGlide = () => {
+      if (!glide) return;
+      cancelAnimationFrame(glide.frame);
+      glide = null;
+      track.style.scrollSnapType = "";
+    };
+    const glideTo = (i, duration) => {
+      const to = slides.get(i).offsetLeft;
+      stopGlide();
+      if (!motion.matches || !duration) {
+        track.scrollLeft = to;
+        return;
+      }
+      const from = track.scrollLeft;
+      const start = performance.now();
+      track.style.scrollSnapType = "none";
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        track.scrollLeft = from + (to - from) * (1 - (1 - t) ** 3);
+        if (t < 1) glide.frame = requestAnimationFrame(tick);
+        else stopGlide();
+      };
+      glide = { target: i, frame: requestAnimationFrame(tick) };
+    };
+    for (const type of ["pointerdown", "wheel", "touchstart"])
+      track.addEventListener(type, stopGlide, { passive: true });
+
+    const jump = (i) => {
+      const far =
+        Math.abs(order.indexOf(i) - order.indexOf(lightbox.current)) > 3;
+      glideTo(i, far ? 0 : 170);
+    };
+
+    const step = (direction) => {
+      const base = glide?.target ?? lightbox.current;
+      const target = order[order.indexOf(base) + direction];
+      if (target === undefined) return;
+      const now = performance.now();
+      const held = now - lastStep < 160;
+      lastStep = now;
+      glideTo(target, held ? 80 : 170);
+    };
+
+    let zoomed = null;
+    const unzoom = () => {
+      if (!zoomed) return;
+      zoomed.classList.remove("zoomed");
+      zoomed.querySelector("img").style.transformOrigin = "";
+      zoomed = null;
+      dialog.classList.remove("is-zoomed");
+    };
+    const zoomOrigin = (figure, e) => {
+      const r = figure.getBoundingClientRect();
+      const x = Math.min(
+        100,
+        Math.max(0, ((e.clientX - r.left) / r.width) * 100),
+      );
+      const y = Math.min(
+        100,
+        Math.max(0, ((e.clientY - r.top) / r.height) * 100),
+      );
+      figure.querySelector("img").style.transformOrigin = `${x}% ${y}%`;
+    };
+    track.addEventListener("dblclick", (e) => {
+      const figure = e.target.closest(".lightbox-figure");
+      if (!figure) return;
+      if (zoomed) {
+        unzoom();
+        return;
+      }
+      const pic = figure.querySelector("img");
+      const natural = pic.naturalWidth / figure.clientWidth;
+      figure.style.setProperty(
+        "--zoom",
+        Math.max(2, Math.min(4, natural || 2)),
+      );
+      zoomOrigin(figure, e);
+      figure.classList.add("zoomed");
+      dialog.classList.add("is-zoomed");
+      zoomed = figure;
+    });
+    track.addEventListener("pointermove", (e) => {
+      if (zoomed && e.pointerType === "mouse") zoomOrigin(zoomed, e);
+    });
+
+    const infoKey = "ms-lightbox-info";
+    const setInfo = (open, { flip = true } = {}) => {
+      const figure = slides
+        .get(lightbox?.current)
+        ?.querySelector(".lightbox-figure");
+      const before = figure?.getBoundingClientRect();
+      const wasOpen = dialog.classList.contains("info-open");
+      let ghost = null;
+      if (wasOpen && !open && motion.matches && flip) {
+        const rect = info.getBoundingClientRect();
+        ghost = info.cloneNode(true);
+        ghost.classList.add("lightbox-info-ghost");
+        Object.assign(ghost.style, {
+          top: `${rect.top}px`,
+          left: `${rect.left}px`,
+          width: `${rect.width}px`,
+          height: `${rect.height}px`,
+        });
+        dialog.append(ghost);
+      }
+      dialog.classList.toggle("info-open", open);
+      if (open && lightbox) renderInfo(lightbox.current);
+      ghost
+        ?.animate(
+          [
+            { opacity: 1, transform: "none", filter: "blur(0)" },
+            { opacity: 0, transform: "translateX(12px)", filter: "blur(4px)" },
+          ],
+          { duration: 180, easing: easeOut, fill: "forwards" },
+        )
+        .finished.finally(() => ghost.remove());
+      infoBtn.setAttribute("aria-pressed", String(open));
+      localStorage.setItem(infoKey, open ? "1" : "");
+      if (lightbox) track.scrollLeft = slides.get(lightbox.current).offsetLeft;
+      if (!flip || !motion.matches || !figure || !before) return;
+      const after = figure.getBoundingClientRect();
+      if (!after.width) return;
+      figure.animate(
+        [
+          {
+            transform: `translate(${before.left - after.left + (before.width - after.width) / 2}px, ${before.top - after.top + (before.height - after.height) / 2}px) scale(${before.width / after.width})`,
+          },
+          { transform: "none" },
+        ],
+        { duration: 280, easing: easeDrawer },
+      );
+      if (open && !wasOpen)
+        info.animate(
+          [
+            { opacity: 0, transform: "translateX(24px)" },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: 280, easing: easeDrawer },
+        );
+    };
+
+    const toggleInfo = () => setInfo(!dialog.classList.contains("info-open"));
+    infoBtn.addEventListener("click", toggleInfo);
+    const confirmCopy = (btn, name, result = "check") => {
+      btn.classList.remove("busy");
+      btn.innerHTML = icon(result);
+      btn.classList.add("copied");
+      clearTimeout(btn.copyTimer);
+      btn.copyTimer = setTimeout(() => {
+        btn.classList.remove("copied");
+        btn.innerHTML = icon(name);
+      }, 1400);
+    };
+    const pngBlob = async (img) => {
+      for (const src of [fullUrlOf(img), img.thumbnail]) {
+        if (!src) continue;
+        try {
+          const res = await fetch(src, {
+            mode: "cors",
+            signal: AbortSignal.timeout(src === img.thumbnail ? 8000 : 3500),
+          });
+          if (!res.ok) continue;
+          const blob = await res.blob();
+          if (blob.type === "image/png") return blob;
+          const bitmap = await createImageBitmap(blob);
+          const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+          canvas.getContext("2d").drawImage(bitmap, 0, 0);
+          return await canvas.convertToBlob({ type: "image/png" });
+        } catch {}
+      }
+      throw new Error("image could not be copied");
+    };
+    copyImgBtn.addEventListener("click", async () => {
+      if (copyImgBtn.classList.contains("busy")) return;
+      clearTimeout(copyImgBtn.copyTimer);
+      copyImgBtn.classList.remove("copied");
+      copyImgBtn.classList.add("busy");
+      copyImgBtn.innerHTML = icon("spinner");
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "image/png": pngBlob(allImages[lightbox.current]),
+          }),
+        ]);
+      } catch {
+        confirmCopy(copyImgBtn, "copy", "error");
+        return;
+      }
+      confirmCopy(copyImgBtn, "copy");
+    });
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(
+          fullUrlOf(allImages[lightbox.current]),
+        );
+      } catch {
+        return;
+      }
+      confirmCopy(copyBtn, "link");
+    });
+    for (const b of [copyImgBtn, copyBtn, infoBtn])
+      b.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        b.click();
+      });
+
+    dialog.addEventListener("keydown", (e) => {
+      if (e.target.closest("input, textarea") || e.metaKey || e.ctrlKey) return;
+      if (e.key === "i") toggleInfo();
+      else if (e.key === "Home") jump(order[0]);
+      else if (e.key === "End") jump(order.at(-1));
+    });
+
+    prev.addEventListener("click", () => step(-1));
+    next.addEventListener("click", () => step(1));
+    close.addEventListener("click", () => closeDetailPanel());
+    track.addEventListener("click", (e) => {
+      if (e.target.closest(".lightbox-figure")) return;
+      if (zoomed) unzoom();
+      else closeDetailPanel();
+    });
+    dialog.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      if (zoomed) unzoom();
+      else closeDetailPanel();
+    });
+
+    for (const tile of [
+      ...document.querySelectorAll("#images-grid .image-item"),
+    ].sort((a, b) => a.dataset.imageIndex - b.dataset.imageIndex))
+      if (tile.style.display !== "none")
+        addSlide(Number(tile.dataset.imageIndex));
+
+    let keyboard = false;
+    dialog.addEventListener("keydown", () => {
+      keyboard = true;
+    });
+    dialog.addEventListener("pointerdown", () => {
+      keyboard = false;
+    });
+
+    lightbox = {
+      dialog,
+      backdrop,
+      chrome: [top, bottom, prev, next, info],
+      keyboard: () => keyboard,
+      imageFor: (i) => slides.get(i)?.querySelector("img"),
+      observer,
+      addSlide,
+      step,
+      current: -1,
+      update: () => {
+        const pos = order.indexOf(lightbox.current);
+        next.disabled = pos >= order.length - 1;
+      },
+    };
+    document.body.append(dialog);
+    const root = document.documentElement;
+    root.style.setProperty("--lb-gutter", `${innerWidth - root.clientWidth}px`);
+    root.classList.add("lightbox-open");
+    dialog.classList.toggle("info-open", localStorage.getItem(infoKey) === "1");
+    infoBtn.setAttribute(
+      "aria-pressed",
+      String(dialog.classList.contains("info-open")),
+    );
+    dialog.showModal();
+    track.scrollLeft = slides.get(index).offsetLeft;
+    setCurrent(index);
+    syncStrip();
+    dialog.tabIndex = -1;
+    dialog.focus({ preventScroll: true });
+
+    if (!animate) return;
+    const fade = (els, delay, dy = 0) => {
+      for (const node of els)
+        node.animate(
+          [
+            { opacity: 0, transform: `translateY(${dy}px)` },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: 260, delay, easing: easeOut, fill: "backwards" },
+        );
+    };
+    fade([backdrop], 0);
+
+    fade([top, prev, next], 60, -6);
+    fade([bottom, info], 100, 8);
+    flipFromThumb(
+      item.querySelector("img"),
+      slides.get(index).querySelector("img"),
+    );
+  };
+
+  let columns = [];
+  let columnHeights = [];
+  const masonry = () => detailMode !== "bar";
+  const columnCount = (width) =>
+    Math.max(2, Math.min(6, Math.round(width / 220)));
+
+  const placeTile = (tile) => {
+    if (!columns.length) {
+      document.getElementById("images-grid").append(tile);
+      return;
+    }
+    let k = 0;
+    for (let i = 1; i < columns.length; i++)
+      if (columnHeights[i] < columnHeights[k]) k = i;
+    columns[k].append(tile);
+    if (tile.style.display === "none") return;
+    const width = columns[k].clientWidth || 200;
+    columnHeights[k] += width * Number(tile.dataset.ratio || 1) + 56;
+  };
+
+  const layoutGrid = () => {
+    const grid = document.getElementById("images-grid");
+    const tiles = [...grid.querySelectorAll(".image-item")].sort(
+      (a, b) => a.dataset.imageIndex - b.dataset.imageIndex,
+    );
+    const extras = [...grid.children].filter(
+      (el) =>
+        !el.classList.contains("masonry-col") &&
+        !el.classList.contains("image-item"),
+    );
+    grid.classList.toggle("masonry", masonry());
+    if (!masonry()) {
+      columns = [];
+      grid.replaceChildren(...tiles, ...extras);
+      return;
+    }
+    columns = Array.from({ length: columnCount(grid.clientWidth) }, () => {
+      const col = document.createElement("div");
+      col.className = "masonry-col";
+      return col;
+    });
+    columnHeights = columns.map(() => 0);
+    grid.replaceChildren(...columns, ...extras);
+    for (const tile of tiles) placeTile(tile);
+  };
+
+  new ResizeObserver(() => {
+    const grid = document.getElementById("images-grid");
+    if (!masonry() || columns.length === columnCount(grid.clientWidth)) return;
+    preserveAnchorPosition(
+      document.querySelector(".image-item.selected"),
+      layoutGrid,
+    );
+  }).observe(document.getElementById("images-grid"));
 
   const transparencyCanvas = document.createElement("canvas");
   transparencyCanvas.width = 48;
@@ -832,11 +1692,14 @@ import { menuPicker } from "../web/menu.js";
     };
     imgEl.src = thumbUrl;
 
-    if (width && height) {
-      const aspectRatio = width / height;
-      const itemWidth = Math.round(180 * aspectRatio);
-      link.style.flexBasis = `${itemWidth}px`;
-    }
+    link.dataset.ratio =
+      width && height ? Math.min(1.5, Math.max(0.5, height / width)) : 1;
+    link.style.setProperty("--ratio", link.dataset.ratio);
+    if (width && height)
+      link.style.setProperty(
+        "--basis",
+        `${Math.round((180 * width) / height)}px`,
+      );
 
     imageWrapper.append(imgEl);
 
@@ -908,6 +1771,7 @@ import { menuPicker } from "../web/menu.js";
     }
 
     grid.append(frag);
+    layoutGrid();
   };
 
   const appendImages = (results) => {
@@ -916,13 +1780,22 @@ import { menuPicker } from "../web/menu.js";
     const startIndex = allImages.length;
     const batch = arrange(results);
 
+    const added = [];
     for (let i = 0; i < batch.length; i++) {
       allImages.push(batch[i]);
       const element = renderImageResult(batch[i], startIndex + i);
-      if (element) frag.append(element);
+      if (!element) continue;
+      added.push(element);
+      if (!columns.length) frag.append(element);
     }
 
     grid.append(frag);
+    for (const element of added) {
+      if (columns.length) placeTile(element);
+      if (lightbox && element.style.display !== "none")
+        lightbox.addSlide(Number(element.dataset.imageIndex));
+    }
+    lightbox?.update();
   };
 
   const loadMoreImages = async () => {
@@ -985,7 +1858,7 @@ import { menuPicker } from "../web/menu.js";
     if (e.target.closest?.("input, textarea, [contenteditable]")) return;
 
     if (e.key === "Escape") {
-      closeDetailPanel({ instant: true });
+      if (!lightbox) closeDetailPanel({ instant: true });
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
       navigateImage(-1, true);
@@ -1018,6 +1891,7 @@ import { menuPicker } from "../web/menu.js";
     optionsPopup,
     matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  regionPicker(addSub, document.querySelector("#region-row"));
   for (const [name, options] of [
     ["size", ["any size", "small", "medium", "large"]],
     ["layout", ["any layout", "wide", "tall", "square"]],
@@ -1049,7 +1923,6 @@ import { menuPicker } from "../web/menu.js";
   });
 
   const hideAiSlopCheckbox = document.querySelector("#hide-ai-slop");
-  const detailsSidebarCheckbox = document.querySelector("#details-sidebar");
   const transparentOnlyCheckbox = document.querySelector("#transparent-only");
 
   let savedSetting;
@@ -1060,8 +1933,6 @@ import { menuPicker } from "../web/menu.js";
   } catch {}
 
   hideAiSlopCheckbox.checked = savedSetting;
-  if (detailsSidebarCheckbox)
-    detailsSidebarCheckbox.checked = detailMode === "sidebar";
   if (transparentOnlyCheckbox)
     transparentOnlyCheckbox.checked = transparentOnly;
 
@@ -1099,17 +1970,29 @@ import { menuPicker } from "../web/menu.js";
     reapplyTransparentFilter();
   });
 
-  detailsSidebarCheckbox?.addEventListener("change", (e) => {
-    const wasOpen = selectedIndex !== -1;
-    const reopenIndex = selectedIndex;
-
-    if (wasOpen) closeDetailPanel({ instant: true });
-
-    detailMode = e.target.checked ? "sidebar" : "bar";
-    writeCookie("pref_images_detail", detailMode);
-
-    if (wasOpen) showDetailPanel(reopenIndex);
-  });
+  const detailOptions = [
+    { value: "carousel", text: "carousel" },
+    { value: "sidebar", text: "sidebar" },
+    { value: "bar", text: "inline" },
+  ];
+  const detailSub = {
+    value: detailMode,
+    options: detailOptions,
+    onPick: (v) => {
+      closeDetailPanel({ instant: true });
+      detailMode = v;
+      writeCookie("pref_images_detail", v);
+      layoutGrid();
+      setOptionsOpen(false);
+      detailSub.value = v;
+      refreshDetails(detailOptions);
+    },
+  };
+  const refreshDetails = addSub(
+    "details",
+    document.querySelector("#details-row"),
+    detailSub,
+  );
 
   (async () => {
     await initBlocklist();

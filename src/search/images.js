@@ -17,7 +17,7 @@ const layoutOf = (w, h) =>
 export default async function searchImages(
   query,
   page = 0,
-  { attempts, clearance, safe, size, layout } = {},
+  { attempts, clearance, safe, size, layout, region } = {},
 ) {
   const resp = await braveFetch(
     `https://search.brave.com/images?q=${encodeURIComponent(query)}${page ? `&offset=${page}` : ""}&source=web`,
@@ -32,6 +32,7 @@ export default async function searchImages(
       attempts,
       clearance,
       safe,
+      region,
     },
   );
 

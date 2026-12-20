@@ -938,7 +938,7 @@ const appearanceSection = () => {
     const tile = el(
       "button",
       { type: "button", className: "mss-mascot", title: m },
-      el("img", { src: `/s/${m}.webp`, alt: "" }),
+      el("img", { src: `/s/mascots/${m}.webp`, alt: "" }),
       el("span", { textContent: m }),
     );
     tile.addEventListener("click", () => {
@@ -947,7 +947,7 @@ const appearanceSection = () => {
       else d.dataset.mascot = m;
       store.set("ms-mascot", m === "teto" ? "" : m);
       for (const f of document.querySelectorAll("link[rel~=icon]"))
-        f.href = `/s/${m}.webp`;
+        f.href = `/s/mascots/${m}.webp`;
       sync();
       changed();
     });
@@ -1002,7 +1002,7 @@ const appearanceSection = () => {
       "button",
       { type: "button", className: "mss-retro-tile", title: text },
       el("img", {
-        src: `/s/retro-${v || "none"}-thumb.webp`,
+        src: `/s/retro/${v || "none"}/thumb.webp`,
         alt: "",
         loading: "lazy",
       }),

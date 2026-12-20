@@ -18,8 +18,8 @@
   const SATELLITE_URL = "mapbox://styles/mapbox/satellite-streets-v12";
 
   const LIGHT_PRESETS = ["day", "dusk", "night"];
-  const THUMB_PLAIN_SRC = "/s/mp-plain.svg";
-  const THUMB_SATELLITE_SRC = "/s/mp-satellite.svg";
+  const THUMB_PLAIN_SRC = "/s/maps/mp-plain.svg";
+  const THUMB_SATELLITE_SRC = "/s/maps/mp-satellite.svg";
 
   let currentMode = "dusk";
   let lastLightMode = "dusk";

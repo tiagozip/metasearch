@@ -2,8 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>(()=>{const s=sessionStorage,d=document;if(s.getItem("ms-bar-fly")){const st=d.createElement("style");st.textContent="@view-transition{navigation:auto}";d.head.append(st)}const slide=(from)=>{const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;const run=(tab)=>{const r=tab.getBoundingClientRect();if(motion&&r.width&&Math.abs(r.left-from.left)>1)tab.animate([{transformOrigin:"left",transform:`translateX(${from.left-r.left}px) scaleX(${from.width/r.width})`},{transformOrigin:"left",transform:"none"}],{duration:200,easing:"cubic-bezier(0.23,1,0.32,1)",pseudoElement:"::before"});const old=d.querySelectorAll(".tabs .tab")[from.index];if(motion&&old&&old!==tab){const on=getComputedStyle(tab).color,off=getComputedStyle(old).color,o={duration:200,easing:"cubic-bezier(0.23,1,0.32,1)"};tab.animate([{color:off},{color:on}],o);old.animate([{color:on},{color:off}],o)}};const fade=(t)=>{if(motion&&!from.time)t.animate([{opacity:0},{opacity:1}],{duration:100,easing:"ease-out"})};const tab=d.querySelector(".tabs .tab.active");if(tab){run(tab);const t=d.getElementById("time-filter");if(t)fade(t);return}const o=new MutationObserver(()=>{const tab=d.querySelector(".tabs .tab.active");if(!tab)return;o.disconnect();run(tab);const t=d.getElementById("time-filter");if(t)fade(t)});o.observe(d,{childList:true,subtree:true})};addEventListener("pagereveal",(e)=>{const v=e.viewTransition;const b=s.getItem("ms-bar-fly")&&d.querySelector("header .search-bar");s.removeItem("ms-bar-fly");if(v){if(b){b.style.viewTransitionName="search-bar";v.finished.finally(()=>{b.style.viewTransitionName=""})}else v.skipTransition()}const raw=s.getItem("ms-tab-from");s.removeItem("ms-tab-from");if(!raw)return;try{slide(JSON.parse(raw))}catch{}});addEventListener("pageswap",(e)=>e.viewTransition?.skipTransition());d.addEventListener("click",(e)=>{const a=e.target.closest?.(".tabs a.tab");if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const cur=d.querySelector(".tabs .tab.active");if(!cur||cur===a)return;const r=cur.getBoundingClientRect();s.setItem("ms-tab-from",JSON.stringify({index:[...d.querySelectorAll(".tabs .tab")].indexOf(cur),left:r.left,width:r.width,time:!!d.getElementById("time-filter")}))})})()</script>
     <script>try{const d=document.documentElement,L=localStorage;const a=L.getItem("ms-accent");if(a)d.style.setProperty("--blue",a);const t = L.getItem("ms-theme"), q = matchMedia("(prefers-color-scheme: light)"), pick = () => (t === "light" ? "light" : t === "dark" || t === "amoled" ? "dark" : q.matches ? "light" : "dark"); d.dataset.theme = pick(); if (t === "amoled") d.dataset.amoled = "";
-        if (L.getItem("ms-contrast") === "1") d.dataset.contrast = ""; if (t !== "light" && t !== "dark" && t !== "amoled") q.addEventListener("change", () => (d.dataset.theme = pick()));const r=L.getItem("ms-retro");if(r&&/^[a-z0-9]+$/.test(r)){d.dataset.retro=r;const k=L.getItem("ms-retro-scheme");d.dataset.scheme=k==="dark"||k==="light"?k:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.write(`<link rel="stylesheet" href="/s/retro-${r}.css"><script type="module" src="/s/retro.js"><\/script>`)}const m=L.getItem("ms-mascot");if(m&&m!=="teto"){d.dataset.mascot=m;addEventListener("DOMContentLoaded",()=> {const s=`/s/${m}.webp`,f=document.querySelector("link[rel~=icon]");if(f)f.href=s;document.querySelectorAll('img[src*="teto"]').forEach((i)=> {i.src=s;i.style.objectFit="contain"})})}}catch{}</script>
+        if (L.getItem("ms-contrast") === "1") d.dataset.contrast = ""; if (t !== "light" && t !== "dark" && t !== "amoled") q.addEventListener("change", () => (d.dataset.theme = pick()));const r=L.getItem("ms-retro");if(r&&/^[a-z0-9]+$/.test(r)){d.dataset.retro=r;const k=L.getItem("ms-retro-scheme");d.dataset.scheme=k==="dark"||k==="light"?k:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.write(`<link rel="stylesheet" href="/s/retro/${r}/style.css"><script type="module" src="/s/retro/index.js"><\/script>`)}const m=L.getItem("ms-mascot");if(m&&m!=="teto"){d.dataset.mascot=m;addEventListener("DOMContentLoaded",()=> {const s=`/s/mascots/${m}.webp`,f=document.querySelector("link[rel~=icon]");if(f)f.href=s;document.querySelectorAll('img[src*="teto"]').forEach((i)=> {i.src=s;i.style.objectFit="contain"})})}}catch{}</script>
     <script async data-domain="search.tiago.zip" src="https://palantir.estrogen.delivery/Pn7xQk2.privacy.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>%%pageTitle%% // images</title>
@@ -46,7 +47,7 @@
       rel="search"
       type="application/opensearchdescription+xml"
     />
-    <link rel="preload" href="/s/inter-var-v4.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/s/fonts/inter-var-v4.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <header>
@@ -100,6 +101,13 @@
           </svg>
         </button>
         <div class="options-popup options-menu" id="options-popup" inert>
+          <button type="button" class="menu-row menu-select" id="region-row" aria-haspopup="listbox">
+            <span>region</span>
+            <span class="menu-value">
+              <span class="menu-value-text"></span>
+              <svg class="menu-chevron menu-chevron-side" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6" /></svg>
+            </span>
+          </button>
           <button type="button" class="menu-row menu-select" id="size-row" aria-haspopup="listbox">
             <span>size</span>
             <span class="menu-value">
@@ -135,13 +143,13 @@
               <span class="slider"></span>
             </span>
           </label>
-          <label class="menu-row">
-            <span class="menu-label">details sidebar</span>
-            <span class="switch">
-              <input type="checkbox" id="details-sidebar" />
-              <span class="slider"></span>
+          <button type="button" class="menu-row menu-select" id="details-row" aria-haspopup="listbox">
+            <span>details</span>
+            <span class="menu-value">
+              <span class="menu-value-text"></span>
+              <svg class="menu-chevron menu-chevron-side" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6" /></svg>
             </span>
-          </label>
+          </button>
         </div>
       </nav>
     </header>
@@ -171,8 +179,8 @@
       </main>
     </div>
 
-    <script src="/p/%%jsJwt%%"></script>
-    <script src="/s/@page/images.js"></script>
+    <script src="/p/%%jsJwt%%" defer></script>
+    <script src="/s/@page/images.js" defer></script>
     <script src="/s/@page/omnibox.js" type="module"></script>
   </body>
 </html>
