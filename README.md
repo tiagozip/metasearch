@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="/public/assets/teto.webp" width="100" height="100" alt="Teto">
+  <img src="/public/assets/mascots/teto.webp" width="100" height="100" alt="Teto">
   <br>
 
   <p align="center">
@@ -11,7 +11,7 @@
 
 <br>
 
-![demo](./public/assets/demo.png)
+![metasearch results for kasane teto](./public/assets/demo.webp)
 
 <br>
 
