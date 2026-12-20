@@ -32,8 +32,9 @@ const injectPage = async (html) => {
   );
 };
 
-export const home = () => load("home", "/index.html", injectPage);
-export const web = () => load("web", "/web/index.html", injectPage);
-export const images = () => load("images", "/images/index.html", injectPage);
-export const news = () => load("news", "/news/index.html", injectPage);
-export const maps = () => load("maps", "/maps/index.html", injectPage);
+export const home = () => load("home", `/assets/page-home.html`, injectPage);
+export const web = () => load("web", `/assets/page-web.html`, injectPage);
+export const images = () =>
+  load("images", `/assets/page-images.html`, injectPage);
+export const news = () => load("news", `/assets/page-news.html`, injectPage);
+export const maps = () => load("maps", `/assets/page-maps.html`, injectPage);

@@ -7,13 +7,21 @@ import {
   storeSession,
   tokensLow,
 } from "./braveClearance.js";
-import { braveChallenge } from "./braveData.js";
+import { braveChallenge, isBraveJson } from "./braveData.js";
 
 const TIMEOUT_MS = 7000;
 const MAX_CLEARANCES = 5;
 const BASE_COOKIE = "theme=dark; country=all; useLocation=0";
 
-const braveFetch = async (url, options = {}) => {
+const dataUrl = (raw) => {
+  const u = new URL(raw);
+  u.pathname = `${u.pathname.replace(/\/$/, "")}/__data.json`;
+  u.searchParams.set("x-sveltekit-invalidated", "01");
+  return u.href;
+};
+
+const braveFetch = async (rawUrl, options = {}) => {
+  const url = options.data ? dataUrl(rawUrl) : rawUrl;
   const method = options.method || "GET";
   const attempts = options.attempts || 2;
   const { db, tokens = true } = options.clearance || {};
@@ -37,6 +45,9 @@ const braveFetch = async (url, options = {}) => {
     "accept-language": "en-US,en;q=0.9",
     "cache-control": "max-age=0",
     ...options.headers,
+    ...(options.data
+      ? { accept: "*/*", "sec-fetch-dest": "empty", "sec-fetch-mode": "cors" }
+      : {}),
   };
   if (headers["sec-fetch-mode"] !== "navigate") {
     delete headers["sec-fetch-user"];
@@ -70,6 +81,7 @@ const braveFetch = async (url, options = {}) => {
         (options.sniffBlockPage &&
           resp.status === 200 &&
           bodyText.length < 20000 &&
+          !isBraveJson(bodyText) &&
           /captcha|challenge|unusual traffic|access denied/i.test(bodyText));
       if (blocked) {
         const challenge = resp.status === 429 && braveChallenge(bodyText);

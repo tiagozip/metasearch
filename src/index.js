@@ -1,8 +1,9 @@
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { Elysia, t } from "elysia";
 import { CloudflareAdapter } from "elysia/adapter/cloudflare-worker";
 import { jwtVerify, SignJWT } from "jose";
 import { ImageResponse } from "takumi-js/response";
+import brandIcons from "../public/assets/widgets/brand-icons.js";
 import { coloCity } from "./colos.js";
 import { decode } from "./galileo.js";
 import { handleMessage } from "./mcp.js";
@@ -49,7 +50,10 @@ const CACHE = {
 const getSecret = () => new TextEncoder().encode(env.JWT_SECRET);
 
 const runSearch = async (opts) =>
-  signCloaked(await runRawSearch(opts), env.JWT_SECRET);
+  signCloaked(
+    await runRawSearch({ defer: waitUntil, ...opts }),
+    env.JWT_SECRET,
+  );
 
 const kagiEnabled = () => env.KAGI_ENABLED === "true" && Boolean(env.KAGI_DB);
 
@@ -187,6 +191,113 @@ const sign = async (payload, expiry) => {
     .setIssuedAt()
     .setExpirationTime(expiry || "1h")
     .sign(getSecret());
+};
+
+const searchPayload = async (payload, cookie, split = false) => {
+  let results;
+
+  if (payload.t === "maps") {
+    results = { initialQuery: payload.s || null };
+  } else if (payload.t === "images") {
+    results = await runSearch({
+      query: payload.s,
+      type: "images",
+      engines: engineOrder(pickEngine(cookie)),
+      safe: payload.ss || cookieSafe(cookie),
+      time: payload.f,
+      region: payload.r,
+      size: payload.z,
+      layout: payload.o,
+      db: env.KAGI_DB,
+      relaySecret: env.RIMG_RELAY_SECRET,
+      clearance: braveClearance(),
+      interactive: true,
+    });
+  } else if (payload.t === "news") {
+    results = await runSearch({
+      query: payload.s,
+      type: "news",
+      engines: engineOrder(pickEngine(cookie)),
+      safe: payload.ss || cookieSafe(cookie),
+      time: payload.f,
+      region: payload.r,
+      db: env.KAGI_DB,
+      relaySecret: env.RIMG_RELAY_SECRET,
+      clearance: braveClearance(),
+      interactive: true,
+    });
+  } else if (
+    /^(?:img:(?:[0-9a-f]{24}|https?:\/\/\S+)|https?:\/\/\S+\.(?:jpe?g|png|webp|gif|avif|bmp)(?:[?#]\S*)?)$/i.test(
+      payload.s || "",
+    )
+  ) {
+    results = {
+      engine: "brave",
+      results: {},
+      more_results_available: false,
+    };
+  } else {
+    results = await runSearch({
+      query: payload.s,
+      type: "web",
+      engines: engineOrder(payload.e || pickEngine(cookie)),
+      lens: payload.l,
+      safe: payload.ss || cookieSafe(cookie),
+      time: payload.f,
+      region: payload.r,
+      db: env.KAGI_DB,
+      relaySecret: env.RIMG_RELAY_SECRET,
+      clearance: braveClearance(),
+      interactive: true,
+      split,
+    });
+  }
+
+  const lead = results?.results?.infobox?.results?.[0];
+  if (lead?.profiles?.length) {
+    const keys = lead.profiles.map((p) =>
+      (p.name || p.long_name || "")
+        .toLowerCase()
+        .replace(/^twitter$/, "x")
+        .replace(/[^a-z0-9]/g, ""),
+    );
+    lead.brand_icons = Object.fromEntries(
+      [...keys, "world"]
+        .filter((k) => brandIcons[k])
+        .map((k) => [k, brandIcons[k]]),
+    );
+  }
+  const { timing, late } = results;
+  delete results.timing;
+  delete results.late;
+
+  const data = {
+    pk: await sign(
+      {
+        q: payload.s,
+        p: 1,
+        t: payload.t,
+        e: results.engine,
+        ...(payload.l ? { l: payload.l } : {}),
+        ...(payload.ss ? { ss: payload.ss } : {}),
+        ...(payload.f ? { f: payload.f } : {}),
+        ...(payload.r ? { r: payload.r } : {}),
+        ...(payload.z ? { z: payload.z } : {}),
+        ...(payload.o ? { o: payload.o } : {}),
+      },
+      "2h",
+    ),
+    cl: await sign(
+      {
+        v: payload.s,
+        _: crypto.randomUUID().split("-")[0],
+      },
+      "6h",
+    ),
+    data: results,
+    engines: enginesOn(),
+  };
+  return { data, timing, late, error: Boolean(results?.search_error) };
 };
 
 export default new Elysia({ adapter: CloudflareAdapter })
@@ -1025,11 +1136,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
     try {
       page = new URL(String(query?.u || ""));
     } catch {}
-    if (
-      page?.protocol !== "https:" ||
-      !/(?:^|\.)facebook\.com$/.test(page.hostname) ||
-      !/\/videos?\/|\/watch|\/reel\//.test(page.pathname + page.search)
-    ) {
+    if (page?.protocol !== "https:" || page.href.length > 2048) {
       set.status = 400;
       return { error: "bad video url" };
     }
@@ -1045,21 +1152,30 @@ export default new Elysia({ adapter: CloudflareAdapter })
     })
       .then((r) => (r.ok ? r.text() : ""))
       .catch(() => "");
-    const img = /<meta property="og:image" content="([^"]+)"/
-      .exec(html)?.[1]
-      ?.replaceAll("&amp;", "&");
+    const meta = (name) =>
+      html.match(
+        new RegExp(
+          `<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']+)`,
+          "i",
+        ),
+      )?.[1] ||
+      html.match(
+        new RegExp(
+          `<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${name}["']`,
+          "i",
+        ),
+      )?.[1];
+    const img = (meta("og:image") || meta("twitter:image"))?.replaceAll(
+      "&amp;",
+      "&",
+    );
     let target;
     try {
       target = new URL(img);
     } catch {}
-    if (
-      target?.protocol !== "https:" ||
-      !/(?:^|\.)fbcdn\.net$/.test(target.hostname)
-    )
-      return fail();
+    if (target?.protocol !== "https:") return fail();
     const res = await fetch(target, {
       cf: { cacheTtl: 86400, cacheEverything: true },
-      redirect: "manual",
       signal: AbortSignal.timeout(6000),
     }).catch(() => null);
     const type = res?.headers.get("content-type") || "";
@@ -1493,23 +1609,6 @@ export default new Elysia({ adapter: CloudflareAdapter })
           time
         ] || "any time",
       )
-      .replace(
-        "%%jsJwt%%",
-        await sign(
-          {
-            s: qSafe,
-            t: pageType || type,
-            e: engine,
-            ...(lens ? { l: lens } : {}),
-            ...(safe ? { ss: safe } : {}),
-            ...(time ? { f: time } : {}),
-            ...(region ? { r: region } : {}),
-            ...(isize ? { z: isize } : {}),
-            ...(ilayout ? { o: ilayout } : {}),
-          },
-          "10m",
-        ),
-      )
       .replaceAll("%%inputValue%%", () =>
         qSafe
           .replaceAll("<", "&lt;")
@@ -1520,7 +1619,76 @@ export default new Elysia({ adapter: CloudflareAdapter })
       .replaceAll("&pass", "")
       .replace(/<input[^>]*name="pass"[^>]*>/g, "");
 
-    return withCfg(html);
+    const payload = {
+      s: qSafe,
+      t: pageType || type,
+      e: engine,
+      ...(lens ? { l: lens } : {}),
+      ...(safe ? { ss: safe } : {}),
+      ...(time ? { f: time } : {}),
+      ...(region ? { r: region } : {}),
+      ...(isize ? { z: isize } : {}),
+      ...(ilayout ? { o: ilayout } : {}),
+    };
+    const [shell, rest] = withCfg(html).split("%%data%%");
+    const [page, tail] = rest.split("%%late%%");
+    const json = (v) =>
+      JSON.stringify(v)
+        .replaceAll("<", "\\u003c")
+        .replaceAll("\u2028", "\\u2028")
+        .replaceAll("\u2029", "\\u2029");
+    const { readable, writable } = new TransformStream();
+    const writer = writable.getWriter();
+    const encoder = new TextEncoder();
+    const put = (text) => writer.write(encoder.encode(text));
+    const cookie = request.headers.get("cookie");
+    const streaming = (async () => {
+      try {
+        await put(shell);
+        let out;
+        if (await limited(env.API_LIMIT, request))
+          out = {
+            data: {
+              data: { results: {}, search_error: "slow down" },
+              engines: enginesOn(),
+            },
+          };
+        else
+          out = await searchPayload(payload, cookie, true).catch((e) => ({
+            data: {
+              data: {
+                results: {},
+                search_error: String(e?.message || e),
+              },
+              engines: enginesOn(),
+            },
+          }));
+        if (out.timing) out.data.timing = out.timing;
+        await put(
+          `<script>self.__ms=${json(out.data)};self.__msRun?.()</script>${page}`,
+        );
+        if (out.late)
+          await put(
+            `<script>self.__msFill?.(${json(await out.late)})</script>`,
+          );
+        await put(tail);
+      } catch {
+      } finally {
+        await writer.close().catch(() => {});
+      }
+    })();
+    waitUntil(streaming);
+    return new Response(readable, {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": cfg ? "no-store" : CACHE.short,
+        link: `</s/fonts/inter-var-v4.woff2>; rel="preload"; as="font"; crossorigin`,
+        "x-content-type-options": "nosniff",
+        ...(new URL(request.url).hostname === "localhost"
+          ? { "content-encoding": "identity" }
+          : {}),
+      },
+    });
   })
   .get("/p", ({ request }) => {
     const colo = request.cf?.colo;
@@ -1999,95 +2167,16 @@ export default new Elysia({ adapter: CloudflareAdapter })
     }
 
     set.headers["content-type"] = "application/javascript";
-    set.headers["cache-control"] = CACHE.day;
     set.headers.Vary = "Accept-Encoding";
-
-    let results;
-
-    if (payload.t === "maps") {
-      results = { initialQuery: payload.s || null };
-    } else if (payload.t === "images") {
-      results = await runSearch({
-        query: payload.s,
-        type: "images",
-        engines: engineOrder(pickEngine(headers?.cookie)),
-        safe: payload.ss || cookieSafe(headers?.cookie),
-        time: payload.f,
-        region: payload.r,
-        size: payload.z,
-        layout: payload.o,
-        db: env.KAGI_DB,
-        relaySecret: env.RIMG_RELAY_SECRET,
-        clearance: braveClearance(),
-        interactive: true,
-      });
-    } else if (payload.t === "news") {
-      results = await runSearch({
-        query: payload.s,
-        type: "news",
-        engines: engineOrder(pickEngine(headers?.cookie)),
-        safe: payload.ss || cookieSafe(headers?.cookie),
-        time: payload.f,
-        region: payload.r,
-        db: env.KAGI_DB,
-        relaySecret: env.RIMG_RELAY_SECRET,
-        clearance: braveClearance(),
-        interactive: true,
-      });
-    } else if (
-      /^(?:img:(?:[0-9a-f]{24}|https?:\/\/\S+)|https?:\/\/\S+\.(?:jpe?g|png|webp|gif|avif|bmp)(?:[?#]\S*)?)$/i.test(
-        payload.s || "",
-      )
-    ) {
-      results = {
-        engine: "brave",
-        results: {},
-        more_results_available: false,
-      };
-    } else {
-      results = await runSearch({
-        query: payload.s,
-        type: "web",
-        engines: engineOrder(payload.e || pickEngine(headers?.cookie)),
-        lens: payload.l,
-        safe: payload.ss || cookieSafe(headers?.cookie),
-        time: payload.f,
-        region: payload.r,
-        db: env.KAGI_DB,
-        relaySecret: env.RIMG_RELAY_SECRET,
-        clearance: braveClearance(),
-        interactive: true,
-      });
-    }
-
-    if (results?.search_error) set.headers["cache-control"] = "no-store";
-
-    const data = {
-      pk: await sign(
-        {
-          q: payload.s,
-          p: 1,
-          t: payload.t,
-          e: results.engine,
-          ...(payload.l ? { l: payload.l } : {}),
-          ...(payload.ss ? { ss: payload.ss } : {}),
-          ...(payload.f ? { f: payload.f } : {}),
-          ...(payload.r ? { r: payload.r } : {}),
-          ...(payload.z ? { z: payload.z } : {}),
-          ...(payload.o ? { o: payload.o } : {}),
-        },
-        "2h",
-      ),
-      cl: await sign(
-        {
-          v: payload.s,
-          _: crypto.randomUUID().split("-")[0],
-        },
-        "6h",
-      ),
-      data: results,
-      engines: enginesOn(),
-    };
+    const { data, timing, error } = await searchPayload(
+      payload,
+      headers?.cookie,
+    );
+    set.headers["cache-control"] = error ? "no-store" : CACHE.day;
+    if (timing)
+      set.headers["server-timing"] = Object.entries(timing)
+        .map(([k, v]) => `${k};dur=${v}`)
+        .join(", ");
     return `self.__ms=${JSON.stringify(data)};`;
   })
   .post(

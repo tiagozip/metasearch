@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <script>addEventListener("pageswap",(e)=>{const s=sessionStorage,v=e.viewTransition;if(!v)return;let to=null;try{to=new URL(e.activation?.entry?.url||"",location.href)}catch{}const b=document.querySelector(".search-bar");if(!b||!to?.searchParams.get("q")||to.searchParams.get("type")||s.getItem("ms-bar-flown")||matchMedia("(prefers-reduced-motion: reduce)").matches){v.skipTransition();return}b.style.viewTransitionName="search-bar";s.setItem("ms-bar-flown","1");s.setItem("ms-bar-fly","1")})</script>
+    <script>addEventListener("pageswap",(e)=>{const s=sessionStorage,v=e.viewTransition;if(!v)return;let to=null;try{to=new URL(e.activation?.entry?.url||"",location.href)}catch{}const b=document.querySelector(".search-bar");if(!b||!to?.searchParams.get("q")||to.searchParams.get("type")||s.getItem("ms-bar-flown")||matchMedia("(prefers-reduced-motion: reduce)").matches){v.skipTransition();return}const name=(el,n)=>{if(el)el.style.viewTransitionName=n};name(b,"search-bar");name(b.querySelector("input"),"search-text");name(b.querySelector("button"),"search-icon");name(document.querySelector("header .teto"),"home-teto");name(document.querySelector("header .links"),"home-links");s.setItem("ms-bar-flown","1");s.setItem("ms-bar-fly","1")})</script>
     <script>
       try {
         const d = document.documentElement,

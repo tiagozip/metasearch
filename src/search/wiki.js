@@ -147,9 +147,31 @@ const compute = async (lang, rawTitle, summaryPromise) => {
 const memo = new Map();
 const key = (lang, title) =>
   `${lang}:${decodeURIComponent(title).replaceAll(" ", "_")}`;
+const cacheUrl = (k) =>
+  `https://wiki-cache.metasearch.internal/v1/${encodeURIComponent(k)}`;
 const remember = (k, info) => {
   if (memo.size > 500) memo.clear();
-  if (info.facts || info.extract) memo.set(k, info);
+  if (info.facts || info.extract) {
+    memo.set(k, info);
+    globalThis.caches?.default
+      ?.put(
+        cacheUrl(k),
+        new Response(JSON.stringify(info), {
+          headers: { "cache-control": "public, max-age=86400" },
+        }),
+      )
+      .catch(() => {});
+  }
+  return info;
+};
+const recall = async (k) => {
+  if (memo.has(k)) return memo.get(k);
+  const hit = await globalThis.caches?.default
+    ?.match(cacheUrl(k))
+    .catch(() => null);
+  if (!hit) return null;
+  const info = await hit.json().catch(() => null);
+  if (info) memo.set(k, info);
   return info;
 };
 
@@ -159,12 +181,13 @@ export function warmEntity(query, lang = "en") {
   return getJson(
     `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=1&srprop=&srinfo=&format=json&formatversion=2`,
   )
-    .then((s) => {
+    .then(async (s) => {
       const found = s.query?.search?.[0]?.title;
       if (!found) return null;
       const title = encodeURIComponent(found.replaceAll(" ", "_"));
       const k = key(lang, title);
-      if (memo.has(k)) return { k, info: Promise.resolve(memo.get(k)) };
+      const known = await recall(k);
+      if (known) return { k, info: Promise.resolve(known) };
       return {
         k,
         info: compute(lang, title).then((info) => remember(k, info)),
@@ -181,7 +204,8 @@ export async function enrichEntity(infobox, warm) {
   if (!m) return;
   const [, lang, title] = m;
   const k = key(lang, title);
-  if (memo.has(k)) return Object.assign(info, memo.get(k));
+  const known = await recall(k);
+  if (known) return Object.assign(info, known);
   const w = await warm;
   const found =
     w?.k === k ? await w.info : remember(k, await compute(lang, title));

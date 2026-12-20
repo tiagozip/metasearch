@@ -1,6 +1,6 @@
 import { menuPicker, regionPicker } from "../web/menu.js";
 
-(() => {
+const msRun = () => {
   if (!self.__ms) return;
   let isLoading, hasHadWebResult, firstWebThumb, spotifyShown;
   let webCount = 0;
@@ -164,6 +164,37 @@ import { menuPicker, regionPicker } from "../web/menu.js";
       )
       .replace(/^([A-Z][a-z]{2})[a-z]+ (\d+, \d{4})$/, "$1 $2");
 
+  new MutationObserver((records) => {
+    for (const { addedNodes } of records)
+      for (const node of addedNodes) {
+        if (node.nodeType !== 1) continue;
+        const imgs =
+          node.tagName === "IMG" ? [node] : node.querySelectorAll("img");
+        for (const img of imgs) {
+          if (img.complete) continue;
+          img.classList.add("img-wait");
+          const done = () => {
+            img.classList.remove("img-wait");
+            img.classList.add("img-fade");
+          };
+          img.addEventListener("load", done, { once: true });
+          img.addEventListener(
+            "error",
+            () => img.classList.remove("img-wait"),
+            {
+              once: true,
+            },
+          );
+        }
+      }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  const favBox = (img) => {
+    const box = document.createElement("span");
+    box.className = "favicon-box";
+    box.append(img);
+    return box;
+  };
+
   const loadThumb = (img, sources, fail) => {
     let i = 0;
     img.onerror = () => {
@@ -172,10 +203,14 @@ import { menuPicker, regionPicker } from "../web/menu.js";
       else fail();
     };
     img.onload = () => {
+      const src = img.currentSrc;
       if (
-        img.currentSrc.startsWith("https://external-content.duckduckgo.com/") &&
-        img.naturalWidth === 260 &&
-        img.naturalHeight === 180
+        (src.startsWith("https://external-content.duckduckgo.com/") &&
+          img.naturalWidth === 260 &&
+          img.naturalHeight === 180) ||
+        (src.startsWith("https://i.ytimg.com/") &&
+          img.naturalWidth === 120 &&
+          img.naturalHeight === 90)
       )
         img.onerror();
     };
@@ -624,9 +659,9 @@ import { menuPicker, regionPicker } from "../web/menu.js";
         const base = urlSource.split(".").slice(-2).join(".");
         const ddg = `https://external-content.duckduckgo.com/ip3/${base}.ico`;
         if (base && faviconImg.src !== ddg) faviconImg.src = ddg;
-        else faviconImg.remove();
+        else faviconImg.parentElement.remove();
       };
-      source.append(faviconImg);
+      source.append(favBox(faviconImg));
     }
 
     const siteNameSpan = document.createElement("span");
@@ -733,8 +768,17 @@ import { menuPicker, regionPicker } from "../web/menu.js";
     if (cloakedHost) article.dataset.display = r.display_url;
     article.append(content);
 
+    const infoPicks =
+      r === data.results?.web?.results?.[0] && data.results?.infobox
+        ? pickInfoboxImages(data.results.infobox.results?.[0]?.images)
+        : null;
+    const infoboxTakesThumb =
+      infoPicks &&
+      (infoPicks.every((p) => p.contain) ||
+        infoPicks.some((p) => p.src === safeUrl(thumb)));
     if (
       thumb &&
+      !infoboxTakesThumb &&
       pref("ms-thumbs") !== "0" &&
       (!hasHadWebResult || urlSource.endsWith("wikipedia.org"))
     ) {
@@ -983,7 +1027,8 @@ import { menuPicker, regionPicker } from "../web/menu.js";
       faviconImg.className = "favicon";
       faviconImg.alt = "";
       faviconImg.loading = "lazy";
-      sourceEl.append(faviconImg);
+      faviconImg.onerror = () => faviconImg.parentElement.remove();
+      sourceEl.append(favBox(faviconImg));
     }
 
     const siteNameSpan = document.createElement("span");
@@ -1024,11 +1069,12 @@ import { menuPicker, regionPicker } from "../web/menu.js";
           ]
         : []),
       ...thumbSources(r.thumbnail, r.video?.thumbnail),
-      ...(/^https:\/\/(?:www\.|m\.)?facebook\.com\//.test(url)
+      ...(!ytId && url.startsWith("https://")
         ? [`/vthumb?u=${encodeURIComponent(url)}`]
         : []),
     ];
-    const thumb = thumbs[0] || "";
+    if (/is not (?:currently )?available on this device/i.test(r.title || ""))
+      return null;
     const duration = (() => {
       const raw = String(r.video?.duration || "");
       const iso = raw.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
@@ -1053,22 +1099,27 @@ import { menuPicker, regionPicker } from "../web/menu.js";
     thumbContainer.tabIndex = -1;
     thumbContainer.setAttribute("aria-hidden", "true");
 
-    if (thumb) {
+    const placeholder = () => {
+      const box = document.createElement("div");
+      box.className = "video-thumb-placeholder";
+      const icon = r.meta_url?.favicon || r.profile?.img;
+      if (icon) {
+        const fav = document.createElement("img");
+        fav.src = safeUrl(icon);
+        fav.alt = "";
+        fav.onerror = () => fav.remove();
+        box.append(fav);
+      }
+      return box;
+    };
+    if (thumbs.length) {
       const thumbImg = document.createElement("img");
       thumbImg.className = "video-thumb";
       thumbImg.alt = "";
       thumbImg.loading = "lazy";
-      loadThumb(thumbImg, thumbs, () => {
-        const placeholder = document.createElement("div");
-        placeholder.className = "video-thumb-placeholder";
-        thumbImg.replaceWith(placeholder);
-      });
+      loadThumb(thumbImg, thumbs, () => thumbImg.replaceWith(placeholder()));
       thumbContainer.append(thumbImg);
-    } else {
-      const placeholder = document.createElement("div");
-      placeholder.className = "video-thumb-placeholder";
-      thumbContainer.append(placeholder);
-    }
+    } else thumbContainer.append(placeholder());
 
     if (duration) {
       const durationSpan = document.createElement("span");
@@ -1137,9 +1188,9 @@ import { menuPicker, regionPicker } from "../web/menu.js";
       fav.className = "favicon";
       fav.alt = "";
       fav.loading = "lazy";
-      fav.onerror = () => fav.remove();
+      fav.onerror = () => fav.parentElement.remove();
       fav.src = `https://external-content.duckduckgo.com/ip3/${host}.ico`;
-      source.append(fav);
+      source.append(favBox(fav));
     }
 
     const forumSpan = document.createElement("span");
@@ -1356,8 +1407,8 @@ import { menuPicker, regionPicker } from "../web/menu.js";
       favicon.className = "favicon";
       favicon.alt = "";
       favicon.loading = "lazy";
-      favicon.onerror = () => favicon.remove();
-      source.append(favicon);
+      favicon.onerror = () => favicon.parentElement.remove();
+      source.append(favBox(favicon));
     }
     const host = document.createElement("span");
     host.className = "faq-source-host";
@@ -1451,8 +1502,17 @@ import { menuPicker, regionPicker } from "../web/menu.js";
     return section;
   };
 
+  const placeLike = (info) =>
+    (info.attributes || []).some((a) =>
+      /^(?:headquarters|industry|location|country|coordinates|highest point|elevation|area|population\b.*)$/i.test(
+        String(a?.[0] || "")
+          .replace(/<[^>]+>/g, "")
+          .replace(/:$/, "")
+          .trim(),
+      ),
+    );
   const isEntity = (info) =>
-    !info?.sidebar &&
+    !(info?.sidebar ?? placeLike(info)) &&
     info?.attributes?.length >= 3 &&
     info.images?.length > 0 &&
     !info.data?.answer &&
@@ -1651,7 +1711,13 @@ import { menuPicker, regionPicker } from "../web/menu.js";
 
     header.append(headerLeft);
 
-    renderInfoboxImagesAsync(info.images, box, header, info.url, entity);
+    box.imagesReady = renderInfoboxImagesAsync(
+      info.images,
+      box,
+      header,
+      info.url,
+      entity,
+    );
 
     box.append(header);
 
@@ -1881,18 +1947,33 @@ import { menuPicker, regionPicker } from "../web/menu.js";
               } else {
                 dd.innerHTML = safeHtml(attr[1]);
               }
+              if (info.filled && i < (info.facts?.length || 0))
+                row.classList.add("fact-in");
               row.append(dt, dd);
               dl.append(row);
             }
           }
         }
       }
+      if (entity && info.pending)
+        dl.prepend(
+          ...[62, 48, 70, 40].map((w) => {
+            const row = document.createElement("div");
+            row.className = "infobox-attr-row infobox-attr-sk";
+            row.setAttribute("aria-hidden", "true");
+            row.innerHTML = `<dt><span class="sk" style="width:${w + 20}%"></span></dt><dd><span class="sk" style="width:${w}%"></span></dd>`;
+            return row;
+          }),
+        );
 
       if (profiles.length) {
         const profilesSection = document.createElement("div");
         profilesSection.className = "infobox-profiles";
         if (hasHidden && !entity) profilesSection.classList.add("hidden");
 
+        const icons = entity && info.brand_icons;
+        const svg = (shape) =>
+          `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
         for (const profile of entity ? profiles.slice(0, 6) : profiles) {
           const link = document.createElement("a");
           link.className = "infobox-profile";
@@ -1900,7 +1981,12 @@ import { menuPicker, regionPicker } from "../web/menu.js";
           link.target = "_blank";
           link.rel = "noopener";
 
-          if (profile.img) {
+          const brand = (profile.name || profile.long_name || "")
+            .toLowerCase()
+            .replace(/^twitter$/, "x")
+            .replace(/[^a-z0-9]/g, "");
+          if (icons?.[brand]) link.innerHTML = svg(icons[brand]);
+          else if (profile.img) {
             const img = document.createElement("img");
             img.src = safeUrl(profile.img);
             img.alt = profile.name || profile.long_name || "";
@@ -1914,27 +2000,26 @@ import { menuPicker, regionPicker } from "../web/menu.js";
             const name = profile.name || profile.long_name || "";
             link.setAttribute("aria-label", name);
             link.title = name;
-            link.dataset.brand = name
-              .toLowerCase()
-              .replace(/^twitter$/, "x")
-              .replace(/[^a-z0-9]/g, "");
+            link.dataset.brand = brand;
+            if (icons && !link.firstChild) link.innerHTML = svg(icons.world);
           }
 
           profilesSection.append(link);
         }
         if (entity) {
           headerLeft.append(profilesSection);
-          import("/s/widgets/brand-icons.js")
-            .then(({ default: icons }) => {
-              for (const link of profilesSection.querySelectorAll(
-                ".infobox-profile",
-              )) {
-                const shape = icons[link.dataset.brand];
-                if (!shape && link.querySelector("img")) continue;
-                link.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape || icons.world}</svg>`;
-              }
-            })
-            .catch(() => {});
+          if (!icons)
+            import("/s/widgets/brand-icons.js")
+              .then(({ default: all }) => {
+                for (const link of profilesSection.querySelectorAll(
+                  ".infobox-profile",
+                )) {
+                  const shape = all[link.dataset.brand];
+                  if (!shape && link.querySelector("img")) continue;
+                  link.innerHTML = svg(shape || all.world);
+                }
+              })
+              .catch(() => {});
         } else dl.append(profilesSection);
       }
 
@@ -3733,20 +3818,56 @@ import { menuPicker, regionPicker } from "../web/menu.js";
     const results = data.results;
     const frag = document.createDocumentFragment();
 
-    const infobox = renderInfobox(results.infobox);
+    let infobox = renderInfobox(results.infobox);
     if (infobox?.classList.contains("entity")) {
       const wrap = document.createElement("section");
       wrap.className = "entity-wrap";
       wrap.append(infobox);
       document.querySelector(".body").before(wrap);
-    } else if (infobox) frag.append(infobox);
+    } else if (infobox) {
+      frag.append(infobox);
+      const side = document.getElementById("sidebar");
+      side.classList.add("sidebar-wait");
+      const held = performance.now();
+      Promise.race([
+        infobox.imagesReady,
+        new Promise((r) => setTimeout(r, 800)),
+      ]).finally(() => {
+        if (performance.now() - held < 100) {
+          side.style.transition = "none";
+          side.classList.remove("sidebar-wait");
+          requestAnimationFrame(() => side.style.removeProperty("transition"));
+        } else side.classList.remove("sidebar-wait");
+      });
+    }
+    const lead = results.infobox?.results?.[0];
+    if (lead?.pending)
+      self.__msFill = (patch) => {
+        Object.assign(lead, patch, { pending: false, filled: true });
+        if (!infobox?.classList.contains("entity")) return;
+        const fresh = renderInfobox(results.infobox);
+        if (!fresh || !infobox?.isConnected) return;
+        if (
+          fresh.classList.contains("entity") ===
+          infobox.classList.contains("entity")
+        )
+          infobox.replaceWith(fresh);
+        else {
+          (infobox.closest(".entity-wrap") || infobox).remove();
+          document.getElementById("sidebar").prepend(fresh);
+        }
+        infobox = fresh;
+      };
 
     if (results.videos?.results?.length) {
       const list = document.createElement("div");
       list.className = "sidebar-videos-list";
-      results.videos.results.slice(0, 4).forEach((v) => {
-        list.append(renderVideoResult(v, true));
-      });
+      list.append(
+        ...results.videos.results
+          .map((v) => renderVideoResult(v, true))
+          .filter(Boolean)
+          .slice(0, 4),
+      );
 
       const section = document.createElement("section");
       section.className = "sidebar-videos";
@@ -4254,4 +4375,6 @@ import { menuPicker, regionPicker } from "../web/menu.js";
       event.preventDefault();
     }
   });
-})();
+};
+if (self.__ms) msRun();
+else self.__msRun = msRun;

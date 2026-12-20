@@ -4,7 +4,37 @@ import { HEAD_MAX, readMeta } from "./exif.js";
 const isImageUrl = (q) =>
   /^https?:\/\/\S+\.(?:jpe?g|png|webp|gif|avif|bmp)(?:[?#]\S*)?$/i.test(q);
 
-(() => {
+const msRun = () => {
+  new MutationObserver((records) => {
+    for (const { addedNodes } of records)
+      for (const node of addedNodes) {
+        if (node.nodeType !== 1) continue;
+        const imgs =
+          node.tagName === "IMG" ? [node] : node.querySelectorAll("img");
+        for (const img of imgs) {
+          if (img.complete) continue;
+          img.classList.add("img-wait");
+          const done = () => {
+            img.classList.remove("img-wait");
+            img.classList.add("img-fade");
+          };
+          img.addEventListener("load", done, { once: true });
+          img.addEventListener(
+            "error",
+            () => img.classList.remove("img-wait"),
+            {
+              once: true,
+            },
+          );
+        }
+      }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  const favBox = (img) => {
+    const box = document.createElement("span");
+    box.className = "favicon-box";
+    box.append(img);
+    return box;
+  };
   if (!self.__ms) return;
   const captcha = () => import("/s/pow/captcha.js");
   const solveCaptcha = async () => (await captcha()).solveCaptcha();
@@ -1719,10 +1749,8 @@ const isImageUrl = (q) =>
       faviconImg.className = "favicon";
       faviconImg.src = favicon;
       faviconImg.alt = "";
-      faviconImg.onerror = () => {
-        faviconImg.style.display = "none";
-      };
-      sourceDiv.append(faviconImg);
+      faviconImg.onerror = () => faviconImg.parentElement.remove();
+      sourceDiv.append(favBox(faviconImg));
     }
 
     if (sourceName) {
@@ -2061,4 +2089,6 @@ const isImageUrl = (q) =>
       document.querySelectorAll(".tabs .tab")[2].click();
     }
   });
-})();
+};
+if (self.__ms) msRun();
+else self.__msRun = msRun;

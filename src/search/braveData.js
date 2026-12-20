@@ -48,7 +48,73 @@ const evaluate = (node, scope) => {
   }
 };
 
+const SPECIAL = {
+  "-1": undefined,
+  "-3": NaN,
+  "-4": Infinity,
+  "-5": -Infinity,
+  "-6": -0,
+};
+
+const unflatten = (values) => {
+  const done = new Array(values.length);
+  const keep = (i, v) => {
+    done[i] = v;
+    return v;
+  };
+  const get = (i) => {
+    if (i < 0) return SPECIAL[i];
+    if (i in done) return done[i];
+    const v = values[i];
+    if (!v || typeof v !== "object") return keep(i, v);
+    if (!Array.isArray(v)) {
+      const obj = {};
+      done[i] = obj;
+      for (const k in v) obj[k] = get(v[k]);
+      return obj;
+    }
+    if (typeof v[0] !== "string") {
+      const arr = new Array(v.length);
+      done[i] = arr;
+      v.forEach((n, j) => {
+        if (n !== -2) arr[j] = get(n);
+      });
+      return arr;
+    }
+    const [tag, x] = v;
+    if (tag === "Date") return keep(i, new Date(x));
+    if (tag === "BigInt") return keep(i, BigInt(x));
+    if (tag === "RegExp") return keep(i, new RegExp(x, v[2]));
+    if (tag === "Set") {
+      const set = new Set();
+      done[i] = set;
+      for (let j = 1; j < v.length; j++) set.add(get(v[j]));
+      return set;
+    }
+    if (tag === "Map") {
+      const map = new Map();
+      done[i] = map;
+      for (let j = 1; j < v.length; j += 2) map.set(get(v[j]), get(v[j + 1]));
+      return map;
+    }
+    if (tag === "null") {
+      const obj = Object.create(null);
+      done[i] = obj;
+      for (let j = 1; j < v.length; j += 2) obj[v[j]] = get(v[j + 1]);
+      return obj;
+    }
+    return keep(i, null);
+  };
+  return get(0);
+};
+
+export const isBraveJson = (raw) => raw.startsWith('{"type":"data"');
+
 export const braveNodes = (raw) => {
+  if (isBraveJson(raw))
+    return JSON.parse(raw).nodes.map((n) =>
+      n?.type === "data" ? { ...n, data: unflatten(n.data) } : n,
+    );
   const start = raw.indexOf("kit.start(");
   const match = /\bdata:\s*\[/g;
   match.lastIndex = start < 0 ? 0 : start;

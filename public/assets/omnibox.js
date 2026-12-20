@@ -525,8 +525,9 @@ const init = () => {
       .catch(() => {});
 };
 
-if (document.readyState === "loading") {
+if (
+  document.readyState === "loading" &&
+  !document.querySelector(".search-bar input")
+)
   document.addEventListener("DOMContentLoaded", init, { once: true });
-} else {
-  init();
-}
+else init();

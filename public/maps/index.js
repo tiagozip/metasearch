@@ -1,4 +1,4 @@
-(() => {
+const msRun = () => {
   if (!self.__ms) return;
   const ctx = self.__ms.data;
   const urlQuery = new URLSearchParams(window.location.search).get("q") || "";
@@ -872,4 +872,6 @@
     runSearch(initialQuery);
     smartGoto(initialQuery);
   }
-})();
+};
+if (self.__ms) msRun();
+else self.__msRun = msRun;

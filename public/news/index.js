@@ -1,6 +1,30 @@
 import { menuPicker, regionPicker } from "../web/menu.js";
 
-(() => {
+const msRun = () => {
+  new MutationObserver((records) => {
+    for (const { addedNodes } of records)
+      for (const node of addedNodes) {
+        if (node.nodeType !== 1) continue;
+        const imgs =
+          node.tagName === "IMG" ? [node] : node.querySelectorAll("img");
+        for (const img of imgs) {
+          if (img.complete) continue;
+          img.classList.add("img-wait");
+          const done = () => {
+            img.classList.remove("img-wait");
+            img.classList.add("img-fade");
+          };
+          img.addEventListener("load", done, { once: true });
+          img.addEventListener(
+            "error",
+            () => img.classList.remove("img-wait"),
+            {
+              once: true,
+            },
+          );
+        }
+      }
+  }).observe(document.documentElement, { childList: true, subtree: true });
   if (!self.__ms) return;
   const optionsBtn = document.querySelector("#options-btn");
   const optionsPopup = document.querySelector("#options-popup");
@@ -113,10 +137,11 @@ import { menuPicker, regionPicker } from "../web/menu.js";
       faviconImg.className = "news-result-favicon";
       faviconImg.alt = "";
       faviconImg.loading = "lazy";
-      faviconImg.onerror = () => {
-        faviconImg.style.display = "none";
-      };
-      header.append(faviconImg);
+      faviconImg.onerror = () => faviconImg.parentElement.remove();
+      const box = document.createElement("span");
+      box.className = "favicon-box";
+      box.append(faviconImg);
+      header.append(box);
     }
 
     const siteNameSpan = document.createElement("span");
@@ -378,4 +403,6 @@ import { menuPicker, regionPicker } from "../web/menu.js";
       event.preventDefault();
     }
   });
-})();
+};
+if (self.__ms) msRun();
+else self.__msRun = msRun;

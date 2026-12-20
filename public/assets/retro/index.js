@@ -78,6 +78,13 @@ const start = () => {
   theme?.init?.(ctx);
 };
 
-if (document.readyState === "loading")
-  addEventListener("DOMContentLoaded", start);
-else start();
+if (document.readyState === "loading") {
+  let started = false;
+  const go = () => {
+    if (started) return;
+    started = true;
+    start();
+  };
+  addEventListener("DOMContentLoaded", go);
+  document.addEventListener("ms:ready", go);
+} else start();

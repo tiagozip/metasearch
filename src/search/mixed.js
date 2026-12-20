@@ -19,6 +19,7 @@ export default async function search(
       referrerPolicy: "strict-origin-when-cross-origin",
       method: "GET",
       sniffBlockPage: true,
+      data: true,
       attempts,
       clearance,
       safe,

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <script>try{const d=document.documentElement,L=localStorage;const a=L.getItem("ms-accent");if(a)d.style.setProperty("--blue",a);const t = L.getItem("ms-theme"), q = matchMedia("(prefers-color-scheme: light)"), pick = () => (t === "light" ? "light" : t === "dark" || t === "amoled" ? "dark" : q.matches ? "light" : "dark"); d.dataset.theme = pick(); if (t === "amoled") d.dataset.amoled = "";
-        if (L.getItem("ms-contrast") === "1") d.dataset.contrast = ""; if (t !== "light" && t !== "dark" && t !== "amoled") q.addEventListener("change", () => (d.dataset.theme = pick()));const r=L.getItem("ms-retro");if(r&&/^[a-z0-9]+$/.test(r)){d.dataset.retro=r;const k=L.getItem("ms-retro-scheme");d.dataset.scheme=k==="dark"||k==="light"?k:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.write(`<link rel="stylesheet" href="/s/retro/${r}/style.css"><script type="module" src="/s/retro/index.js"><\/script>`)}const m=L.getItem("ms-mascot");if(m&&m!=="teto"){d.dataset.mascot=m;addEventListener("DOMContentLoaded",()=> {const s=`/s/mascots/${m}.webp`,f=document.querySelector("link[rel~=icon]");if(f)f.href=s;document.querySelectorAll('img[src*="teto"]').forEach((i)=> {i.src=s;i.style.objectFit="contain"})})}}catch{}</script>
+        if (L.getItem("ms-contrast") === "1") d.dataset.contrast = ""; if (t !== "light" && t !== "dark" && t !== "amoled") q.addEventListener("change", () => (d.dataset.theme = pick()));const r=L.getItem("ms-retro");if(r&&/^[a-z0-9]+$/.test(r)){d.dataset.retro=r;const k=L.getItem("ms-retro-scheme");d.dataset.scheme=k==="dark"||k==="light"?k:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.write(`<link rel="stylesheet" href="/s/retro/${r}/style.css"><script>import("/s/retro/index.js")<\/script>`)}const m=L.getItem("ms-mascot");if(m&&m!=="teto"){d.dataset.mascot=m;const sw=()=> {const s=`/s/mascots/${m}.webp`,f=document.querySelector("link[rel~=icon]");if(f)f.href=s;document.querySelectorAll('img[src*="teto"]').forEach((i)=> {i.src=s;i.style.objectFit="contain"})};addEventListener("DOMContentLoaded",sw);document.addEventListener("ms:ready",sw)}}catch{}</script>
     <script async data-domain="search.tiago.zip" src="https://palantir.estrogen.delivery/Pn7xQk2.privacy.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
     <title>%%pageTitle%% · maps</title>
@@ -11,6 +11,7 @@
     <link rel="icon" href="/favicon.ico" />
     <meta name="color-scheme" content="dark" />
     <meta name="robots" content="noindex,nofollow" />
+    <link rel="preload" href="/s/@page/maps.js" as="script" />
     <link rel="preload" href="/s/fonts/inter-var-v4.woff2" as="font" type="font/woff2" crossorigin />
     <link href="https://api.mapbox.com/mapbox-gl-js/v3.0.0-beta.1/mapbox-gl.css" rel="stylesheet" />
     <link rel="stylesheet" href="/s/@page/search.css" />
@@ -1091,7 +1092,6 @@
     <div class="mp-lightbox" id="map-lightbox"><img id="map-lightbox-img" alt="" /></div>
 
     <script src="/s/vendor/map.js"></script>
-    <script src="/p/%%jsJwt%%" type="module"></script>
-    <script src="/s/@page/maps.js" type="module"></script>
+    <script src="/s/@page/maps.js"></script>%%data%%<script>document.dispatchEvent(new Event("ms:ready"))</script>%%late%%
   </body>
 </html>

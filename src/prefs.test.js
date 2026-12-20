@@ -48,6 +48,7 @@ test("parseCfg keeps valid settings and drops the rest", () => {
     highlight: false,
     bold: false,
     thumbs: false,
+    loadBar: true,
     imageButton: false,
     wallpaperEffect: "",
     domains: {

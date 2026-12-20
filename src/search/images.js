@@ -29,6 +29,7 @@ export default async function searchImages(
       referrerPolicy: "strict-origin-when-cross-origin",
       method: "GET",
       sniffBlockPage: true,
+      data: true,
       attempts,
       clearance,
       safe,

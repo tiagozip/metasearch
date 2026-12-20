@@ -48,6 +48,8 @@ export async function runSearch({
   region,
   size,
   layout,
+  defer,
+  split = false,
 } = {}) {
   const filters = {
     safe: ["off", "moderate", "strict"].includes(safe) ? safe : undefined,
@@ -130,22 +132,44 @@ export async function runSearch({
   }
 
   const lead = page === 0 && tab === "web" ? web?.[0] : null;
-  await Promise.race([
-    Promise.all([
-      page === 0 && data?.results?.infobox
-        ? enrichEntity(data.results.infobox, warm)
-        : null,
-      lead
-        ? wikiFile(lead)
-            .then((file) => {
-              if (file) data.results.file = file;
-            })
-            .catch(() => {})
-        : null,
-    ]),
-    new Promise((r) => setTimeout(r, 1000)),
+  const t1 = Date.now();
+  const enriching = Promise.all([
+    page === 0 && data?.results?.infobox
+      ? enrichEntity(data.results.infobox, warm)
+      : null,
+    lead
+      ? wikiFile(lead)
+          .then((file) => {
+            if (file) data.results.file = file;
+          })
+          .catch(() => {})
+      : null,
   ]);
+  let settled = false;
+  enriching.then(
+    () => {
+      settled = true;
+    },
+    () => {
+      settled = true;
+    },
+  );
+  defer?.(enriching.catch(() => {}));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await Promise.race([enriching, wait(split ? 40 : 600)]);
+  const box = data?.results?.infobox?.results?.[0];
+  let late;
+  if (split && box && !settled) {
+    box.pending = true;
+    late = Promise.race([enriching.catch(() => {}), wait(4000)]).then(() => ({
+      extract: box.extract,
+      facts: box.facts,
+      site: box.site,
+      sidebar: box.sidebar,
+    }));
+  }
 
+  const enrich = Date.now() - t1;
   const ranked = data?.results?.web?.results;
   if (page === 0 && Array.isArray(ranked) && ranked.length) {
     const domain = (u) => {
@@ -187,6 +211,8 @@ export async function runSearch({
     page,
     engine: used,
     took,
+    timing: { engine: took, enrich },
+    late,
     ...(used !== order[0]
       ? {
           fallback_from: order[0],
