@@ -1620,7 +1620,7 @@ const msRun = () => {
       const descEl = document.createElement("p");
       descEl.className = "infobox-desc";
       descEl.textContent = desc;
-      if (info.ratings.length) {
+      if (info.ratings?.length) {
         const rating = info.ratings[0];
         if (rating.ratingValue) {
           const ratingEl = document.createElement("span");

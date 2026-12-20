@@ -578,7 +578,7 @@ aside {
   }
 
   .tab-filter ~ .engine-chip {
-    margin-left: 0;
+    margin-left: -20px;
   }
 
   .tab-filter + .opt {
@@ -6208,7 +6208,7 @@ body.images-detail-sidebar-open .images-body {
   }
 
   & + .opt {
-    margin-left: 0;
+    margin-left: -20px;
   }
 
   .engine-chip-tip {
