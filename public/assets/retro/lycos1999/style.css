@@ -1355,3 +1355,11 @@
 :root[data-retro="lycos1999"] #options-popup .menu-value-lead {
   display: none;
 }
+
+:root[data-retro="lycos1999"] .rich-result.w input.has-pre {
+  padding-left: 18px !important;
+}
+
+:root[data-retro="lycos1999"] .w-calcf-affix.pre {
+  left: 6px;
+}

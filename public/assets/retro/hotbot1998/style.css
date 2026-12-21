@@ -1562,3 +1562,7 @@
   right: auto;
   transform-origin: top left;
 }
+
+:root[data-retro="hotbot1998"] .tab-filter-menu {
+  border: 1px solid #000;
+}

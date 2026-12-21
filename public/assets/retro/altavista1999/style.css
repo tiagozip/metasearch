@@ -1050,3 +1050,13 @@
 :root[data-retro="altavista1999"] .options-popup .menu-value-lead {
   display: none;
 }
+
+:root[data-retro="altavista1999"]:not([data-page="home"]) .tabs .tab-filter {
+  position: absolute;
+  top: 4px;
+  right: 0;
+}
+
+:root[data-retro="altavista1999"] .tab-filter-menu {
+  border: 1px solid #003399;
+}

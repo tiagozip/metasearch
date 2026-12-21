@@ -508,7 +508,6 @@ aside {
   }
 
   .tab-filter {
-    position: relative;
     align-self: flex-start;
     margin-left: auto;
   }
@@ -556,46 +555,6 @@ aside {
     background-color: var(--surface0);
   }
 
-  .tab-filter-menu {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    margin-top: 4px;
-    z-index: 1000;
-    width: 180px;
-    padding: 6px;
-    border-radius: var(--r-surface);
-    background: var(--bg);
-    box-shadow:
-      var(--lift-2),
-      0 16px 32px -16px rgb(0 0 0 / 0.5);
-    transform-origin: top right;
-    scale: 0.97;
-    translate: 0 -2px;
-    opacity: 0;
-    filter: blur(4px);
-    visibility: hidden;
-    transition:
-      scale var(--duration-base) var(--ease-out),
-      translate var(--duration-base) var(--ease-out),
-      opacity var(--duration-base) var(--ease-out),
-      filter var(--duration-base) var(--ease-out),
-      visibility 0s var(--duration-base);
-  }
-
-  .tab-filter.open .tab-filter-menu {
-    scale: 1;
-    translate: 0 0;
-    opacity: 1;
-    filter: blur(0);
-    visibility: visible;
-    transition:
-      scale var(--duration-slow) var(--ease-out),
-      translate var(--duration-slow) var(--ease-out),
-      opacity var(--duration-slow) var(--ease-out),
-      filter var(--duration-slow) var(--ease-out);
-  }
-
   @media (hover: hover) {
     .tab-filter:not(.open) .tab-filter-btn:hover {
       background-color: var(--surface0);
@@ -626,6 +585,50 @@ aside {
       color: var(--text);
     }
   }
+}
+
+.tab-filter {
+  position: relative;
+}
+
+.tab-filter-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  z-index: 1000;
+  width: 180px;
+  padding: 6px;
+  border-radius: var(--r-surface);
+  background: var(--bg);
+  box-shadow:
+    var(--lift-2),
+    0 16px 32px -16px rgb(0 0 0 / 0.5);
+  transform-origin: top right;
+  scale: 0.97;
+  translate: 0 -2px;
+  opacity: 0;
+  filter: blur(4px);
+  visibility: hidden;
+  transition:
+    scale var(--duration-base) var(--ease-out),
+    translate var(--duration-base) var(--ease-out),
+    opacity var(--duration-base) var(--ease-out),
+    filter var(--duration-base) var(--ease-out),
+    visibility 0s var(--duration-base);
+}
+
+.tab-filter.open .tab-filter-menu {
+  scale: 1;
+  translate: 0 0;
+  opacity: 1;
+  filter: blur(0);
+  visibility: visible;
+  transition:
+    scale var(--duration-slow) var(--ease-out),
+    translate var(--duration-slow) var(--ease-out),
+    opacity var(--duration-slow) var(--ease-out),
+    filter var(--duration-slow) var(--ease-out);
 }
 
 .results-empty {
@@ -16102,6 +16105,7 @@ html:has(.rimg-mode),
 
 .pick-text {
   flex: 1;
+  line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
 }
