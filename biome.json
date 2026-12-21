@@ -12,7 +12,8 @@
       "!src/bangs-data.json",
       "!public/assets/vendor",
       "!public/assets/undyne/ort*.mjs",
-      "!public/**/*.html"
+      "!public/**/*.html",
+      "!src/**/fixtures"
     ]
   },
   "linter": {

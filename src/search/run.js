@@ -2,6 +2,7 @@ import { parseQuery } from "../query.js";
 import searchBing from "./bing.js";
 import searchBrowserbase from "./browserbase.js";
 import searchDdg from "./ddg.js";
+import { siteOf } from "./domain.js";
 import searchExa from "./exa.js";
 import searchImages, { IMG_LAYOUTS, IMG_SIZES } from "./images.js";
 import searchKagiWeb from "./kagi.js";
@@ -186,7 +187,12 @@ export async function runSearch({
     };
     const host = (r) =>
       (r.meta_url?.hostname || domain(r.url)).replace(/^www\./, "");
-    const depth = (r) => (r.meta_url?.path || "").length;
+    const depth = (r) =>
+      r.display_url
+        ? r.display_url.split(" › ").slice(1).join("/").length
+        : URL.canParse(r.url)
+          ? new URL(r.url).pathname.length - 1
+          : 0;
     const site = domain(data.results.infobox?.results?.[0]?.site || "");
     let official = -1;
     if (site)
@@ -200,7 +206,7 @@ export async function runSearch({
     const head = [];
     const tail = [];
     for (const r of ranked) {
-      const d = host(r).split(".").slice(-2).join(".");
+      const d = siteOf(host(r));
       seen[d] = (seen[d] || 0) + 1;
       (seen[d] > 2 && head.length < 10 ? tail : head).push(r);
     }

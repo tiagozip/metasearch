@@ -1,3 +1,5 @@
+import { decodeEntities } from "./entities.js";
+
 const ENDPOINT = "https://translate-pa.googleapis.com/v1/translateHtml";
 const API_KEY = "AIzaSyATBXajvzQLTDHEQbcpq0Ihe0vWDHmO520";
 
@@ -16,21 +18,7 @@ const escapeHtml = (s) =>
     .replaceAll(">", "&gt;")
     .replaceAll("\n", "<br>");
 
-const NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-
-const unescapeHtml = (s) =>
-  s
-    .replace(/<br\s*\/?>\s?/gi, "\n")
-    .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, ref) => {
-      if (ref[0] === "#") {
-        const cp =
-          ref[1] === "x" || ref[1] === "X"
-            ? parseInt(ref.slice(2), 16)
-            : parseInt(ref.slice(1), 10);
-        return Number.isFinite(cp) ? String.fromCodePoint(cp) : m;
-      }
-      return NAMED[ref.toLowerCase()] ?? m;
-    });
+const unescapeHtml = (s) => decodeEntities(s.replace(/<br\s*\/?>\s?/gi, "\n"));
 
 export async function enrichTranslation(text, sourceLang, targetLang) {
   const params = new URLSearchParams({

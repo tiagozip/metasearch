@@ -1,8 +1,3 @@
-const MAPBOX_TOKEN =
-  "pk.eyJ1IjoiY2hyaXN3aG9uZ21hcGJveCIsImEiOiJjbDl6bzJ6N3EwMGczM3BudjZmbm5yOXFnIn0.lPhc5Z5H3byF_gf_Jz48Ug";
-
-const MAPBOX_REFERER = "https://labs.mapbox.com/";
-
 const httpUrl = (u) => {
   if (typeof u !== "string" || !u.trim()) return null;
   const full = /^[a-z][a-z0-9+.-]*:/i.test(u)
@@ -93,32 +88,44 @@ function rerankByQueryContext(results, query) {
   return scored.sort((a, b) => b.hits - a.hits || a.i - b.i).map((s) => s.r);
 }
 
-export async function mapboxSearch(q, proximity) {
-  const url = new URL("https://api.mapbox.com/search/searchbox/v1/forward");
+export const parsePhoton = (data) => {
+  const seen = new Set();
+  return (data?.features || []).flatMap((f) => {
+    const p = f.properties || {};
+    const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+    const name = p.name || street;
+    const place = [
+      ...new Set([p.name ? street : "", p.city, p.state, p.country]),
+    ]
+      .filter((part) => part && part !== name)
+      .join(", ");
+    const id = `${name}|${place}`;
+    if (!name || !f.geometry?.coordinates || seen.has(id)) return [];
+    seen.add(id);
+    return [{ name, place, coords: f.geometry.coordinates }];
+  });
+};
+
+export async function placeSearch(q, lat, lng) {
+  const url = new URL("https://photon.komoot.io/api/");
   url.searchParams.set("q", q);
   url.searchParams.set("limit", "8");
-  url.searchParams.set("language", "en");
-  url.searchParams.set("access_token", MAPBOX_TOKEN);
-  if (proximity) url.searchParams.set("proximity", proximity);
-
-  const r = await fetchWithTimeout(
-    url,
-    {
-      headers: { Referer: MAPBOX_REFERER, "User-Agent": BROWSER_UA },
-    },
-    4000,
-  );
-  if (!r.ok) return [];
-  const data = await r.json();
-  const mapped = (data.features || []).map((f) => ({
-    id: f.properties?.mapbox_id || f.id || "",
-    name: f.properties?.name || "",
-    place: f.properties?.place_formatted || "",
-    full: f.properties?.full_address || f.properties?.place_formatted || "",
-    type: f.properties?.feature_type || "",
-    coords: f.geometry?.coordinates || null,
-  }));
-  return rerankByQueryContext(mapped, q);
+  url.searchParams.set("lang", "en");
+  if (Number.isFinite(lat) && Number.isFinite(lng)) {
+    url.searchParams.set("lat", lat);
+    url.searchParams.set("lon", lng);
+  }
+  try {
+    const r = await fetchWithTimeout(
+      url,
+      { headers: { "User-Agent": "metasearch/1.0" } },
+      4000,
+    );
+    if (!r.ok) return null;
+    return rerankByQueryContext(parsePhoton(await r.json()), q);
+  } catch {
+    return null;
+  }
 }
 
 function haversineMeters(a, b) {

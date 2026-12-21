@@ -57,8 +57,16 @@ function resolveLens(lens) {
       ? LENSES[lens.toLowerCase()]
       : null;
   }
-  if (typeof lens === "object") return lens;
-  return null;
+  if (typeof lens !== "object") return null;
+  const strings = (v) =>
+    [v].flat().filter((s) => typeof s === "string" && s.trim());
+  return {
+    includeSites: strings(lens.includeSites),
+    excludeSites: strings(lens.excludeSites),
+    includeKeywords: strings(lens.includeKeywords),
+    excludeKeywords: strings(lens.excludeKeywords),
+    ...(typeof lens.filetype === "string" ? { filetype: lens.filetype } : {}),
+  };
 }
 
 function stripFirstResult(raw) {
@@ -87,7 +95,7 @@ function takeTabBang(q) {
     if (t[0] === "!" && t.length > 1) name = t.slice(1).toLowerCase();
     else if (t.endsWith("!") && t.length > 1)
       name = t.slice(0, -1).toLowerCase();
-    if (!name || !TAB_BANGS[name]) continue;
+    if (!name || !Object.hasOwn(TAB_BANGS, name)) continue;
     const rest = [...tokens.slice(0, i), ...tokens.slice(i + 1)]
       .join(" ")
       .trim();
@@ -142,14 +150,15 @@ function parseOperators(raw) {
 
 function buildEngineQuery(terms, operators, lens) {
   const parts = [];
+  const quoted = (v) => (/\s/.test(v) ? `"${v}"` : v);
   for (const q of operators.quotes) parts.push(`"${q}"`);
   parts.push(...terms);
   for (const t of operators.include) parts.push(`+${t}`);
   for (const t of operators.exclude) parts.push(`-${t}`);
-  for (const s of operators.site) parts.push(`site:${s}`);
-  for (const f of operators.filetype) parts.push(`filetype:${f}`);
-  for (const t of operators.intitle) parts.push(`intitle:${t}`);
-  for (const u of operators.inurl) parts.push(`inurl:${u}`);
+  for (const s of operators.site) parts.push(`site:${quoted(s)}`);
+  for (const f of operators.filetype) parts.push(`filetype:${quoted(f)}`);
+  for (const t of operators.intitle) parts.push(`intitle:${quoted(t)}`);
+  for (const u of operators.inurl) parts.push(`inurl:${quoted(u)}`);
 
   const includeSites = lens?.includeSites || [];
   const excludeSites = lens?.excludeSites || [];

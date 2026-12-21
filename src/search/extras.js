@@ -1,3 +1,4 @@
+import { decodeEntities } from "../entities.js";
 import { emptyResults } from "./shape.js";
 
 export const UA =
@@ -13,24 +14,7 @@ const FORUMS =
   /(^|\.)(reddit\.com|stackoverflow\.com|stackexchange\.com|superuser\.com|serverfault\.com|askubuntu\.com|quora\.com|news\.ycombinator\.com|lemmy\.world)$/;
 export const TIME = { pd: 1, pw: 7, pm: 30, py: 365 };
 
-const ENTITIES = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-};
-
-export const decode = (s = "") =>
-  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
-    if (e[0] !== "#") return ENTITIES[e.toLowerCase()] ?? m;
-    const code =
-      e[1].toLowerCase() === "x"
-        ? Number.parseInt(e.slice(2), 16)
-        : Number(e.slice(1));
-    return Number.isNaN(code) ? m : String.fromCodePoint(code);
-  });
+export const decode = decodeEntities;
 
 export const escapeHtml = (s) =>
   s.replace(
@@ -247,8 +231,8 @@ export const parseYouTube = (html) => {
 const relAge = (date) => {
   const mins = Math.round((Date.now() - date.getTime()) / 60000);
   if (Number.isNaN(mins)) return null;
-  if (mins < 60)
-    return `${Math.max(mins, 1)} minute${mins === 1 ? "" : "s"} ago`;
+  if (mins < 2) return "1 minute ago";
+  if (mins < 60) return `${mins} minutes ago`;
   const hours = Math.round(mins / 60);
   if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
   const days = Math.round(hours / 24);

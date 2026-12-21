@@ -27,17 +27,29 @@ const getJson = async (url) => {
   return res.json();
 };
 
-const fmtDate = (time, precision) => {
-  const m = /^[+-]?(\d+)-(\d\d)-(\d\d)/.exec(time || "");
+export const fmtDate = (time, precision) => {
+  const m = /^([+-]?)0*(\d+)-(\d\d)-(\d\d)/.exec(time || "");
   if (!m) return "";
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-  if (precision <= 9) return m[1];
-  return d.toLocaleDateString("en-GB", {
+  const year = Number(m[2]);
+  const era = m[1] === "-" ? " BC" : "";
+  if (precision === 7) {
+    const century = Math.ceil(year / 100);
+    const teen = century % 100 > 10 && century % 100 < 14;
+    const suffix = (!teen && ["", "st", "nd", "rd"][century % 10]) || "th";
+    return `${century}${suffix} century${era}`;
+  }
+  if (precision < 7) return "";
+  if (precision === 8) return `${Math.floor(year / 10) * 10}s${era}`;
+  if (precision === 9) return `${year}${era}`;
+  const d = new Date(0);
+  d.setUTCFullYear(year, Number(m[3]) - 1, Number(m[4]));
+  const date = d.toLocaleDateString("en-GB", {
     day: precision >= 11 ? "numeric" : undefined,
     month: "long",
     year: "numeric",
     timeZone: "UTC",
   });
+  return `${date}${era}`;
 };
 
 const yearsBetween = (a, b) => {
@@ -50,15 +62,15 @@ const yearsBetween = (a, b) => {
   return age >= 0 && age < 130 ? age : null;
 };
 
-const compute = async (lang, rawTitle, summaryPromise) => {
+const compute = async (lang, rawTitle) => {
   const info = {};
+  let complete = false;
   const title = encodeURIComponent(decodeURIComponent(rawTitle));
   try {
     const [summary, ent] = await Promise.all([
-      summaryPromise ||
-        getJson(
-          `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${title}`,
-        ),
+      getJson(
+        `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${title}`,
+      ),
       getJson(
         `https://www.wikidata.org/w/api.php?action=wbgetentities&sites=${lang}wiki&titles=${title}&normalize=1&redirects=yes&props=claims&format=json`,
       ),
@@ -140,8 +152,9 @@ const compute = async (lang, rawTitle, summaryPromise) => {
       }
     }
     if (facts.length) info.facts = facts;
+    complete = true;
   } catch {}
-  return info;
+  return { info, complete };
 };
 
 const memo = new Map();
@@ -149,9 +162,9 @@ const key = (lang, title) =>
   `${lang}:${decodeURIComponent(title).replaceAll(" ", "_")}`;
 const cacheUrl = (k) =>
   `https://wiki-cache.metasearch.internal/v1/${encodeURIComponent(k)}`;
-const remember = (k, info) => {
+const remember = (k, { info, complete }) => {
   if (memo.size > 500) memo.clear();
-  if (info.facts || info.extract) {
+  if (complete && (info.facts || info.extract)) {
     memo.set(k, info);
     globalThis.caches?.default
       ?.put(
@@ -190,7 +203,7 @@ export function warmEntity(query, lang = "en") {
       if (known) return { k, info: Promise.resolve(known) };
       return {
         k,
-        info: compute(lang, title).then((info) => remember(k, info)),
+        info: compute(lang, title).then((found) => remember(k, found)),
       };
     })
     .catch(() => null);

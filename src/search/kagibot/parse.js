@@ -1,16 +1,4 @@
-export function decodeEntities(s) {
-  return String(s || "")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;|&apos;/g, "'")
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) =>
-      String.fromCharCode(Number.parseInt(h, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
-}
+import { decodeEntities } from "../../entities.js";
 
 function cleanText(s) {
   return decodeEntities(String(s || "").replace(/<[^>]+>/g, ""))
@@ -53,8 +41,7 @@ function matchTitleLink(html) {
 function bestSnippet(html) {
   const texts = [];
   const re = /class="[^"]*__sri-desc[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
-  let m;
-  while ((m = re.exec(html))) {
+  for (const m of html.matchAll(re)) {
     const text = cleanText(
       m[1]
         .replace(/<span[^>]*__sri-time[^>]*>[\s\S]*?<\/span>/gi, " ")
@@ -103,8 +90,7 @@ function extractJsonResults(html, results, seen) {
     } catch {}
     const objRe =
       /\{\s*"(?:t|url|title)"\s*:[\s\S]*?"(?:url|title|snippet|description)"\s*:[\s\S]*?\}/g;
-    let m;
-    while ((m = objRe.exec(body))) {
+    for (const m of body.matchAll(objRe)) {
       try {
         candidates.push(JSON.parse(m[0]));
       } catch {}

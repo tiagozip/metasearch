@@ -130,7 +130,6 @@
   border-radius: 0;
   margin: 1px;
   height: 20px;
-  line-height: 20px;
   padding: 0 0.2em;
   font:
     13.333px Arial,
@@ -161,7 +160,6 @@
   scale: 1;
   width: auto;
   height: 20px;
-  line-height: 18px;
   margin: 1px 0;
   padding: 0 3px 2px;
   border: 0;

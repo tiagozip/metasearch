@@ -130,7 +130,9 @@
 }
 
 :root[data-retro="yahoo2005"] .y-tabs em {
-  font: 78% / 1.2em verdana;
+  font:
+    78% / 1.2em verdana,
+    sans-serif;
   font-style: italic;
 }
 
@@ -194,7 +196,9 @@
 
 :root[data-retro="yahoo2005"] .retro-footer {
   text-align: center;
-  font: 78% / 1.2em arial;
+  font:
+    78% / 1.2em arial,
+    sans-serif;
   margin: 20px 0;
   clear: both;
 }
@@ -240,7 +244,9 @@
 
 :root[data-retro="yahoo2005"][data-page="home"] .y-label {
   display: block;
-  font: italic bold 78% / 1.2em verdana;
+  font:
+    italic bold 78% / 1.2em verdana,
+    sans-serif;
   text-align: left;
 }
 
@@ -269,7 +275,9 @@
 :root[data-retro="yahoo2005"][data-page="home"] .y-side a {
   display: block;
   white-space: nowrap;
-  font: 78% / 1.2em verdana;
+  font:
+    78% / 1.2em verdana,
+    sans-serif;
 }
 
 :root[data-retro="yahoo2005"][data-page="home"] .y-try {
@@ -280,7 +288,9 @@
 
 :root[data-retro="yahoo2005"][data-page="home"] .y-try em {
   color: #f90;
-  font: bold 80% arial;
+  font:
+    bold 80% arial,
+    sans-serif;
 }
 
 :root[data-retro="yahoo2005"][data-page="home"] header .links {
@@ -331,7 +341,9 @@
 }
 
 :root[data-retro="yahoo2005"]:not([data-page="home"]) .y-side {
-  font: 78% / 1.2em verdana;
+  font:
+    78% / 1.2em verdana,
+    sans-serif;
   margin-left: 8px;
   white-space: nowrap;
 }
@@ -374,13 +386,17 @@
 
 :root[data-retro="yahoo2005"] .retro-stats h2 {
   margin: 0;
-  font: bold 100% arial;
+  font:
+    bold 100% arial,
+    sans-serif;
   color: #000;
 }
 
 :root[data-retro="yahoo2005"] .retro-stats p {
   margin: 0;
-  font: 78% / 1.2em verdana;
+  font:
+    78% / 1.2em verdana,
+    sans-serif;
   color: #000;
 }
 
@@ -531,7 +547,9 @@
 
 :root[data-retro="yahoo2005"] #loading-indicator {
   color: #666;
-  font: 78% verdana;
+  font:
+    78% verdana,
+    sans-serif;
 }
 
 :root[data-retro="yahoo2005"][data-page="images"] #results-all,

@@ -131,3 +131,30 @@ test("negated operators stay negated in the engine query", () => {
   );
   expect(parseQuery("foo.site:bar").engineQuery).toBe("foo.site:bar");
 });
+
+test("bangs match in any case and leave the rest of the query alone", () => {
+  expect(checkBang("!R cats")).toBe("https://www.reddit.com/search?q=cats");
+  expect(checkBang("cats $& !r")).toBe(
+    "https://www.reddit.com/search?q=cats%20%24%26",
+  );
+  expect(checkBang("!constructor cats")).toBeUndefined();
+});
+
+test("words that name object properties aren't tab bangs", () => {
+  const p = parseQuery("java constructor!");
+  expect(p.tab).toBe(null);
+  expect(p.query).toBe("java constructor!");
+});
+
+test("quoted operator values keep their quotes", () => {
+  expect(parseQuery('x intitle:"foo bar"').engineQuery).toBe(
+    'x intitle:"foo bar"',
+  );
+});
+
+test("malformed lens fields are dropped", () => {
+  const { engineQuery } = parseQuery("cats", {
+    lens: { includeSites: "reddit.com", excludeSites: 5, filetype: {} },
+  });
+  expect(engineQuery).toBe("cats site:reddit.com");
+});

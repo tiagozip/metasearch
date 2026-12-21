@@ -15417,12 +15417,12 @@ html:has(.rimg-mode),
   }
 }
 
-.result.youtube-featured.embedded-result {
+.result.embedded-result {
   flex-direction: column;
   gap: 0;
-  margin-top: 0;
+  margin: 0 0 10px;
   padding: 0;
-  border-top: 1px solid var(--surface0);
+  border: 1px solid var(--surface0);
   border-radius: 10px;
   overflow: hidden;
 }

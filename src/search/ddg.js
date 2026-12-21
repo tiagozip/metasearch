@@ -8,6 +8,7 @@ import {
   strongOnly,
   text,
 } from "./extras.js";
+import { ddgRegion } from "./regions.js";
 
 const TIME = { pd: "d", pw: "w", pm: "m", py: "y" };
 const SAFE = { strict: "1", moderate: "-1", off: "-2" };
@@ -65,10 +66,7 @@ export default async function searchDdg(
   { safe, time, region } = {},
 ) {
   const params = new URLSearchParams({ q: query });
-  params.set(
-    "kl",
-    region && region !== "all" ? `${region.toLowerCase()}-en` : "wt-wt",
-  );
+  params.set("kl", ddgRegion(region));
   params.set("kp", SAFE[safe] || SAFE.moderate);
   if (TIME[time]) params.set("df", TIME[time]);
   if (page > 0) {

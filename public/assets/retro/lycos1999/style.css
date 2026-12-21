@@ -183,7 +183,6 @@
   width: 84px !important;
   height: 20px !important;
   margin-left: 4px;
-  width: 84px;
   background: url(/s/retro/lycos1999/ggi.png) no-repeat !important;
   border: 0 !important;
   cursor: pointer;
@@ -819,12 +818,12 @@
 :root[data-retro="lycos1999"] .news-section > h3 {
   all: unset;
   display: block;
-  font-size: 0 !important;
   font:
     bold 11px Verdana,
     Arial,
     Geneva,
     sans-serif;
+  font-size: 0 !important;
   color: #900;
   margin: 0 0 4px;
 }

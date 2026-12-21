@@ -197,6 +197,8 @@ const msRun = () => {
     e.preventDefault();
     const q = input.value.trim();
     if (!q) return;
+    clearTimeout(searchTimer);
+    searchSeq++;
     suggestionsEl.classList.remove("open");
     if (activeIdx >= 0 && currentSuggestions[activeIdx]) {
       selectSuggestion(currentSuggestions[activeIdx]);
@@ -244,11 +246,7 @@ const msRun = () => {
       const coord = [c.lng, c.lat];
 
       const token = galileoEncode(
-        JSON.stringify([
-          coord[0],
-          btoa(q.trim()).split("").reverse().join(""),
-          coord[1],
-        ]),
+        JSON.stringify([coord[0], galileoEncodeName(q.trim()), coord[1]]),
       );
 
       const r = await fetch("/m", {
@@ -261,7 +259,9 @@ const msRun = () => {
       });
       if (seq !== searchSeq) return;
       const data = await r.json();
-      currentSuggestions = data.suggestions || [];
+      currentSuggestions = (data.suggestions || []).map(
+        ([coords, name, place]) => ({ coords, name, place }),
+      );
       activeIdx = -1;
       renderSuggestions();
     } catch (err) {
@@ -277,13 +277,6 @@ const msRun = () => {
     }
     currentSuggestions.forEach((s) => {
       const el = document.createElement("div");
-      s = {
-        coords: s[0],
-        name: s[1],
-        place: s[2],
-        poi: s[3],
-      };
-
       el.className = "map-sug";
       el.innerHTML = `
         <div class="ic">

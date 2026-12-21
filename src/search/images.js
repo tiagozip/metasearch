@@ -1,6 +1,6 @@
+import { decodeEntities } from "../entities.js";
 import braveData from "./braveData.js";
 import braveFetch from "./braveFetch.js";
-import { decodeEntities } from "./kagibot/parse.js";
 import markCloaked from "./uncloak.js";
 
 export const IMG_SIZES = ["small", "medium", "large"];

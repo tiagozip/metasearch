@@ -53,7 +53,7 @@ const templates = {
 
 const minifyHtml = async (html) => {
   const kept = [];
-  const keep = (text) => `\u0000${kept.push(text) - 1}\u0000`;
+  const keep = (text) => `\uE000${kept.push(text) - 1}\uE000`;
   const blocks = [];
   html.replace(
     /(<script\b[^>]*>)([\s\S]*?)(<\/script>)|(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
@@ -99,7 +99,7 @@ const minifyHtml = async (html) => {
         ? m
         : "><";
     })
-    .replace(/\u0000(\d+)\u0000/g, (_, n) => kept[n])
+    .replace(/\uE000(\d+)\uE000/g, (_, n) => kept[n])
     .trim();
 };
 

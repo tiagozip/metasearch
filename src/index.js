@@ -5,6 +5,7 @@ import { jwtVerify, SignJWT } from "jose";
 import { ImageResponse } from "takumi-js/response";
 import brandIcons from "../public/assets/widgets/brand-icons.js";
 import { coloCity } from "./colos.js";
+import { decodeEntities } from "./entities.js";
 import { decode } from "./galileo.js";
 import { handleMessage } from "./mcp.js";
 import { cfgScript, cookieSafe, parseCfg, parseLens, TIMES } from "./prefs.js";
@@ -14,7 +15,6 @@ import { getChallenge, redeem } from "./search/bravePow.js";
 import { IMG_LAYOUTS, IMG_SIZES } from "./search/images.js";
 import { imageMeta } from "./search/imgmeta.js";
 import * as maps from "./search/maps.js";
-import searchMixed from "./search/mixed.js";
 import {
   fetchImage,
   IMAGE_MAX,
@@ -107,6 +107,25 @@ const limited = async (limiter, request) => {
   })();
   const { success } = await limiter.limit({ key });
   return !success;
+};
+
+const readPlaceToken = (body, headers) => {
+  if (headers["x-galileo-hint"] !== "73G8yHKfX2bZqNwDLe6g2NYnyeHJXTFV")
+    return null;
+  try {
+    const [lng, name, lat] = JSON.parse(decode(body[0]));
+    const bytes = Uint8Array.from(
+      atob(name.split("").reverse().join("")),
+      (c) => c.charCodeAt(0),
+    );
+    return {
+      q: new TextDecoder().decode(bytes).trim(),
+      lat: Number(lat),
+      lng: Number(lng),
+    };
+  } catch {
+    return null;
+  }
 };
 
 const apiSearch = async (payload, origin) => {
@@ -319,10 +338,20 @@ export default new Elysia({ adapter: CloudflareAdapter })
       "search";
 
     let web = [];
+    let failed = false;
     try {
-      const data = await searchMixed(q);
+      const data = await runSearch({
+        query: q,
+        engines: engineOrder("brave"),
+        db: env.KAGI_DB,
+        relaySecret: env.RIMG_RELAY_SECRET,
+        clearance: braveClearance(),
+      });
       web = data?.results?.web?.results || [];
-    } catch {}
+      failed = Boolean(data?.search_error);
+    } catch {
+      failed = true;
+    }
 
     const strip = (s) =>
       (s || "")
@@ -599,7 +628,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
     return new ImageResponse(tree, {
       width: 1200,
       height: 630,
-      headers: { "cache-control": CACHE.day },
+      headers: { "cache-control": failed ? "no-store" : CACHE.day },
     });
   })
   .get("/about", async () => {
@@ -719,7 +748,11 @@ export default new Elysia({ adapter: CloudflareAdapter })
     }
     return out;
   })
-  .get("/suggest", async ({ query, set }) => {
+  .get("/suggest", async ({ query, set, request }) => {
+    if (await limited(env.THUMB_LIMIT, request)) {
+      set.status = 429;
+      return { suggestions: [] };
+    }
     const q = (query?.q || "").toString().replaceAll("\n", " ").trim();
 
     set.headers["content-type"] = "application/json";
@@ -865,7 +898,11 @@ export default new Elysia({ adapter: CloudflareAdapter })
       ...(e?.didYouMean && { didYouMean: e.didYouMean }),
     };
   })
-  .get("/tts", async ({ query, set }) => {
+  .get("/tts", async ({ query, set, request }) => {
+    if (await limited(env.META_LIMIT, request)) {
+      set.status = 429;
+      return { error: "slow down" };
+    }
     const text = (query?.q || "").trim();
     const lang = query?.tl || "";
     if (!text || text.length > 200) {
@@ -898,15 +935,19 @@ export default new Elysia({ adapter: CloudflareAdapter })
       },
     });
   })
-  .get("/dict/:word", async ({ set, params }) => {
-    const word = decodeURIComponent(params.word || "").trim();
+  .get("/dict/:word", async ({ set, params, request }) => {
+    if (await limited(env.META_LIMIT, request)) {
+      set.status = 429;
+      return { error: "slow down" };
+    }
+    let word = "";
+    try {
+      word = decodeURIComponent(params.word || "").trim();
+    } catch {}
     if (!/^[a-z'’ -]{1,40}$/i.test(word)) {
       set.status = 400;
       return { error: "invalid word" };
     }
-
-    set.headers["content-type"] = "application/json";
-    set.headers["cache-control"] = CACHE.day;
 
     let resp;
     try {
@@ -919,9 +960,14 @@ export default new Elysia({ adapter: CloudflareAdapter })
       return { error: "dictionary fetch failed" };
     }
 
-    if (!resp.ok) {
+    if (resp.status === 404) {
       set.status = 404;
+      set.headers["cache-control"] = CACHE.day;
       return { error: "no definition found" };
+    }
+    if (!resp.ok) {
+      set.status = 502;
+      return { error: "dictionary fetch failed" };
     }
     return new Response(resp.body, {
       headers: {
@@ -1158,7 +1204,16 @@ export default new Elysia({ adapter: CloudflareAdapter })
       cf: { cacheTtl: 86400, cacheEverything: true },
       signal: AbortSignal.timeout(6000),
     })
-      .then((r) => (r.ok ? r.text() : ""))
+      .then(async (r) => {
+        if (!r.ok || !r.body) return "";
+        const decoder = new TextDecoder();
+        let head = "";
+        for await (const chunk of r.body) {
+          head += decoder.decode(chunk, { stream: true });
+          if (head.length > 1_500_000) break;
+        }
+        return head;
+      })
       .catch(() => "");
     const meta = (name) =>
       html.match(
@@ -1421,7 +1476,11 @@ export default new Elysia({ adapter: CloudflareAdapter })
       lon: place.longitude,
     };
   })
-  .get("/fx/:base", async ({ set, params }) => {
+  .get("/fx/:base", async ({ set, params, request }) => {
+    if (await limited(env.META_LIMIT, request)) {
+      set.status = 429;
+      return { error: "slow down" };
+    }
     const base = (params.base || "").toUpperCase();
     if (!/^[A-Z]{3}$/.test(base)) {
       set.status = 400;
@@ -1650,11 +1709,12 @@ export default new Elysia({ adapter: CloudflareAdapter })
     const encoder = new TextEncoder();
     const put = (text) => writer.write(encoder.encode(text));
     const cookie = request.headers.get("cookie");
+    const slowDown = await limited(env.API_LIMIT, request);
     const streaming = (async () => {
       try {
         await put(shell);
         let out;
-        if (await limited(env.API_LIMIT, request))
+        if (slowDown)
           out = {
             data: {
               data: { results: {}, search_error: "slow down" },
@@ -1689,7 +1749,8 @@ export default new Elysia({ adapter: CloudflareAdapter })
     return new Response(readable, {
       headers: {
         "content-type": "text/html; charset=utf-8",
-        "cache-control": cfg ? "no-store" : CACHE.short,
+        "cache-control": cfg || slowDown ? "no-store" : "private, max-age=300",
+        vary: "cookie",
         link: `</s/fonts/inter-var-v4.woff2>; rel="preload"; as="font"; crossorigin`,
         "x-content-type-options": "nosniff",
         ...(new URL(request.url).hostname === "localhost"
@@ -1727,8 +1788,6 @@ export default new Elysia({ adapter: CloudflareAdapter })
       set.status = 400;
       return { error: "not a genius lyrics url" };
     }
-
-    set.headers["cache-control"] = CACHE.day;
 
     let resp;
     try {
@@ -1809,38 +1868,18 @@ export default new Elysia({ adapter: CloudflareAdapter })
 
     await rewriter.transform(resp).text();
 
-    const namedEntities = {
-      amp: "&",
-      lt: "<",
-      gt: ">",
-      quot: '"',
-      apos: "'",
-      nbsp: " ",
-    };
-    const decode = (s) =>
-      s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, ref) => {
-        if (ref[0] === "#") {
-          const cp =
-            ref[1] === "x" || ref[1] === "X"
-              ? parseInt(ref.slice(2), 16)
-              : parseInt(ref.slice(1), 10);
-          return Number.isFinite(cp) ? String.fromCodePoint(cp) : m;
-        }
-        return namedEntities[ref.toLowerCase()] ?? m;
-      });
-
-    const lyrics = decode(state.sections.join("\n\n"))
+    const lyrics = decodeEntities(state.sections.join("\n\n"))
       .replace(/[ \t]+\n/g, "\n")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
 
     let title = "";
     let artist = "";
-    const cleaned = decode(state.docTitle)
+    const cleaned = decodeEntities(state.docTitle)
       .replace(/\s*\|\s*Genius.*$/i, "")
       .replace(/\s*Lyrics?\s*$/i, "")
       .trim();
-    for (const s of [decode(state.ogTitle), cleaned]) {
+    for (const s of [decodeEntities(state.ogTitle), cleaned]) {
       if (!s) continue;
       const m = s.match(/^(.+?)\s+[–—-]\s+(.+)$/);
       if (m) {
@@ -1856,6 +1895,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
       return { error: "no lyrics" };
     }
 
+    set.headers["cache-control"] = CACHE.day;
     return { title, artist, image: state.ogImage, lyrics };
   })
   .get("/q", async ({ query, set, request }) => {
@@ -2313,59 +2353,30 @@ export default new Elysia({ adapter: CloudflareAdapter })
     return result;
   })
   .post("/m", async ({ body, set, headers, request }) => {
+    set.headers["cache-control"] = "no-store";
     if (await limited(env.API_LIMIT, request)) {
       set.status = 429;
       return { suggestions: [] };
     }
-    const [token] = body;
+    const place = readPlaceToken(body, headers);
+    if (!place?.q) return { suggestions: [] };
 
-    if (headers["x-galileo-hint"] !== "73G8yHKfX2bZqNwDLe6g2NYnyeHJXTFV")
+    const found = await maps.placeSearch(place.q, place.lat, place.lng);
+    if (!found) {
+      set.status = 502;
       return { suggestions: [] };
-
-    const [long, _q, lat] = JSON.parse(decode(token));
-    const q = atob(_q.split("").reverse().join(""));
-
-    set.headers["content-type"] = "application/json";
-    set.headers["cache-control"] = CACHE.tts;
-    if (!q) return { suggestions: [] };
-
-    const suggestions = (await maps.mapboxSearch(q, [lat, long])).map(
-      (suggestion) => [
-        suggestion.coords,
-        suggestion.name,
-        suggestion.place,
-        suggestion.poi,
-      ],
-    );
-
-    return { suggestions };
+    }
+    return { suggestions: found.map((s) => [s.coords, s.name, s.place]) };
   })
   .post("/d", async ({ body, set, headers, request }) => {
     if (await limited(env.API_LIMIT, request)) {
       set.status = 429;
       return { name: "", lat: 0, lng: 0, place: null };
     }
-    const [token] = body;
+    const place = readPlaceToken(body, headers);
+    if (!place) return { name: "", lat: 0, lng: 0, place: null };
+    const { q, lat, lng } = place;
 
-    if (headers["x-galileo-hint"] !== "73G8yHKfX2bZqNwDLe6g2NYnyeHJXTFV") {
-      return { name: "", lat: 0, lng: 0, place: null };
-    }
-
-    let lng, lat, q;
-    try {
-      const [_lng, _q, _lat] = JSON.parse(decode(token));
-      lng = Number(_lng);
-      lat = Number(_lat);
-      q = new TextDecoder().decode(
-        Uint8Array.from(atob(_q.split("").reverse().join("")), (c) =>
-          c.charCodeAt(0),
-        ),
-      );
-    } catch {
-      return { name: "", lat: 0, lng: 0, place: null };
-    }
-
-    set.headers["content-type"] = "application/json";
     set.headers["cache-control"] = CACHE.short;
     if (!q || !Number.isFinite(lat) || !Number.isFinite(lng)) {
       return { name: q || "", lat: lat || 0, lng: lng || 0, place: null };

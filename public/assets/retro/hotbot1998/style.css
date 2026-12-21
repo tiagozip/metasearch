@@ -1052,12 +1052,12 @@
 :root[data-retro="hotbot1998"] .news-section > h3 {
   all: unset;
   display: block;
-  font-size: 0 !important;
   font:
     bold 11px Verdana,
     Arial,
     Geneva,
     sans-serif;
+  font-size: 0 !important;
   color: #f00;
   margin: 0 0 4px;
 }

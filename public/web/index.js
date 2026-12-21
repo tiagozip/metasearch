@@ -1,8 +1,14 @@
 import { menuPicker, regionPicker } from "../web/menu.js";
+import { targetUrl } from "../web/target.js";
 
 const msRun = () => {
   if (!self.__ms) return;
-  let isLoading, hasHadWebResult, firstWebThumb, spotifyShown;
+  let isLoading,
+    hasHadWebResult,
+    firstWebThumb,
+    spotifyShown,
+    videoShown,
+    ipShown;
   let webCount = 0;
   const currentQuery = new URLSearchParams(window.location.search).get("q");
 
@@ -53,12 +59,6 @@ const msRun = () => {
       if (Object.hasOwn(exact, d)) return exact[d];
     }
     return patterns.find((p) => p.re.test(p.host ? host : url))?.rule;
-  };
-  const targetUrl = (r) => {
-    const host = r.meta_url?.hostname;
-    if (!r.url?.startsWith("/go/") || !host) return r.url;
-    const path = (r.display_url || "").split(" › ").slice(1).join("/");
-    return `https://${host}/${path}`;
   };
   const arrange = (list = []) => {
     const rules = domainRules();
@@ -798,21 +798,30 @@ const msRun = () => {
     }
 
     if (webCount < 2) {
-      const sourceHost = URL.canParse(url)
-        ? new URL(url).hostname.replace(/^www\./, "").toLowerCase()
-        : "";
+      const real = targetUrl(r) || "";
+      const source = URL.canParse(real) ? new URL(real) : null;
+      const sourceHost = source?.hostname.replace(/^www\./, "") || "";
+      const embed = (el) => {
+        article.querySelector(".result-thumb-link")?.remove();
+        article.prepend(el);
+        article.classList.add("embedded-result");
+      };
 
-      if (sourceHost === "youtube.com" || sourceHost.endsWith(".youtube.com")) {
-        const videoIdMatch = url.match(/[?&]v=([^&]+)/);
+      if (
+        !videoShown &&
+        (sourceHost === "youtube.com" || sourceHost.endsWith(".youtube.com"))
+      ) {
+        const videoIdMatch = real.match(/[?&]v=([^&]+)/);
 
         if (videoIdMatch) {
           const videoId = videoIdMatch[1];
+          videoShown = true;
           const iframe = document.createElement("iframe");
           iframe.style.cssText = `width:100%;aspect-ratio:16/9;border-radius:6px;border:1px solid rgb(49, 50, 68);background-color:black;`;
           iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1`;
           iframe.allow = "encrypted-media";
           iframe.loading = "lazy";
-          iframe.referrerpolicy = "strict-origin-when-cross-origin";
+          iframe.referrerPolicy = "strict-origin-when-cross-origin";
 
           iframe.title = r.title || "video preview";
           iframe.allowFullscreen = true;
@@ -879,30 +888,31 @@ const msRun = () => {
         sourceHost === "polymarket.com" ||
         sourceHost.endsWith(".polymarket.com")
       ) {
-        const eventMatch = url.match(/\/event\/([^/?]+)/);
+        const eventMatch = real.match(/\/event\/([^/?]+)/);
         if (eventMatch) {
           const eventSlug = eventMatch[1];
           const iframe = document.createElement("iframe");
-          iframe.style.cssText = `width:100%;aspect-ratio:730/300;border-radius:1rem;`;
+          iframe.style.cssText = `width:100%;aspect-ratio:730/300;border:0;`;
           iframe.title = "polymarket-market-iframe";
           iframe.src = `https://embed.polymarket.com/market?event=${eventSlug}&rotate=true&theme=dark&liveactivity=true&buttons=false&border=true&width=730&height=300`;
           iframe.width = "730";
           iframe.height = "300";
           iframe.frameBorder = "0";
           iframe.loading = "lazy";
-          article.append(iframe);
-          article.classList.add("youtube-featured");
+          embed(iframe);
         }
       }
 
       if (
+        !ipShown &&
         ["whatismyipaddress.com", "whatismyip.com", "showmyip.com"].includes(
           sourceHost,
         ) &&
-        (u.pathname === "/" || u.pathname === "")
+        source.pathname === "/"
       ) {
+        ipShown = true;
         const ipFrame = document.createElement("div");
-        ipFrame.style.cssText = `width: 100%;border: 1px solid var(--surface0);border-radius: 8px;margin-bottom: 8px;padding: 16px;`;
+        ipFrame.style.cssText = `border-bottom: 1px solid var(--surface0);padding: 14px 11px;`;
         ipFrame.innerHTML = `<p style="margin-top: 0px;color: var(--subtext);margin-bottom: 10px;">your ip is:</p><p class="ip" style="font-size: 21px;margin: 0px;font-variant-numeric: tabular-nums lining-nums;font-weight: 500;">...</p><p style="margin: 0px;margin-top: 6px;font-size: 15px;color: var(--subtext);display: flex;align-items: center;gap: 6px;" class="ipdata">loading data...</p>`;
 
         (async () => {
@@ -912,27 +922,43 @@ const msRun = () => {
             )
           ).json();
 
-          ipFrame.querySelector(".ip").innerText = ip.ip;
-          ipFrame.querySelector(".ipdata").innerHTML =
-            `<img src="https://tiagozip.github.io/asn-data/logos/${ip.asn.number}.png" alt="Organization icon" style="width: 20px;height: 20px;border-radius: 4px;"> ${ip.asn.organization} (as${ip.asn.number}) // ${ip.city}, ${ip.country}`;
-        })();
+          ipFrame.querySelector(".ip").textContent = ip.ip;
+          const place = [ip.city, ip.country].filter(Boolean).join(", ");
+          const logo = Object.assign(new Image(20, 20), {
+            alt: "",
+            src: `https://tiagozip.github.io/asn-data/logos/${ip.asn?.number}.png`,
+            onerror: () => logo.remove(),
+          });
+          logo.style.borderRadius = "4px";
+          ipFrame
+            .querySelector(".ipdata")
+            .replaceChildren(
+              ...(ip.asn
+                ? [
+                    logo,
+                    `${ip.asn.organization} (as${ip.asn.number}) // ${place}`,
+                  ]
+                : [place]),
+            );
+        })().catch(() => {
+          ipFrame.remove();
+          article.classList.remove("embedded-result");
+        });
 
-        article.append(ipFrame);
+        embed(ipFrame);
       }
 
       if (sourceHost === "codepen.io") {
-        const codepenMatch = url.match(/codepen\.io\/([^/]+)\/pen\/([^/?]+)/);
+        const codepenMatch = real.match(/codepen\.io\/([^/]+)\/pen\/([^/?]+)/);
         if (codepenMatch) {
           const [, username, penId] = codepenMatch;
           const iframe = document.createElement("iframe");
-          iframe.style.cssText = `width:100%;aspect-ratio:560/300;border-radius:6px;border:1px solid rgb(49, 50, 68);`;
+          iframe.style.cssText = `width:100%;aspect-ratio:560/300;border:0;`;
           iframe.src = `https://codepen.io/${username}/embed/preview/${penId}?default-tabs=result&height=520`;
-          iframe.allow =
-            "accelerometer; camera; encrypted-media; geolocation; gyroscope; microphone";
+          iframe.allow = "accelerometer; encrypted-media; gyroscope";
           iframe.loading = "lazy";
           iframe.title = "CodePen Embed";
-          article.append(iframe);
-          article.classList.add("codepen-featured");
+          embed(iframe);
         }
       }
 
@@ -940,16 +966,17 @@ const msRun = () => {
         sourceHost === "music.apple.com" ||
         sourceHost.endsWith(".music.apple.com")
       ) {
-        const appleMatch = url.match(/\/(album|playlist|song)\/([^?]+)/);
+        const appleMatch = real.match(/\/(album|playlist|song)\/([^?]+)/);
         if (appleMatch) {
-          const fullPath = url.split("music.apple.com")[1];
+          const fullPath = real.split("music.apple.com")[1];
           const iframe = document.createElement("iframe");
-          iframe.style.cssText = `width:100%;height:450px;border-radius:6px;border:1px solid rgb(49, 50, 68);`;
-          iframe.src = `https://embed.music.apple.com${fullPath}`;
+          iframe.style.cssText = `width:100%;height:450px;border:0;`;
+          const player = new URL(fullPath, "https://embed.music.apple.com");
+          player.searchParams.set("theme", "dark");
+          iframe.src = player.href;
           iframe.allow = "autoplay; encrypted-media";
           iframe.loading = "lazy";
-          article.append(iframe);
-          article.classList.add("apple-music-featured");
+          embed(iframe);
         }
       }
     }
@@ -957,14 +984,7 @@ const msRun = () => {
     const spotifyMatch =
       !spotifyShown &&
       webCount < 2 &&
-      (cloakedHost === "open.spotify.com"
-        ? r.display_url
-            .split("›")
-            .map((c) => c.trim())
-            .join("/")
-            .replace("open.spotify.com", "https://open.spotify.com")
-        : url
-      ).match(
+      targetUrl(r)?.match(
         /^https:\/\/open\.spotify\.com\/(?:intl-[\w-]+\/)?(track|album|artist|playlist|episode|show)\/([a-zA-Z0-9]{22})/,
       );
     if (spotifyMatch) {
@@ -1979,7 +1999,7 @@ const msRun = () => {
         for (const profile of entity ? profiles.slice(0, 6) : profiles) {
           const link = document.createElement("a");
           link.className = "infobox-profile";
-          link.href = profile.url;
+          link.href = safeUrl(profile.url);
           link.target = "_blank";
           link.rel = "noopener";
 
@@ -3279,10 +3299,11 @@ const msRun = () => {
   const showGeniusInstantAnswer = () => {
     const firstResult = data.results?.web?.results?.[0];
     if (!firstResult?.url) return;
+    const lyricsUrl = targetUrl(firstResult);
 
     let host, path;
     try {
-      const u = new URL(firstResult.url);
+      const u = new URL(lyricsUrl);
       host = u.hostname.replace(/^www\./, "");
       path = u.pathname.replace(/\/$/, "");
     } catch {
@@ -3320,7 +3341,7 @@ const msRun = () => {
         .finished.finally(() => placeholder.remove());
     };
 
-    fetch(`/g?u=${encodeURIComponent(firstResult.url)}`)
+    fetch(`/g?u=${encodeURIComponent(lyricsUrl)}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => {
         if (!d?.lyrics) return dismiss();
@@ -3447,7 +3468,10 @@ const msRun = () => {
       return coin(at(parts.indexOf("price") + 1), "Binance");
     if (host === "coinbase.com" && at(0) === "price")
       return coin(at(1), "Coinbase");
-    if (host === "coinmarketcap.com" && at(0) === "currencies")
+    if (
+      host === "coinmarketcap.com" &&
+      ["currencies", "cryptocurrency"].includes(at(0))
+    )
       return coin(at(1), "CoinMarketCap");
     if (host === "coingecko.com" && parts.includes("coins"))
       return coin(at(parts.indexOf("coins") + 1), "CoinGecko");
@@ -3458,7 +3482,7 @@ const msRun = () => {
     const web = data.results?.web?.results || [];
     let hit = null;
     for (const r of web.slice(0, 3)) {
-      const t = r?.url && quoteTarget(r.url);
+      const t = r?.url && quoteTarget(targetUrl(r));
       if (t) {
         hit = { ...t, url: r.url };
         break;
@@ -4241,7 +4265,10 @@ const msRun = () => {
         if (!newData.results?.web?.results?.length) {
           const endEl = document.createElement("div");
           endEl.className = "end-of-results";
-          endEl.textContent = "no more results";
+          endEl.textContent =
+            newData.error || newData.search_error
+              ? "couldn't load more results"
+              : "no more results";
           document.getElementById("results-all").append(endEl);
         }
         return;
@@ -4256,6 +4283,8 @@ const msRun = () => {
 
       hasMoreResults =
         newData.more_results_available !== false && webResults.length > 0;
+      observer.unobserve(sentinel);
+      if (hasMoreResults) observer.observe(sentinel);
     } catch (err) {
       console.error("Failed to load more results:", err);
     } finally {
