@@ -127,7 +127,7 @@ const placeSources = (q, lat, lng) => {
     q,
     limit: "8",
     lang: "en",
-    ...(near ? { lat, lon: lng } : {}),
+    ...(near ? { lat, lon: lng, zoom: "10" } : {}),
   });
   const arcgis = new URL(
     "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates",

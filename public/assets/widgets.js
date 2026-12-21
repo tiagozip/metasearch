@@ -650,7 +650,7 @@ reg({
       h("label", { class: "w-pw-opt" }, box, h("span", null, text));
     return card(
       "password generator",
-      "random, generated in your browser",
+      "generated in your browser, not sent anywhere",
       h(
         "div",
         { class: "w-pw-card" },
@@ -733,7 +733,7 @@ reg({
     });
     return card(
       "uuid generator",
-      "version 4, random",
+      "version 4",
       list,
       h(
         "div",
@@ -812,7 +812,7 @@ reg({
     });
     return card(
       "lorem ipsum",
-      "placeholder text",
+      null,
       out,
       sliderField("paragraphs", count, countVal),
       h(
@@ -1932,6 +1932,22 @@ reg({
     };
     loIn.onkeydown = hiIn.onkeydown = onEnter;
     pick();
+    let copied;
+    const copyNumber = h("button", {
+      type: "button",
+      class: "w-btn",
+      html: "copy",
+      "aria-label": "copy number",
+      onclick: () => {
+        if (!value) return;
+        navigator.clipboard?.writeText(value).catch(() => {});
+        copyNumber.textContent = "copied";
+        clearTimeout(copied);
+        copied = setTimeout(() => {
+          copyNumber.textContent = "copy";
+        }, 1400);
+      },
+    });
     return card(
       "random number",
       null,
@@ -1939,14 +1955,14 @@ reg({
       h("div", { class: "w-rng-fields" }, loField, hiField),
       h(
         "div",
-        { class: "w-btn-row" },
+        { class: "w-btn-row w-center-row" },
         h("button", {
           type: "button",
           class: "w-btn primary",
           html: "generate",
           onclick: pick,
         }),
-        copyBtn(() => value, "copy number"),
+        copyNumber,
       ),
     );
   },
@@ -2156,7 +2172,15 @@ const converter = (
         input.placeholder = modes?.[cur][2] ?? "type or paste text";
         let ok = true;
         try {
-          out.textContent = f(input.value);
+          out.replaceChildren(
+            ...f(input.value)
+              .split(/(\s+)/)
+              .map((part) =>
+                /^[.\-/]+$/.test(part)
+                  ? h("span", { class: "w-tx-code" }, part)
+                  : part,
+              ),
+          );
         } catch (e) {
           ok = false;
           out.textContent = e?.name === "Error" ? e.message : err;
@@ -2620,13 +2644,13 @@ reg({
       h(
         "div",
         { class: "w-random-color-foot" },
-        recent,
         h("button", {
           class: "w-btn primary",
           type: "button",
           html: "generate color",
           onclick: go,
         }),
+        recent,
       ),
     );
   },
@@ -3791,7 +3815,7 @@ reg({
 
     const root = card(
       "calculator",
-      "scientific",
+      null,
       h(
         "div",
         { class: "w-calc2" },
@@ -3883,7 +3907,7 @@ const calc = ({ id, title, sub, alt, fields, compute, visual, empty }) =>
       const focalVal = h("div", { class: "w-big w-calcf-val" });
       const focalLabel = h("div", { class: "w-focal-cap" });
       const hint = h("div", { class: "w-calcf-hint" }, empty);
-      const list = h("dl", { class: "w-kv flush" });
+      const list = h("dl", { class: "w-kv" });
       const rows = new Map();
       const vis = visual?.();
       const panel = h(
@@ -3965,7 +3989,6 @@ const calc = ({ id, title, sub, alt, fields, compute, visual, empty }) =>
 calc({
   id: "bmi",
   title: "bmi calculator",
-  sub: "body mass index",
   empty: "enter your weight and height",
   fields: [
     { k: "w", label: "weight", ph: "70", def: 70, post: "kg" },
@@ -4071,7 +4094,7 @@ calc({
   fields: [
     { k: "p", label: "amount", ph: "20000", def: 20000, pre: "$" },
     { k: "rate", label: "interest rate", ph: "5", def: 5, post: "%" },
-    { k: "years", label: "term", ph: "5", def: 5, post: "years" },
+    { k: "years", label: "term", ph: "5", def: 5, post: "yr" },
   ],
   compute: ({ p, rate, years }) => {
     if (!(p > 0) || !(years > 0)) return null;
@@ -4969,7 +4992,6 @@ reg({
         isTime && h("div", { class: "w-clock-tail" }, secs, ampm),
       ),
       sub,
-      zone,
     );
 
     let offMin = 0;
@@ -5026,9 +5048,7 @@ reg({
       ].filter(Boolean);
       if (zone.dataset.v !== chips.join("|")) {
         zone.dataset.v = chips.join("|");
-        zone.replaceChildren(
-          ...chips.map((t) => h("span", { class: "w-clock-chip" }, t)),
-        );
+        zone.textContent = chips.join(", ");
       }
 
       const localOff = -now.getTimezoneOffset();
@@ -5131,7 +5151,7 @@ reg({
       h(
         "div",
         { class: "w-clock-foot" },
-        diff,
+        h("div", { class: "w-clock-about" }, zone, diff),
         h(
           "div",
           { class: "w-clock-actions" },
@@ -5161,7 +5181,7 @@ reg({
     const val = h("div", { class: "w-big w-calcf-val" });
     const cap = h("div", { class: "w-focal-cap" });
     const hint = h("div", { class: "w-calcf-hint" });
-    const rows = h("dl", { class: "w-kv flush" });
+    const rows = h("dl", { class: "w-kv" });
     const panel = h(
       "div",
       { class: "w-calcf-panel", role: "status", "aria-live": "polite" },
@@ -5292,7 +5312,7 @@ reg({
         abs > 0 &&
           h(
             "dl",
-            { class: "w-kv flush" },
+            { class: "w-kv" },
             wk > 0 &&
               row(
                 "in weeks",
@@ -5337,7 +5357,6 @@ reg({
       .join("")
       .trim();
     const period = parts.find((p) => p.type === "dayPeriod")?.value;
-    const local = d.toLocaleString();
     return card(
       "unix timestamp",
       null,
@@ -5368,7 +5387,6 @@ reg({
       ),
       kvList(
         [
-          ["local", local],
           ["utc", d.toUTCString().replace("GMT", "UTC")],
           ["iso 8601", d.toISOString()],
           [
@@ -5834,7 +5852,7 @@ reg({
     };
     return card(
       "box breathing",
-      "4-4-4-4 to calm down",
+      null,
       h("div", { class: "w-breath-wrap" }, stage, label, dots),
       h("div", { class: "w-btn-row w-breath-btns" }, btn.el),
     );
@@ -5975,7 +5993,7 @@ reg({
     };
     return card(
       "bpm tapper",
-      "tap the pad in time with the beat",
+      null,
       pad,
       live,
       h("div", { class: "w-btn-row w-tap-btns" }, reset),
@@ -7008,7 +7026,7 @@ reg({
     gen();
     return card(
       "melody generator",
-      "a random two-bar tune in the scale you pick",
+      null,
       roll,
       h("div", { class: "w-label col" }, "scale", scaleSeg),
       h(
@@ -7821,7 +7839,7 @@ reg({
     run();
     return card(
       "json formatter",
-      "validated and formatted in your browser",
+      "formatted in your browser, not sent anywhere",
       src.panel,
       style,
       out.panel,
@@ -8196,7 +8214,7 @@ reg({
       run();
     };
     window.addEventListener("resize", onResize);
-    return card("display info", "updates as you resize the window", out);
+    return card("display info", null, out);
   },
 });
 
@@ -8379,7 +8397,7 @@ reg({
     run();
     return card(
       "regex tester",
-      "javascript flavor, runs as you type",
+      "javascript flavor",
       field,
       flags,
       src.panel,
@@ -9707,7 +9725,7 @@ reg({
     });
     return card(
       "snake",
-      "arrow keys or wasd to steer, swipe on touch screens",
+      null,
       h("div", { class: "w-game-col" }, gameBar([scoreS, bestS]), wrap),
     );
   },
@@ -10651,7 +10669,7 @@ reg({
     run();
     return card(
       "text diff",
-      "line by line, with changes inside each line marked",
+      null,
       h("div", { class: "w-md-split w-diff-inputs" }, left.panel, right.panel),
       out.panel,
     );
@@ -11032,7 +11050,7 @@ reg({
 converter(
   "leet",
   "leetspeak",
-  "1337 5p34k",
+  null,
   (s) =>
     s.replace(
       /[aeiotslbg]/gi,
