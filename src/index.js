@@ -63,6 +63,8 @@ const enginesOn = () => [
   "brave",
   ...(kagiEnabled() ? ["kagi"] : []),
   ...(exaEnabled() ? ["exa"] : []),
+  "bing",
+  "duckduckgo",
   "browserbase",
 ];
 
@@ -74,6 +76,8 @@ const engineOrder = (primary) => [
       ? ["kagi"]
       : []),
     ...(exaEnabled() ? ["exa"] : []),
+    "bing",
+    "duckduckgo",
     "browserbase",
   ]),
 ];
@@ -128,7 +132,11 @@ const apiSearch = async (payload, origin) => {
   const reqEngine = (payload.engine || env.SEARCH_ENGINE || "brave")
     .toString()
     .toLowerCase();
-  if (!["brave", "kagi", "exa", "browserbase"].includes(reqEngine)) {
+  if (
+    !["brave", "kagi", "exa", "bing", "duckduckgo", "browserbase"].includes(
+      reqEngine,
+    )
+  ) {
     return {
       status: 400,
       body: {
@@ -179,7 +187,7 @@ const apiSearch = async (payload, origin) => {
 
 const pickEngine = (cookieHeader) => {
   const picked =
-    /(?:^|;\s*)engine=(brave|kagi|exa|browserbase)\b/.exec(
+    /(?:^|;\s*)engine=(brave|kagi|exa|bing|duckduckgo|browserbase)\b/.exec(
       cookieHeader || "",
     )?.[1] || (env.SEARCH_ENGINE || "brave").toString().toLowerCase();
   return enginesOn().includes(picked) ? picked : "brave";

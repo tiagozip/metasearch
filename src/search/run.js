@@ -1,5 +1,7 @@
 import { parseQuery } from "../query.js";
+import searchBing from "./bing.js";
 import searchBrowserbase from "./browserbase.js";
+import searchDdg from "./ddg.js";
 import searchExa from "./exa.js";
 import searchImages, { IMG_LAYOUTS, IMG_SIZES } from "./images.js";
 import searchKagiWeb from "./kagi.js";
@@ -96,6 +98,9 @@ export async function runSearch({
         });
       else if (eng === "kagi") attempt = await searchKagiWeb(q, page, db);
       else if (eng === "exa") attempt = await searchExa(q, page, relaySecret);
+      else if (eng === "bing") attempt = await searchBing(q, page, filters);
+      else if (eng === "duckduckgo")
+        attempt = await searchDdg(q, page, filters);
       else if (eng === "browserbase")
         attempt = await searchBrowserbase(q, page);
       else

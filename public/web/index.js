@@ -691,7 +691,8 @@ const msRun = () => {
 
     const desc = document.createElement("p");
     desc.className = "result-desc";
-    if (engine !== "brave") desc.textContent = r.description || "";
+    if (!["brave", "bing", "duckduckgo"].includes(engine))
+      desc.textContent = r.description || "";
     else desc.innerHTML = safeHtml(r.description);
     const extract = data.results?.infobox?.results?.[0]?.extract;
     if (
@@ -752,7 +753,8 @@ const msRun = () => {
         if (c.description) {
           const desc = document.createElement("div");
           desc.className = "link-cluster-desc";
-          if (engine !== "brave") desc.textContent = c.description;
+          if (!["brave", "bing", "duckduckgo"].includes(engine))
+            desc.textContent = c.description;
           else desc.innerHTML = safeHtml(c.description);
           item.append(desc);
         }
@@ -4084,7 +4086,7 @@ const msRun = () => {
     addSub("engine", engineRow, {
       value:
         document.cookie.match(
-          /(?:^|;\s*)engine=(brave|kagi|exa|browserbase)\b/,
+          /(?:^|;\s*)engine=(brave|kagi|exa|bing|duckduckgo|browserbase)\b/,
         )?.[1] ||
         data.fallback_from ||
         data.engine ||
