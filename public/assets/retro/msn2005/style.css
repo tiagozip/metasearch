@@ -498,11 +498,11 @@
   font-size: 88.9%;
 }
 
-:root[data-retro="msn2005"] #results-all {
+:root[data-retro="msn2005"] :is(#results-all, #tool) {
   margin: 0 0 1em;
 }
 
-:root[data-retro="msn2005"] #results-all article.result {
+:root[data-retro="msn2005"] :is(#results-all, #tool) article.result {
   display: block;
   margin: 0.8em 0 0;
   padding: 0;
@@ -510,15 +510,17 @@
   background: none;
 }
 
-:root[data-retro="msn2005"] #results-all article.result:first-of-type {
+:root[data-retro="msn2005"]
+  :is(#results-all, #tool)
+  article.result:first-of-type {
   margin-top: 0;
 }
 
-:root[data-retro="msn2005"] #results-all .result-content {
+:root[data-retro="msn2005"] :is(#results-all, #tool) .result-content {
   display: block;
 }
 
-:root[data-retro="msn2005"] #results-all .result-title {
+:root[data-retro="msn2005"] :is(#results-all, #tool) .result-title {
   display: inline;
   font-family: Arial, sans-serif;
   font-size: 120%;
@@ -529,15 +531,15 @@
   margin: 0;
 }
 
-:root[data-retro="msn2005"] #results-all .result-title:visited {
+:root[data-retro="msn2005"] :is(#results-all, #tool) .result-title:visited {
   color: #639;
 }
 
-:root[data-retro="msn2005"] #results-all .result-title:hover {
+:root[data-retro="msn2005"] :is(#results-all, #tool) .result-title:hover {
   color: #f60;
 }
 
-:root[data-retro="msn2005"] #results-all .result-desc {
+:root[data-retro="msn2005"] :is(#results-all, #tool) .result-desc {
   display: block;
   margin: 0.2em 0;
   padding: 0;
@@ -548,34 +550,34 @@
   overflow: visible;
 }
 
-:root[data-retro="msn2005"] #results-all .result-desc strong {
+:root[data-retro="msn2005"] :is(#results-all, #tool) .result-desc strong {
   font-weight: bold;
   color: #000;
 }
 
-:root[data-retro="msn2005"] #results-all .retro-url {
+:root[data-retro="msn2005"] :is(#results-all, #tool) .retro-url {
   font-style: normal;
   color: #008b00;
   font-size: 90%;
 }
 
-:root[data-retro="msn2005"] #results-all .m-cached {
+:root[data-retro="msn2005"] :is(#results-all, #tool) .m-cached {
   color: #999;
   font-size: 90%;
   padding-left: 0.5em;
 }
 
-:root[data-retro="msn2005"] #results-all .m-cached:hover {
+:root[data-retro="msn2005"] :is(#results-all, #tool) .m-cached:hover {
   color: #f60;
 }
 
-:root[data-retro="msn2005"] #results-all .sitelinks {
+:root[data-retro="msn2005"] :is(#results-all, #tool) .sitelinks {
   display: none;
   margin: 0.2em 0 0 2em;
   font-size: 90%;
 }
 
-:root[data-retro="msn2005"] #results-all .sitelinks a.sitelink {
+:root[data-retro="msn2005"] :is(#results-all, #tool) .sitelinks a.sitelink {
   display: inline;
   padding: 0 0.5em 0 0;
   margin: 0;
@@ -585,7 +587,7 @@
   font-size: inherit;
 }
 
-:root[data-retro="msn2005"] #results-all .rich-result {
+:root[data-retro="msn2005"] :is(#results-all, #tool) .rich-result {
   background: #fff;
   color: #000;
   border: 1px solid #c1e6c1;
@@ -646,9 +648,11 @@
 }
 
 :root[data-retro="msn2005"][data-scheme="dark"] a,
-:root[data-retro="msn2005"][data-scheme="dark"] #results-all .result-title,
 :root[data-retro="msn2005"][data-scheme="dark"]
-  #results-all
+  :is(#results-all, #tool)
+  .result-title,
+:root[data-retro="msn2005"][data-scheme="dark"]
+  :is(#results-all, #tool)
   .sitelinks
   a.sitelink,
 :root[data-retro="msn2005"][data-scheme="dark"]:not([data-page="home"])
@@ -659,18 +663,20 @@
 
 :root[data-retro="msn2005"][data-scheme="dark"] a:visited,
 :root[data-retro="msn2005"][data-scheme="dark"]
-  #results-all
+  :is(#results-all, #tool)
   .result-title:visited {
   color: #b99be0;
 }
 
 :root[data-retro="msn2005"][data-scheme="dark"] a:hover,
 :root[data-retro="msn2005"][data-scheme="dark"]
-  #results-all
+  :is(#results-all, #tool)
   .result-title:hover,
 :root[data-retro="msn2005"][data-scheme="dark"] .m-foot a:hover,
 :root[data-retro="msn2005"][data-scheme="dark"] .m-copy a:hover,
-:root[data-retro="msn2005"][data-scheme="dark"] #results-all .m-cached:hover {
+:root[data-retro="msn2005"][data-scheme="dark"]
+  :is(#results-all, #tool)
+  .m-cached:hover {
   color: #ff9a4a;
 }
 
@@ -729,26 +735,34 @@
 }
 
 :root[data-retro="msn2005"][data-scheme="dark"] .retro-stats,
-:root[data-retro="msn2005"][data-scheme="dark"] #results-all .result-desc,
 :root[data-retro="msn2005"][data-scheme="dark"]
-  #results-all
+  :is(#results-all, #tool)
+  .result-desc,
+:root[data-retro="msn2005"][data-scheme="dark"]
+  :is(#results-all, #tool)
   .result-desc
   strong {
   color: #dfe6ef;
 }
 
-:root[data-retro="msn2005"][data-scheme="dark"] #results-all .retro-url {
+:root[data-retro="msn2005"][data-scheme="dark"]
+  :is(#results-all, #tool)
+  .retro-url {
   color: #5fd35f;
 }
 
 :root[data-retro="msn2005"][data-scheme="dark"] .m-foot a,
 :root[data-retro="msn2005"][data-scheme="dark"] .m-copy,
 :root[data-retro="msn2005"][data-scheme="dark"] .m-copy a,
-:root[data-retro="msn2005"][data-scheme="dark"] #results-all .m-cached {
+:root[data-retro="msn2005"][data-scheme="dark"]
+  :is(#results-all, #tool)
+  .m-cached {
   color: #8796aa;
 }
 
-:root[data-retro="msn2005"][data-scheme="dark"] #results-all .rich-result,
+:root[data-retro="msn2005"][data-scheme="dark"]
+  :is(#results-all, #tool)
+  .rich-result,
 :root[data-retro="msn2005"][data-scheme="dark"] .infobox,
 :root[data-retro="msn2005"][data-scheme="dark"] .images-grid,
 :root[data-retro="msn2005"][data-scheme="dark"] .news-result,

@@ -321,7 +321,7 @@
     attr(data-q);
 }
 
-:root[data-retro="lycos1999"] #results-all {
+:root[data-retro="lycos1999"] :is(#results-all, #tool) {
   display: block !important;
   max-width: none !important;
   padding: 0 !important;
@@ -329,14 +329,14 @@
   counter-reset: ly;
 }
 
-:root[data-retro="lycos1999"] #results-all > * {
+:root[data-retro="lycos1999"] :is(#results-all, #tool) > * {
   background: transparent !important;
   border: 0 !important;
   padding: 0 !important;
   color: #000;
 }
 
-:root[data-retro="lycos1999"] #results-all article.result {
+:root[data-retro="lycos1999"] :is(#results-all, #tool) article.result {
   all: unset;
   display: block !important;
   margin: 0 0 14px !important;
@@ -568,7 +568,7 @@
   color: #ff7a6a;
 }
 
-:root[data-retro="lycos1999"][data-scheme="dark"] #results-all > *,
+:root[data-retro="lycos1999"][data-scheme="dark"] :is(#results-all, #tool) > *,
 :root[data-retro="lycos1999"][data-scheme="dark"] .result-desc,
 :root[data-retro="lycos1999"][data-scheme="dark"] .result-desc strong,
 :root[data-retro="lycos1999"][data-scheme="dark"] .result-desc b {

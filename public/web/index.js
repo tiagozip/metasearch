@@ -1533,7 +1533,9 @@ const msRun = () => {
           .trim(),
       ),
     );
+  const tool = document.getElementById("tool");
   const isEntity = (info) =>
+    !tool.firstChild &&
     !(info?.sidebar ?? placeLike(info)) &&
     info?.attributes?.length >= 3 &&
     info.images?.length > 0 &&
@@ -2352,9 +2354,12 @@ const msRun = () => {
     if (!rich?.length) return null;
     const frag = document.createDocumentFragment();
 
+    const covered = tool.querySelector("[data-widget]");
     for (const item of rich) {
+      if (covered && item.subtype !== "news") continue;
       const section = document.createElement("section");
       section.className = "rich-result";
+      section.dataset.rich = item.subtype;
 
       if (
         item.subtype === "calculator" &&
@@ -2362,7 +2367,6 @@ const msRun = () => {
         item.calculator.answer != null &&
         item.calculator.answer !== ""
       ) {
-        if (document.querySelector("[data-local-calculator]")) continue;
         section.classList.add("rich-calculator");
         const expr = document.createElement("div");
         expr.className = "rich-calc-expr";
@@ -2438,236 +2442,12 @@ const msRun = () => {
         section.append(pickerContainer, info);
         frag.append(section);
       } else if (item.subtype === "weather" && item.weather) {
-        if (document.querySelector(".rich-weather")) continue;
         section.classList.add("rich-weather");
         section.setAttribute("aria-busy", "true");
         import("/s/widgets/weather.js")
           .then((m) => m.fillWeather(section, item.weather))
           .catch(() => section.remove())
           .finally(() => section.removeAttribute("aria-busy"));
-        frag.append(section);
-      } else if (item.subtype === "timer" && item.timer) {
-        section.classList.add("rich-timer");
-        const totalSeconds = item.timer.duration;
-        let remaining = totalSeconds;
-        let isRunning = item.timer.start_on_load;
-        let intervalId = null;
-
-        const display = document.createElement("div");
-        display.className = "rich-timer-display";
-
-        const progressRing = document.createElementNS(
-          "http://www.w3.org/2000/svg",
-          "svg",
-        );
-        progressRing.setAttribute("class", "progress-ring");
-        progressRing.setAttribute("viewBox", "0 0 32 32");
-        const bgCircle = document.createElementNS(
-          "http://www.w3.org/2000/svg",
-          "circle",
-        );
-        bgCircle.setAttribute("class", "progress-ring-bg");
-        bgCircle.setAttribute("cx", "16");
-        bgCircle.setAttribute("cy", "16");
-        bgCircle.setAttribute("r", "14");
-        const progressCircle = document.createElementNS(
-          "http://www.w3.org/2000/svg",
-          "circle",
-        );
-        progressCircle.setAttribute("class", "progress-ring-circle");
-        progressCircle.setAttribute("cx", "16");
-        progressCircle.setAttribute("cy", "16");
-        progressCircle.setAttribute("r", "14");
-        const circumference = 2 * Math.PI * 14;
-        progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
-        progressRing.append(bgCircle, progressCircle);
-
-        const controls = document.createElement("div");
-        controls.className = "rich-timer-controls";
-
-        const playPauseBtn = document.createElement("button");
-        playPauseBtn.className = "rich-timer-btn";
-        const resetBtn = document.createElement("button");
-        resetBtn.className = "rich-timer-btn secondary";
-        resetBtn.textContent = "reset";
-
-        let doNotify;
-
-        const notifBtn = document.createElement("button");
-        notifBtn.className = "rich-timer-btn";
-        notifBtn.classList.add("rich-timer-notify");
-        notifBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-bell"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" /><path d="M9 17v1a3 3 0 0 0 6 0v-1" /></svg> <span>enable notifications</span>`;
-        let notificationsEnabled = false;
-        notifBtn.onclick = () => {
-          if (notificationsEnabled) return;
-          if (!("Notification" in window)) {
-            return;
-          }
-          playTick();
-
-          Notification.requestPermission().then((permission) => {
-            if (permission === "granted") {
-              notificationsEnabled = true;
-              notifBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-bell-check"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M11.5 17h-7.5a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3c.016 .129 .037 .256 .065 .382" /><path d="M9 17v1a3 3 0 0 0 2.502 2.959" /><path d="M15 19l2 2l4 -4" /></svg> <span>notifications enabled!</span>`;
-              notifBtn.disabled = true;
-              doNotify = true;
-            }
-          });
-        };
-
-        const formatTime = (secs) => {
-          const h = Math.floor(secs / 3600);
-          const m = Math.floor((secs % 3600) / 60);
-          const s = Math.round(secs % 60);
-          if (h > 0)
-            return `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
-          return `${m}:${s.toString().padStart(2, "0")}`;
-        };
-
-        const updateDisplay = () => {
-          display.textContent = formatTime(remaining);
-          document.title = `${formatTime(remaining)} - timer`;
-          const pct = (remaining / totalSeconds) * 0.98;
-          const offset = circumference * (1 - pct);
-          progressCircle.style.strokeDashoffset = offset;
-          if (remaining <= 0) {
-            progressCircle.classList.add("done");
-          } else {
-            progressCircle.classList.remove("done");
-          }
-        };
-
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-
-        const playTick = ({
-          freq = 2000,
-          duration = 0.015,
-          volume = 0.12,
-        } = {}) => {
-          const now = ctx.currentTime;
-
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-
-          osc.type = "sine";
-          osc.frequency.value = freq;
-
-          gain.gain.setValueAtTime(volume, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-
-          osc.start(now);
-          osc.stop(now + duration);
-        };
-
-        const bell = ({ freq = 880, duration = 2, volume = 0.2 } = {}) => {
-          const now = ctx.currentTime;
-
-          const master = ctx.createGain();
-          master.gain.value = 1;
-
-          const env = ctx.createGain();
-          env.gain.setValueAtTime(0, now);
-          env.gain.linearRampToValueAtTime(volume * 0.25, now + 0.03);
-          env.gain.linearRampToValueAtTime(volume * 0.6, now + 0.12);
-          env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-          const filter = ctx.createBiquadFilter();
-          filter.type = "lowpass";
-          filter.frequency.setValueAtTime(4000, now);
-          filter.frequency.exponentialRampToValueAtTime(1200, now + 0.15);
-
-          env.connect(filter);
-          filter.connect(master);
-          master.connect(ctx.destination);
-
-          const partials = [
-            [1, 1],
-            [2.7, 0.4],
-            [5.4, 0.2],
-            [8.9, 0.1],
-          ];
-
-          for (const [ratio, level] of partials) {
-            const osc = ctx.createOscillator();
-            const g = ctx.createGain();
-
-            osc.type = "sine";
-            osc.frequency.value = freq * ratio;
-            g.gain.value = level;
-
-            osc.connect(g);
-            g.connect(env);
-
-            osc.start(now);
-            osc.stop(now + duration);
-          }
-        };
-
-        const tick = () => {
-          if (Math.round(remaining) > 0) {
-            remaining -= 0.1;
-            updateDisplay();
-          } else {
-            clearInterval(intervalId);
-            isRunning = false;
-            playPauseBtn.textContent = "start";
-            section.classList.add("timer-done");
-            bell();
-
-            progressCircle.style.strokeDashoffset = circumference * (1 - 1);
-
-            if (doNotify) {
-              new Notification("🔔 timer finished!", {
-                body: `your ${formatTime(totalSeconds)} timer has completed.`,
-                icon: "",
-              });
-            }
-          }
-        };
-
-        const start = () => {
-          if (Math.round(remaining) <= 0) return;
-          isRunning = true;
-          playPauseBtn.textContent = "pause";
-          intervalId = setInterval(tick, 100);
-          playTick();
-        };
-
-        const pause = () => {
-          isRunning = false;
-          section.dataset.state = "paused";
-          playPauseBtn.textContent = "resume";
-          clearInterval(intervalId);
-          playTick();
-        };
-
-        const reset = () => {
-          clearInterval(intervalId);
-          isRunning = false;
-          remaining = totalSeconds;
-          section.classList.remove("timer-done");
-          playPauseBtn.textContent = "start";
-
-          updateDisplay();
-          playTick();
-        };
-
-        playPauseBtn.textContent = isRunning ? "pause" : "start";
-        playPauseBtn.onclick = () => (isRunning ? pause() : start());
-        resetBtn.onclick = reset;
-
-        controls.append(playPauseBtn, resetBtn, notifBtn);
-        updateDisplay();
-
-        if (isRunning) start();
-
-        const timerContent = document.createElement("div");
-        timerContent.className = "rich-timer-content";
-        timerContent.append(progressRing, display);
-        section.append(timerContent, controls);
         frag.append(section);
       } else if (item.subtype === "unitConversion" && item.unitConversion) {
         section.classList.add("rich-conversion");
@@ -2952,95 +2732,6 @@ const msRun = () => {
           label,
           readable,
         );
-        frag.append(section);
-      } else if (item.subtype === "stopwatch" || item.stopwatch) {
-        section.classList.add("rich-stopwatch");
-        let elapsed = 0;
-        let isRunning = false;
-        let intervalId = null;
-        let lapTimes = [];
-
-        const display = document.createElement("div");
-        display.className = "rich-stopwatch-display";
-
-        const controls = document.createElement("div");
-        controls.className = "rich-stopwatch-controls";
-
-        const playPauseBtn = document.createElement("button");
-        playPauseBtn.className = "rich-timer-btn";
-        playPauseBtn.textContent = "start";
-
-        const lapResetBtn = document.createElement("button");
-        lapResetBtn.className = "rich-timer-btn secondary";
-        lapResetBtn.textContent = "reset";
-        section.dataset.state = "idle";
-
-        const lapsContainer = document.createElement("div");
-        lapsContainer.className = "rich-stopwatch-laps";
-
-        const formatTime = (ms) => {
-          const totalSecs = Math.floor(ms / 1000);
-          const mins = Math.floor(totalSecs / 60);
-          const secs = totalSecs % 60;
-          const centis = Math.floor((ms % 1000) / 10);
-          return `${mins}:${secs.toString().padStart(2, "0")}.${centis.toString().padStart(2, "0")}`;
-        };
-
-        const updateDisplay = () => {
-          display.textContent = formatTime(elapsed);
-        };
-
-        const tick = () => {
-          elapsed += 10;
-          updateDisplay();
-        };
-
-        const start = () => {
-          isRunning = true;
-          section.dataset.state = "running";
-          playPauseBtn.textContent = "pause";
-          lapResetBtn.textContent = "lap";
-          intervalId = setInterval(tick, 10);
-        };
-
-        const pause = () => {
-          isRunning = false;
-          section.dataset.state = "paused";
-          playPauseBtn.textContent = "resume";
-          lapResetBtn.textContent = "reset";
-          clearInterval(intervalId);
-        };
-
-        const reset = () => {
-          clearInterval(intervalId);
-          isRunning = false;
-          elapsed = 0;
-          lapTimes = [];
-          section.dataset.state = "idle";
-          playPauseBtn.textContent = "start";
-          lapResetBtn.textContent = "reset";
-          lapsContainer.innerHTML = "";
-          updateDisplay();
-        };
-
-        const lap = () => {
-          const split = elapsed - (lapTimes.at(-1) ?? 0);
-          lapTimes.push(elapsed);
-          const lapEl = document.createElement("div");
-          lapEl.className = "rich-stopwatch-lap";
-          lapEl.innerHTML = `<b>lap ${lapTimes.length}</b><span class="rich-stopwatch-split">+${formatTime(split)}</span><span>${formatTime(elapsed)}</span>`;
-          lapsContainer.prepend(lapEl);
-        };
-
-        playPauseBtn.onclick = () => (isRunning ? pause() : start());
-        lapResetBtn.onclick = () => {
-          if (isRunning) lap();
-          else reset();
-        };
-
-        controls.append(playPauseBtn, lapResetBtn);
-        updateDisplay();
-        section.append(display, controls, lapsContainer);
         frag.append(section);
       } else if (item.subtype === "news" && item.news?.articles?.length) {
         section.classList.add("rich-news");
@@ -3490,14 +3181,15 @@ const msRun = () => {
     }
     const tag = currentQuery?.trim().match(/^\$([A-Za-z][A-Za-z.]{0,6})$/)?.[1];
     if (!hit && tag) hit = { s: tag.toUpperCase() };
-    if (!hit) return;
+    if (!hit || tool.firstChild) return;
 
     const section = document.createElement("section");
     section.className = "rich-result rich-quote qt-loading";
     section.setAttribute("aria-busy", "true");
     section.setAttribute("aria-label", "loading price");
     section.innerHTML = `<div class="qt-head"><span class="sk qt-sk-logo"></span><div class="qt-id"><span class="sk sk-title"></span><span class="sk sk-eyebrow"></span></div></div><span class="sk qt-sk-price"></span><span class="sk qt-sk-chart"></span>`;
-    document.getElementById("results-all").prepend(section);
+    tool.replaceChildren(section);
+    self.__msTool?.();
 
     const dismiss = () => {
       if (reducedMotion) return section.remove();
@@ -3884,6 +3576,18 @@ const msRun = () => {
         }
         infobox = fresh;
       };
+
+    self.__msTool = () => {
+      for (const el of document.querySelectorAll(
+        "[data-rich]:not([data-rich='news'], [data-widget])",
+      ))
+        el.remove();
+      if (!infobox?.classList.contains("entity")) return;
+      const fresh = renderInfobox(results.infobox);
+      infobox.closest(".entity-wrap")?.remove();
+      document.getElementById("sidebar").prepend(fresh);
+      infobox = fresh;
+    };
 
     if (results.videos?.results?.length) {
       const list = document.createElement("div");

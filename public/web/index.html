@@ -162,6 +162,7 @@
 
     <div class="body">
       <main>
+        <div id="tool"></div>
         <div id="results-all"></div>
         <div id="load-more-sentinel"></div>
         <div id="loading-indicator" class="loading-indicator" aria-hidden="true">
@@ -187,7 +188,7 @@
       </main>
       <aside id="sidebar"></aside>
     </div>
-    <script>import("/s/@page/widgets.js").then(({renderLocalWidgets})=>{const q=new URLSearchParams(location.search).get("q"),w=q&&renderLocalWidgets(q);if(w)document.getElementById("results-all").prepend(w)})</script>
+    <script>import("/s/@page/widgets.js").then(({renderLocalWidgets})=>{const q=new URLSearchParams(location.search).get("q"),w=q&&renderLocalWidgets(q);if(w){document.getElementById("tool").replaceChildren(w);self.__msTool?.()}})</script>
     <script>import("/s/@page/omnibox.js")</script>
     <script src="/s/@page/web.js"></script>%%data%%<script>document.dispatchEvent(new Event("ms:ready"))</script>%%late%%
   </body>

@@ -587,7 +587,7 @@
   margin-bottom: 6px;
 }
 
-:root[data-retro="askjeeves2000"] #results-all {
+:root[data-retro="askjeeves2000"] :is(#results-all, #tool) {
   all: unset;
   display: block;
   width: 600px;
@@ -676,7 +676,7 @@
 }
 
 :root[data-retro="askjeeves2000"] .rich-result,
-:root[data-retro="askjeeves2000"] #results-all > section {
+:root[data-retro="askjeeves2000"] :is(#results-all, #tool) > section {
   background: #fff !important;
   color: #000 !important;
   border: 0 !important;
@@ -687,23 +687,29 @@
 
 :root[data-retro="askjeeves2000"]:not([data-page="web"]) .body,
 :root[data-retro="askjeeves2000"]:not([data-page="web"]) main,
-:root[data-retro="askjeeves2000"]:not([data-page="web"]) #results-all,
+:root[data-retro="askjeeves2000"]:not([data-page="web"])
+  :is(#results-all, #tool),
 :root[data-retro="askjeeves2000"]:not([data-page="web"]) .retro-stats {
   width: 746px;
 }
 
-:root[data-retro="askjeeves2000"]:not([data-page="web"]) #results-all {
+:root[data-retro="askjeeves2000"]:not([data-page="web"])
+  :is(#results-all, #tool) {
   padding: 8px 6px 20px;
   box-sizing: border-box;
   font-family: Arial, Helvetica, sans-serif;
 }
 
-:root[data-retro="askjeeves2000"]:not([data-page="web"]) #results-all * {
+:root[data-retro="askjeeves2000"]:not([data-page="web"])
+  :is(#results-all, #tool)
+  * {
   color: #000;
   font-family: Arial, Helvetica, sans-serif;
 }
 
-:root[data-retro="askjeeves2000"]:not([data-page="web"]) #results-all a {
+:root[data-retro="askjeeves2000"]:not([data-page="web"])
+  :is(#results-all, #tool)
+  a {
   color: #00f;
 }
 
@@ -865,7 +871,7 @@
 
 :root[data-retro="askjeeves2000"][data-scheme="dark"] .body,
 :root[data-retro="askjeeves2000"][data-scheme="dark"] .retro-stats,
-:root[data-retro="askjeeves2000"][data-scheme="dark"] #results-all {
+:root[data-retro="askjeeves2000"][data-scheme="dark"] :is(#results-all, #tool) {
   background: #0e0e2a;
   color: #e8e8d8;
 }
@@ -888,19 +894,24 @@
 }
 
 :root[data-retro="askjeeves2000"][data-scheme="dark"] .rich-result,
-:root[data-retro="askjeeves2000"][data-scheme="dark"] #results-all > section {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]
+  :is(#results-all, #tool)
+  > section {
   background: #0e0e2a !important;
   color: #e8e8d8 !important;
 }
 
 :root[data-retro="askjeeves2000"][data-scheme="dark"] .rich-result *,
-:root[data-retro="askjeeves2000"][data-scheme="dark"] #results-all > section * {
+:root[data-retro="askjeeves2000"][data-scheme="dark"]
+  :is(#results-all, #tool)
+  > section
+  * {
   background-color: transparent;
   border-color: #33335a;
 }
 
 :root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="web"])
-  #results-all
+  :is(#results-all, #tool)
   * {
   color: #e8e8d8;
   background-color: transparent;
@@ -908,13 +919,13 @@
 }
 
 :root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="web"])
-  #results-all
+  :is(#results-all, #tool)
   a {
   color: #8cb4ff;
 }
 
 :root[data-retro="askjeeves2000"][data-scheme="dark"]:not([data-page="web"])
-  #results-all
+  :is(#results-all, #tool)
   a:visited {
   color: #c49cff;
 }
@@ -930,7 +941,7 @@
   :root[data-retro="askjeeves2000"] .body,
   :root[data-retro="askjeeves2000"] main,
   :root[data-retro="askjeeves2000"] .retro-stats,
-  :root[data-retro="askjeeves2000"] #results-all {
+  :root[data-retro="askjeeves2000"] :is(#results-all, #tool) {
     width: auto !important;
     max-width: 100% !important;
     box-sizing: border-box;
@@ -947,7 +958,7 @@
 
 :root[data-retro="askjeeves2000"]
   :is(
-    #results-all,
+    :is(#results-all, #tool),
     #sidebar,
     #options-popup,
     .image-detail-panel,
@@ -962,7 +973,7 @@
 }
 
 :root[data-retro="askjeeves2000"]
-  :is(#results-all, #sidebar, .image-detail-panel)
+  :is(:is(#results-all, #tool), #sidebar, .image-detail-panel)
   :is(section, div, span, button)[class] {
   background-image: none !important;
 }

@@ -458,14 +458,14 @@
   margin: 0 !important;
 }
 
-:root[data-retro="live2008"] #results-all {
+:root[data-retro="live2008"] :is(#results-all, #tool) {
   display: block !important;
   max-width: 590px;
   padding: 0 !important;
   gap: 0 !important;
 }
 
-:root[data-retro="live2008"] #results-all > * {
+:root[data-retro="live2008"] :is(#results-all, #tool) > * {
   background: transparent !important;
   border: 0 !important;
   padding: 0 !important;
@@ -666,8 +666,8 @@
   max-width: none !important;
 }
 
-:root[data-retro="live2008"][data-page="images"] #results-all,
-:root[data-retro="live2008"][data-page="maps"] #results-all {
+:root[data-retro="live2008"][data-page="images"] :is(#results-all, #tool),
+:root[data-retro="live2008"][data-page="maps"] :is(#results-all, #tool) {
   max-width: none;
 }
 
@@ -844,7 +844,7 @@
   color: #b99bd8 !important;
 }
 
-:root[data-retro="live2008"][data-scheme="dark"] #results-all > *,
+:root[data-retro="live2008"][data-scheme="dark"] :is(#results-all, #tool) > *,
 :root[data-retro="live2008"][data-scheme="dark"] .result-desc strong,
 :root[data-retro="live2008"][data-scheme="dark"] .result-desc b,
 :root[data-retro="live2008"][data-scheme="dark"]
@@ -941,7 +941,7 @@
   color: #555 !important;
 }
 
-:root[data-retro="live2008"] #results-all > .rich-weather {
+:root[data-retro="live2008"] :is(#results-all, #tool) > .rich-weather {
   max-width: 590px;
   box-sizing: border-box;
   gap: 0;
@@ -1385,7 +1385,9 @@
   background: none !important;
 }
 
-:root[data-retro="live2008"][data-scheme="dark"] #results-all > .rich-weather,
+:root[data-retro="live2008"][data-scheme="dark"]
+  :is(#results-all, #tool)
+  > .rich-weather,
 :root[data-retro="live2008"][data-scheme="dark"] .news-result-thumb {
   border-color: #3a5260 !important;
 }

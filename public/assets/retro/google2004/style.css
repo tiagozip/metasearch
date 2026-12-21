@@ -339,14 +339,14 @@
   color: #fff;
 }
 
-:root[data-retro="google2004"] #results-all {
+:root[data-retro="google2004"] :is(#results-all, #tool) {
   display: block !important;
   max-width: 700px;
   padding: 0 !important;
   gap: 0 !important;
 }
 
-:root[data-retro="google2004"] #results-all > * {
+:root[data-retro="google2004"] :is(#results-all, #tool) > * {
   background: transparent !important;
   border: 0 !important;
   padding: 0 !important;
@@ -558,7 +558,7 @@
 }
 
 :root[data-retro="google2004"][data-scheme="dark"] nav.tabs a.tab.active,
-:root[data-retro="google2004"][data-scheme="dark"] #results-all > *,
+:root[data-retro="google2004"][data-scheme="dark"] :is(#results-all, #tool) > *,
 :root[data-retro="google2004"][data-scheme="dark"] .result-desc strong,
 :root[data-retro="google2004"][data-scheme="dark"] .result-desc b {
   color: #fff;
@@ -683,7 +683,7 @@
     white-space: normal;
   }
 
-  :root[data-retro="google2004"] #results-all,
+  :root[data-retro="google2004"] :is(#results-all, #tool),
   :root[data-retro="google2004"] main {
     max-width: calc(100vw - 24px) !important;
     box-sizing: border-box;

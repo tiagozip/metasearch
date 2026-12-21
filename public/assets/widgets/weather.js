@@ -110,7 +110,11 @@ const readUnit = () => {
     const saved = localStorage.getItem("ms-wunit");
     if (saved === "F" || saved === "C") return saved;
   } catch {}
-  return /^en-(us|lr)$|^my\b/i.test(navigator.language || "") ? "F" : "C";
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  return /^en-us$/i.test(navigator.language || "") &&
+    /^(?:America|US)\/|^Pacific\/Honolulu$/.test(timeZone || "")
+    ? "F"
+    : "C";
 };
 
 const toTemp = (c, unit) => Math.round(unit === "F" ? (c * 9) / 5 + 32 : c);

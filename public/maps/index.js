@@ -39,7 +39,9 @@ const msRun = () => {
     bearing: -15,
     style: STANDARD_URL,
     hash: true,
+    attributionControl: false,
   });
+  map.addControl(new mapboxgl.AttributionControl({ compact: false }));
 
   const layers = document.getElementById("map-layers");
   const layersThumb = document.getElementById("map-layers-thumb");
@@ -289,7 +291,7 @@ const msRun = () => {
       el.onclick = () => selectSuggestion(s);
       suggestionsEl.appendChild(el);
     });
-    suggestionsEl.classList.add("open");
+    if (document.activeElement === input) suggestionsEl.classList.add("open");
   }
 
   function goTo(lng, lat) {

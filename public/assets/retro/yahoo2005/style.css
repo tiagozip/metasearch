@@ -412,12 +412,12 @@
   max-width: 650px;
 }
 
-:root[data-retro="yahoo2005"] #results-all {
+:root[data-retro="yahoo2005"] :is(#results-all, #tool) {
   counter-reset: yres;
   padding-top: 8px;
 }
 
-:root[data-retro="yahoo2005"] #results-all article.result {
+:root[data-retro="yahoo2005"] :is(#results-all, #tool) article.result {
   counter-increment: yres;
   display: block;
   position: relative;
@@ -427,7 +427,7 @@
   background: none;
 }
 
-:root[data-retro="yahoo2005"] #results-all article.result::before {
+:root[data-retro="yahoo2005"] :is(#results-all, #tool) article.result::before {
   content: counter(yres) ". ";
   position: absolute;
   left: 0;
@@ -440,7 +440,7 @@
   display: block;
 }
 
-:root[data-retro="yahoo2005"] #results-all .result-title {
+:root[data-retro="yahoo2005"] :is(#results-all, #tool) .result-title {
   display: inline;
   color: #0000de;
   font:
@@ -451,16 +451,16 @@
   margin: 0;
 }
 
-:root[data-retro="yahoo2005"] #results-all .result-title:visited {
+:root[data-retro="yahoo2005"] :is(#results-all, #tool) .result-title:visited {
   color: #639;
 }
 
-:root[data-retro="yahoo2005"] #results-all .result-title strong,
-:root[data-retro="yahoo2005"] #results-all .result-title b {
+:root[data-retro="yahoo2005"] :is(#results-all, #tool) .result-title strong,
+:root[data-retro="yahoo2005"] :is(#results-all, #tool) .result-title b {
   font-weight: bold;
 }
 
-:root[data-retro="yahoo2005"] #results-all .result-desc {
+:root[data-retro="yahoo2005"] :is(#results-all, #tool) .result-desc {
   display: block;
   color: #000;
   font:
@@ -471,7 +471,7 @@
   overflow: visible;
 }
 
-:root[data-retro="yahoo2005"] #results-all .result-desc strong {
+:root[data-retro="yahoo2005"] :is(#results-all, #tool) .result-desc strong {
   font-weight: bold;
   color: #000;
 }
@@ -552,16 +552,16 @@
     sans-serif;
 }
 
-:root[data-retro="yahoo2005"][data-page="images"] #results-all,
-:root[data-retro="yahoo2005"][data-page="news"] #results-all {
+:root[data-retro="yahoo2005"][data-page="images"] :is(#results-all, #tool),
+:root[data-retro="yahoo2005"][data-page="news"] :is(#results-all, #tool) {
   color: #000;
 }
 
-:root[data-retro="yahoo2005"][data-page="images"] #results-all a {
+:root[data-retro="yahoo2005"][data-page="images"] :is(#results-all, #tool) a {
   color: #0000de;
 }
 
-:root[data-retro="yahoo2005"][data-page="images"] #results-all img {
+:root[data-retro="yahoo2005"][data-page="images"] :is(#results-all, #tool) img {
   border: 1px solid #0000de;
 }
 
@@ -617,21 +617,23 @@
 :root[data-retro="yahoo2005"][data-scheme="dark"] a,
 :root[data-retro="yahoo2005"][data-scheme="dark"] #options-btn,
 :root[data-retro="yahoo2005"][data-scheme="dark"] .y-side .tab-filter-btn,
-:root[data-retro="yahoo2005"][data-scheme="dark"] #results-all .result-title,
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  :is(#results-all, #tool)
+  .result-title,
 :root[data-retro="yahoo2005"][data-scheme="dark"] .retro-url .y-meta a,
 :root[data-retro="yahoo2005"][data-scheme="dark"] .sitelinks a.sitelink,
 :root[data-retro="yahoo2005"][data-scheme="dark"] .faq-section a,
 :root[data-retro="yahoo2005"][data-scheme="dark"] .rich-result a,
 :root[data-retro="yahoo2005"][data-scheme="dark"] aside#sidebar a,
 :root[data-retro="yahoo2005"][data-scheme="dark"][data-page="images"]
-  #results-all
+  :is(#results-all, #tool)
   a {
   color: #8ea6ff;
 }
 
 :root[data-retro="yahoo2005"][data-scheme="dark"] a:visited,
 :root[data-retro="yahoo2005"][data-scheme="dark"]
-  #results-all
+  :is(#results-all, #tool)
   .result-title:visited {
   color: #c09be8;
 }
@@ -694,15 +696,17 @@
 
 :root[data-retro="yahoo2005"][data-scheme="dark"] .retro-stats h2,
 :root[data-retro="yahoo2005"][data-scheme="dark"] .retro-stats p,
-:root[data-retro="yahoo2005"][data-scheme="dark"] #results-all .result-desc,
 :root[data-retro="yahoo2005"][data-scheme="dark"]
-  #results-all
+  :is(#results-all, #tool)
+  .result-desc,
+:root[data-retro="yahoo2005"][data-scheme="dark"]
+  :is(#results-all, #tool)
   .result-desc
   strong,
 :root[data-retro="yahoo2005"][data-scheme="dark"][data-page="images"]
-  #results-all,
+  :is(#results-all, #tool),
 :root[data-retro="yahoo2005"][data-scheme="dark"][data-page="news"]
-  #results-all {
+  :is(#results-all, #tool) {
   color: #e6e4ee;
 }
 
@@ -733,7 +737,7 @@
 }
 
 :root[data-retro="yahoo2005"][data-scheme="dark"][data-page="images"]
-  #results-all
+  :is(#results-all, #tool)
   img {
   border-color: #8ea6ff;
 }

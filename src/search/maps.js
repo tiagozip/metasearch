@@ -62,7 +62,10 @@ function tokenMatches(qToken, tokens) {
   return false;
 }
 
-function rerankByQueryContext(results, query) {
+export function rerankByQueryContext(results, query) {
+  const plain = (s) => [...tokenize(s)].join(" ");
+  const wanted = plain(query);
+  const exact = results.map((r) => plain(r.name) === wanted);
   const qTokens = [...tokenize(query)];
   if (qTokens.length === 0 || results.length === 0) return results;
 
@@ -77,7 +80,7 @@ function rerankByQueryContext(results, query) {
       }
     }
   }
-  if (locationHintTokens.length === 0) return results;
+  if (locationHintTokens.length === 0 && !exact.includes(true)) return results;
 
   const scored = results.map((r, i) => {
     const pt = resultPlaceTokens[i];
@@ -85,7 +88,9 @@ function rerankByQueryContext(results, query) {
     return { r, i, hits };
   });
 
-  return scored.sort((a, b) => b.hits - a.hits || a.i - b.i).map((s) => s.r);
+  return scored
+    .sort((a, b) => exact[b.i] - exact[a.i] || b.hits - a.hits || a.i - b.i)
+    .map((s) => s.r);
 }
 
 export const parsePhoton = (data) => {
@@ -106,26 +111,57 @@ export const parsePhoton = (data) => {
   });
 };
 
+export const parseArcgis = (data) =>
+  (data?.candidates || []).flatMap(({ address, location, attributes: a }) => {
+    const name = a?.PlaceName || address;
+    const place = a?.PlaceName ? a.Place_addr : a?.LongLabel;
+    return name && location
+      ? [{ name, place: place || "", coords: [location.x, location.y] }]
+      : [];
+  });
+
+const placeSources = (q, lat, lng) => {
+  const near = Number.isFinite(lat) && Number.isFinite(lng);
+  const photon = new URL("https://photon.komoot.io/api/");
+  photon.search = new URLSearchParams({
+    q,
+    limit: "8",
+    lang: "en",
+    ...(near ? { lat, lon: lng } : {}),
+  });
+  const arcgis = new URL(
+    "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates",
+  );
+  arcgis.search = new URLSearchParams({
+    SingleLine: q,
+    maxLocations: "8",
+    outFields: "PlaceName,Place_addr,LongLabel",
+    langCode: "en",
+    f: "json",
+    ...(near ? { location: `${lng},${lat}` } : {}),
+  });
+  return [
+    [photon, parsePhoton],
+    [arcgis, parseArcgis],
+  ];
+};
+
 export async function placeSearch(q, lat, lng) {
-  const url = new URL("https://photon.komoot.io/api/");
-  url.searchParams.set("q", q);
-  url.searchParams.set("limit", "8");
-  url.searchParams.set("lang", "en");
-  if (Number.isFinite(lat) && Number.isFinite(lng)) {
-    url.searchParams.set("lat", lat);
-    url.searchParams.set("lon", lng);
+  let answered = false;
+  for (const [url, parse] of placeSources(q, lat, lng)) {
+    try {
+      const r = await fetchWithTimeout(
+        url,
+        { headers: { "User-Agent": "metasearch/1.0" } },
+        2500,
+      );
+      if (!r.ok) continue;
+      const found = parse(await r.json());
+      answered = true;
+      if (found.length) return rerankByQueryContext(found, q);
+    } catch {}
   }
-  try {
-    const r = await fetchWithTimeout(
-      url,
-      { headers: { "User-Agent": "metasearch/1.0" } },
-      4000,
-    );
-    if (!r.ok) return null;
-    return rerankByQueryContext(parsePhoton(await r.json()), q);
-  } catch {
-    return null;
-  }
+  return answered ? [] : null;
 }
 
 function haversineMeters(a, b) {

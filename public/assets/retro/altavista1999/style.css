@@ -410,7 +410,7 @@
   margin-left: 6px;
 }
 
-:root[data-retro="altavista1999"] #results-all {
+:root[data-retro="altavista1999"] :is(#results-all, #tool) {
   counter-reset: av;
   max-width: 600px;
 }
@@ -523,9 +523,9 @@
 }
 
 :root[data-retro="altavista1999"][data-page="images"] main,
-:root[data-retro="altavista1999"][data-page="images"] #results-all,
+:root[data-retro="altavista1999"][data-page="images"] :is(#results-all, #tool),
 :root[data-retro="altavista1999"][data-page="maps"] main,
-:root[data-retro="altavista1999"][data-page="maps"] #results-all {
+:root[data-retro="altavista1999"][data-page="maps"] :is(#results-all, #tool) {
   max-width: none;
 }
 

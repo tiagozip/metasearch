@@ -12,6 +12,7 @@ import {
   parseCurrencyQuery,
   sortCodes,
 } from "./widgets/currency.js";
+import { formatDuration, parseTimerQuery } from "./widgets/durations.js";
 import {
   browserTargetLang,
   codeForName,
@@ -20,6 +21,18 @@ import {
   requestTranslation,
   speakButton,
 } from "./widgets/langs.js";
+import {
+  convertUnits,
+  formatUnits,
+  parseUnitQuery,
+  UNITS,
+} from "./widgets/units.js";
+import {
+  offsetAt,
+  parseZoneQuery,
+  resolveZone,
+  shiftClock,
+} from "./widgets/zones.js";
 
 const h = (tag, props, ...kids) => {
   const el = document.createElement(tag);
@@ -4725,258 +4738,6 @@ reg({
   },
 });
 
-const TZ_ALIAS = {
-  utc: "UTC",
-  gmt: "UTC",
-  z: "UTC",
-  zulu: "UTC",
-  "greenwich mean time": "UTC",
-  pst: "America/Los_Angeles",
-  pdt: "America/Los_Angeles",
-  pt: "America/Los_Angeles",
-  mst: "America/Denver",
-  mdt: "America/Denver",
-  mt: "America/Denver",
-  cst: "America/Chicago",
-  cdt: "America/Chicago",
-  ct: "America/Chicago",
-  est: "America/New_York",
-  edt: "America/New_York",
-  et: "America/New_York",
-  akst: "America/Anchorage",
-  hst: "Pacific/Honolulu",
-  bst: "Europe/London",
-  cet: "Europe/Paris",
-  cest: "Europe/Paris",
-  eet: "Europe/Athens",
-  eest: "Europe/Athens",
-  wet: "Europe/Lisbon",
-  msk: "Europe/Moscow",
-  ist: "Asia/Kolkata",
-  gst: "Asia/Dubai",
-  pkt: "Asia/Karachi",
-  ict: "Asia/Bangkok",
-  sgt: "Asia/Singapore",
-  hkt: "Asia/Hong_Kong",
-  jst: "Asia/Tokyo",
-  kst: "Asia/Seoul",
-  aest: "Australia/Sydney",
-  aedt: "Australia/Sydney",
-  aet: "Australia/Sydney",
-  awst: "Australia/Perth",
-  acst: "Australia/Adelaide",
-  acdt: "Australia/Adelaide",
-  nzst: "Pacific/Auckland",
-  nzdt: "Pacific/Auckland",
-  brt: "America/Sao_Paulo",
-  art: "America/Argentina/Buenos_Aires",
-  wat: "Africa/Lagos",
-  cat: "Africa/Harare",
-  eat: "Africa/Nairobi",
-  sast: "Africa/Johannesburg",
-  japan: "Asia/Tokyo",
-  uk: "Europe/London",
-  gb: "Europe/London",
-  england: "Europe/London",
-  britain: "Europe/London",
-  "great britain": "Europe/London",
-  "united kingdom": "Europe/London",
-  scotland: "Europe/London",
-  wales: "Europe/London",
-  usa: "America/New_York",
-  us: "America/New_York",
-  america: "America/New_York",
-  "united states": "America/New_York",
-  states: "America/New_York",
-  canada: "America/Toronto",
-  mexico: "America/Mexico_City",
-  brazil: "America/Sao_Paulo",
-  argentina: "America/Argentina/Buenos_Aires",
-  chile: "America/Santiago",
-  colombia: "America/Bogota",
-  peru: "America/Lima",
-  venezuela: "America/Caracas",
-  cuba: "America/Havana",
-  france: "Europe/Paris",
-  germany: "Europe/Berlin",
-  spain: "Europe/Madrid",
-  italy: "Europe/Rome",
-  portugal: "Europe/Lisbon",
-  netherlands: "Europe/Amsterdam",
-  holland: "Europe/Amsterdam",
-  belgium: "Europe/Brussels",
-  switzerland: "Europe/Zurich",
-  austria: "Europe/Vienna",
-  poland: "Europe/Warsaw",
-  czechia: "Europe/Prague",
-  "czech republic": "Europe/Prague",
-  hungary: "Europe/Budapest",
-  romania: "Europe/Bucharest",
-  greece: "Europe/Athens",
-  sweden: "Europe/Stockholm",
-  norway: "Europe/Oslo",
-  denmark: "Europe/Copenhagen",
-  finland: "Europe/Helsinki",
-  iceland: "Atlantic/Reykjavik",
-  ireland: "Europe/Dublin",
-  russia: "Europe/Moscow",
-  ukraine: "Europe/Kyiv",
-  kiev: "Europe/Kyiv",
-  kyiv: "Europe/Kyiv",
-  turkey: "Europe/Istanbul",
-  israel: "Asia/Jerusalem",
-  uae: "Asia/Dubai",
-  emirates: "Asia/Dubai",
-  "abu dhabi": "Asia/Dubai",
-  "saudi arabia": "Asia/Riyadh",
-  saudi: "Asia/Riyadh",
-  doha: "Asia/Qatar",
-  india: "Asia/Kolkata",
-  pakistan: "Asia/Karachi",
-  bangladesh: "Asia/Dhaka",
-  nepal: "Asia/Kathmandu",
-  "sri lanka": "Asia/Colombo",
-  china: "Asia/Shanghai",
-  beijing: "Asia/Shanghai",
-  shenzhen: "Asia/Shanghai",
-  guangzhou: "Asia/Shanghai",
-  chengdu: "Asia/Shanghai",
-  taiwan: "Asia/Taipei",
-  korea: "Asia/Seoul",
-  "south korea": "Asia/Seoul",
-  "north korea": "Asia/Pyongyang",
-  busan: "Asia/Seoul",
-  vietnam: "Asia/Ho_Chi_Minh",
-  saigon: "Asia/Ho_Chi_Minh",
-  hanoi: "Asia/Ho_Chi_Minh",
-  "ho chi minh": "Asia/Ho_Chi_Minh",
-  "ho chi minh city": "Asia/Ho_Chi_Minh",
-  thailand: "Asia/Bangkok",
-  malaysia: "Asia/Kuala_Lumpur",
-  indonesia: "Asia/Jakarta",
-  bali: "Asia/Makassar",
-  philippines: "Asia/Manila",
-  iran: "Asia/Tehran",
-  iraq: "Asia/Baghdad",
-  australia: "Australia/Sydney",
-  canberra: "Australia/Sydney",
-  "gold coast": "Australia/Brisbane",
-  tasmania: "Australia/Hobart",
-  "new zealand": "Pacific/Auckland",
-  nz: "Pacific/Auckland",
-  wellington: "Pacific/Auckland",
-  christchurch: "Pacific/Auckland",
-  "south africa": "Africa/Johannesburg",
-  "cape town": "Africa/Johannesburg",
-  durban: "Africa/Johannesburg",
-  pretoria: "Africa/Johannesburg",
-  egypt: "Africa/Cairo",
-  nigeria: "Africa/Lagos",
-  kenya: "Africa/Nairobi",
-  morocco: "Africa/Casablanca",
-  nyc: "America/New_York",
-  ny: "America/New_York",
-  "new york city": "America/New_York",
-  manhattan: "America/New_York",
-  brooklyn: "America/New_York",
-  boston: "America/New_York",
-  philadelphia: "America/New_York",
-  philly: "America/New_York",
-  atlanta: "America/New_York",
-  miami: "America/New_York",
-  orlando: "America/New_York",
-  washington: "America/New_York",
-  "washington dc": "America/New_York",
-  dc: "America/New_York",
-  florida: "America/New_York",
-  dallas: "America/Chicago",
-  houston: "America/Chicago",
-  austin: "America/Chicago",
-  "san antonio": "America/Chicago",
-  minneapolis: "America/Chicago",
-  "new orleans": "America/Chicago",
-  "kansas city": "America/Chicago",
-  milwaukee: "America/Chicago",
-  nashville: "America/Chicago",
-  memphis: "America/Chicago",
-  "st louis": "America/Chicago",
-  texas: "America/Chicago",
-  illinois: "America/Chicago",
-  "salt lake city": "America/Denver",
-  albuquerque: "America/Denver",
-  la: "America/Los_Angeles",
-  "l.a.": "America/Los_Angeles",
-  sf: "America/Los_Angeles",
-  "san francisco": "America/Los_Angeles",
-  "san diego": "America/Los_Angeles",
-  "san jose": "America/Los_Angeles",
-  seattle: "America/Los_Angeles",
-  portland: "America/Los_Angeles",
-  "las vegas": "America/Los_Angeles",
-  vegas: "America/Los_Angeles",
-  sacramento: "America/Los_Angeles",
-  oakland: "America/Los_Angeles",
-  "silicon valley": "America/Los_Angeles",
-  "palo alto": "America/Los_Angeles",
-  cupertino: "America/Los_Angeles",
-  california: "America/Los_Angeles",
-  cali: "America/Los_Angeles",
-  nevada: "America/Los_Angeles",
-  oregon: "America/Los_Angeles",
-  hawaii: "Pacific/Honolulu",
-  alaska: "America/Anchorage",
-  ottawa: "America/Toronto",
-  calgary: "America/Edmonton",
-  munich: "Europe/Berlin",
-  frankfurt: "Europe/Berlin",
-  hamburg: "Europe/Berlin",
-  cologne: "Europe/Berlin",
-  barcelona: "Europe/Madrid",
-  valencia: "Europe/Madrid",
-  milan: "Europe/Rome",
-  milano: "Europe/Rome",
-  venice: "Europe/Rome",
-  florence: "Europe/Rome",
-  naples: "Europe/Rome",
-  lyon: "Europe/Paris",
-  marseille: "Europe/Paris",
-  nice: "Europe/Paris",
-  geneva: "Europe/Zurich",
-  bern: "Europe/Zurich",
-  basel: "Europe/Zurich",
-  manchester: "Europe/London",
-  liverpool: "Europe/London",
-  birmingham: "Europe/London",
-  glasgow: "Europe/London",
-  edinburgh: "Europe/London",
-  leeds: "Europe/London",
-  bristol: "Europe/London",
-  cardiff: "Europe/London",
-  belfast: "Europe/London",
-  "st petersburg": "Europe/Moscow",
-  "saint petersburg": "Europe/Moscow",
-  osaka: "Asia/Tokyo",
-  kyoto: "Asia/Tokyo",
-  nagoya: "Asia/Tokyo",
-  yokohama: "Asia/Tokyo",
-  sapporo: "Asia/Tokyo",
-  mumbai: "Asia/Kolkata",
-  bombay: "Asia/Kolkata",
-  delhi: "Asia/Kolkata",
-  "new delhi": "Asia/Kolkata",
-  bangalore: "Asia/Kolkata",
-  bengaluru: "Asia/Kolkata",
-  chennai: "Asia/Kolkata",
-  hyderabad: "Asia/Kolkata",
-  pune: "Asia/Kolkata",
-  calcutta: "Asia/Kolkata",
-  jeddah: "Asia/Riyadh",
-  "tel aviv": "Asia/Jerusalem",
-  rio: "America/Sao_Paulo",
-  "rio de janeiro": "America/Sao_Paulo",
-  brasilia: "America/Sao_Paulo",
-};
-
 const CLOCK_KIND = {
   time: "time",
   clock: "time",
@@ -5086,8 +4847,6 @@ const odometer = (cls, dir = 1, still = 0) => {
   return { el, set };
 };
 
-let _tzKeys;
-
 reg({
   id: "clock",
   match: (q) => {
@@ -5100,55 +4859,11 @@ reg({
     if (!s || s.length > 60) return null;
     s = s.replace(/\s+(?:right now|now|at the moment|atm|currently)$/, "");
 
-    const valid = (z) => {
-      if (!z) return null;
-      try {
-        new Intl.DateTimeFormat("en", { timeZone: z }).format();
-        return z;
-      } catch {
-        return null;
-      }
-    };
-
-    const resolve = (raw) => {
-      const p = raw
-        .replace(/[.,]+$/, "")
-        .replace(/^the\s+/, "")
-        .replace(/\s+(?:time|timezone|time zone)$/, "")
-        .trim();
-      if (!p) return null;
-      if (TZ_ALIAS[p]) return valid(TZ_ALIAS[p]);
-      const off = p.match(/^(?:utc|gmt)\s*([+-])\s*(\d{1,2})(?::?00)?$/);
-      if (off) {
-        const hrs = +off[2];
-        if (hrs > 14) return null;
-        if (!hrs) return "UTC";
-        return valid(`Etc/GMT${off[1] === "+" ? "-" : "+"}${hrs}`);
-      }
-      if (!_tzKeys) {
-        _tzKeys = new Map();
-        for (const z of Intl.supportedValuesOf?.("timeZone") || []) {
-          const segs = z.toLowerCase().replaceAll("_", " ").split("/");
-          const last = segs.at(-1);
-          if (!_tzKeys.has(last)) _tzKeys.set(last, z);
-          const full = segs.join(" ");
-          if (!_tzKeys.has(full)) _tzKeys.set(full, z);
-        }
-      }
-      const hit =
-        _tzKeys.get(p) ||
-        (p.includes(",") ? _tzKeys.get(p.split(",")[0].trim()) : null);
-      if (hit) return hit;
-      if (p.length < 4) return null;
-      for (const [k, z] of _tzKeys) if (k.startsWith(`${p} `)) return z;
-      return null;
-    };
-
     let place = null;
     let tz = null;
     const inM = s.match(/^(.*?)\s+in\s+(.+)$/);
     if (inM) {
-      const z = resolve(inM[2]);
+      const z = resolveZone(inM[2]);
       if (z) {
         tz = z;
         place = inM[2].replace(/^the\s+/, "");
@@ -5158,7 +4873,7 @@ reg({
     if (!tz) {
       const pre = s.match(/^(.+?)\s+(time|clock|date|hour)$/);
       if (pre) {
-        const z = resolve(pre[1]);
+        const z = resolveZone(pre[1]);
         if (z) {
           tz = z;
           place = pre[1];
@@ -5663,6 +5378,72 @@ reg({
         ].map(([l, v]) => [l, v, { copy: true }]),
         "stack",
       ),
+    );
+  },
+});
+
+reg({
+  id: "unixnow",
+  match: (q) =>
+    /^(?:(?:current|the)\s+)?(?:unix|epoch|posix)(?:\s+epoch)?(?:\s+(?:time(?:\s?stamp)?|now|converter))*$|^(?:current\s+)?timestamp(?:\s+now)?$/i.test(
+      q.trim(),
+    ) && !/^(?:unix|posix)$/i.test(q.trim()),
+  build: () => {
+    const now = h("div", { class: "w-ts-big" });
+    const input = h("input", {
+      class: "w-input",
+      type: "text",
+      inputmode: "numeric",
+      autocomplete: "off",
+      "aria-label": "timestamp to convert",
+      placeholder: "paste a timestamp or a date",
+    });
+    const out = h("div", { class: "w-body", role: "status" });
+    const tick = () => {
+      now.textContent = Math.floor(Date.now() / 1000);
+    };
+    tick();
+    const iv = setInterval(() => {
+      if (!now.isConnected) return clearInterval(iv);
+      tick();
+    }, 250);
+    input.oninput = () => {
+      const text = input.value.trim();
+      const n = /^-?\d{1,16}$/.test(text) ? Number(text) : Number.NaN;
+      const ms = Number.isNaN(n)
+        ? Date.parse(text)
+        : Math.abs(n) > 1e11
+          ? n
+          : n * 1000;
+      const d = new Date(ms);
+      if (!text) return out.replaceChildren();
+      if (Number.isNaN(d.getTime()))
+        return out.replaceChildren(
+          h("div", { class: "w-cur-msg" }, "that isn't a timestamp or a date"),
+        );
+      out.replaceChildren(
+        kvList(
+          [
+            ["local", d.toLocaleString()],
+            ["utc", d.toUTCString().replace("GMT", "UTC")],
+            ["seconds", String(Math.floor(ms / 1000))],
+            ["milliseconds", String(ms)],
+          ].map(([l, v]) => [l, v, { copy: true }]),
+          "stack",
+        ),
+      );
+    };
+    return card(
+      "unix time",
+      null,
+      h(
+        "div",
+        { class: "w-row" },
+        now,
+        copyBtn(() => now.textContent, "copy timestamp"),
+      ),
+      input,
+      out,
     );
   },
 });
@@ -11790,38 +11571,8 @@ reg({
       return Number.isFinite(n) && n >= 0 ? n : Number.NaN;
     };
 
-    const side = (name, code) => {
-      const input = h("input", {
-        class: "w-cur-amt",
-        type: "text",
-        inputmode: "decimal",
-        autocomplete: "off",
-        spellcheck: "false",
-        "aria-label": `${name} amount`,
-      });
-      const sel = h(
-        "select",
-        { class: "w-cur-sel", "aria-label": `${name} currency`, disabled: "" },
-        h("option", { value: code }, currencyLabel(code)),
-      );
-      const label = h("span", { class: "w-cur-code" }, code);
-      const row = h(
-        "div",
-        { class: "w-cur-row" },
-        input,
-        h(
-          "span",
-          { class: "w-cur-pick" },
-          label,
-          h("span", { class: "w-cur-chev", html: CHEVRON_DOWN }),
-          sel,
-        ),
-      );
-      return { input, sel, row, code: label };
-    };
-
-    const a = side("from", from);
-    const b = side("to", to);
+    const a = converterSide("from", "currency", from, currencyLabel(from));
+    const b = converterSide("to", "currency", to, currencyLabel(to));
     a.input.value = String(amount);
     b.row.classList.add("wait");
     b.row.prepend(h("span", { class: "w-cur-skel", "aria-hidden": "true" }));
@@ -12458,6 +12209,609 @@ reg({
   },
 });
 
+const converterSide = (name, what, value, optionLabel, code = value) => {
+  const input = h("input", {
+    class: "w-cur-amt",
+    type: "text",
+    inputmode: "decimal",
+    autocomplete: "off",
+    spellcheck: "false",
+    "aria-label": `${name} amount`,
+  });
+  const sel = h(
+    "select",
+    { class: "w-cur-sel", "aria-label": `${name} ${what}`, disabled: "" },
+    h("option", { value }, optionLabel),
+  );
+  const label = h("span", { class: "w-cur-code" }, code);
+  const row = h(
+    "div",
+    { class: "w-cur-row" },
+    input,
+    h(
+      "span",
+      { class: "w-cur-pick" },
+      label,
+      h("span", { class: "w-cur-chev", html: CHEVRON_DOWN }),
+      sel,
+    ),
+  );
+  return { input, sel, row, code: label };
+};
+
+reg({
+  id: "units",
+  match: parseUnitQuery,
+  build: ({ kind, amount, from, to }) => {
+    const units = UNITS[kind];
+    const sides = [
+      ["from", from],
+      ["to", to],
+    ].map(([name, id]) => {
+      const s = converterSide(name, "unit", id, "", units[id].symbol);
+      s.sel.replaceChildren(
+        ...Object.entries(units).map(([value, u]) =>
+          h("option", { value }, u.name),
+        ),
+      );
+      s.sel.value = id;
+      s.sel.disabled = false;
+      return s;
+    });
+    const [a, b] = sides;
+    const msg = h("div", { class: "w-cur-msg", role: "status" });
+    const rate = h("div", { class: "w-cur-rate" });
+    let anchor = a;
+    const show = (n, x, y) =>
+      `${formatUnits(n)} ${units[x].symbol} = ${formatUnits(convertUnits(kind, n, x, y))} ${units[y].symbol}`;
+    const update = () => {
+      const target = anchor === a ? b : a;
+      const text = anchor.input.value.replace(/[,\s]/g, "");
+      const n = Number(text);
+      const bad = Boolean(text) && !Number.isFinite(n);
+      for (const s of sides) {
+        s.code.textContent = units[s.sel.value].symbol;
+        s.sel.title = units[s.sel.value].name;
+        s.row.classList.toggle("bad", bad && s === anchor);
+        s.input.setAttribute("aria-invalid", String(bad && s === anchor));
+      }
+      msg.textContent = bad ? "enter a number, like 12.5" : "";
+      target.input.value =
+        !text || bad
+          ? ""
+          : formatUnits(
+              convertUnits(kind, n, anchor.sel.value, target.sel.value),
+            );
+      rate.textContent = show(1, a.sel.value, b.sel.value);
+    };
+    for (const s of sides) {
+      s.input.oninput = () => {
+        anchor = s;
+        update();
+      };
+      s.sel.onchange = update;
+    }
+    let turns = 0;
+    const swap = h("button", {
+      class: "w-cur-swap",
+      type: "button",
+      title: "swap units",
+      "aria-label": "swap units",
+      html: SWAP,
+      onclick: () => {
+        [a.sel.value, b.sel.value] = [b.sel.value, a.sel.value];
+        if (anchor === b) a.input.value = b.input.value;
+        anchor = a;
+        turns += 1;
+        swap.style.setProperty("--turn", `${turns * 180}deg`);
+        update();
+      },
+    });
+    a.input.value = formatUnits(amount);
+    update();
+    return card(
+      `${kind} converter`,
+      null,
+      h(
+        "div",
+        { class: "w-cur-box" },
+        h("div", { class: "w-cur-grid" }, a.row, swap, b.row),
+      ),
+      msg,
+      rate,
+    );
+  },
+});
+
+reg({
+  id: "zones",
+  match: parseZoneQuery,
+  build: ({ from, to, minutes, fromName, toName }) => {
+    const pad = (n) => String(n).padStart(2, "0");
+    const clock = (n) => `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
+    const label = (name) =>
+      name.length <= 4 || /^(?:utc|gmt)/.test(name)
+        ? name.toUpperCase()
+        : name.replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase());
+    const zones = [
+      { zone: from, name: label(fromName) },
+      { zone: to, name: label(toName) },
+    ];
+    const rows = zones.map(({ name }) => {
+      const input = h("input", {
+        class: "w-cur-amt",
+        type: "time",
+        "aria-label": `time in ${name}`,
+      });
+      const row = h(
+        "label",
+        { class: "w-cur-row w-zone-row" },
+        input,
+        h("span", { class: "w-zone-name", title: name }, name),
+      );
+      return { input, row };
+    });
+    const note = h("div", { class: "w-cur-rate", role: "status" });
+    const update = (source) => {
+      const [h1, m1] = rows[source].input.value.split(":").map(Number);
+      if (!Number.isFinite(h1)) return;
+      const target = 1 - source;
+      const { minutes: there, days } = shiftClock(
+        h1 * 60 + m1,
+        zones[source].zone,
+        zones[target].zone,
+      );
+      rows[target].input.value = clock(there);
+      const now = Date.now();
+      const gap = (offsetAt(to, now) - offsetAt(from, now)) / 60000;
+      const size = [Math.floor(Math.abs(gap) / 60), Math.abs(gap) % 60];
+      const hours = [
+        size[0] && `${size[0]} hour${size[0] === 1 ? "" : "s"}`,
+        size[1] && `${size[1]} minutes`,
+      ]
+        .filter(Boolean)
+        .join(" ");
+      const day = source ? -days : days;
+      note.textContent = [
+        gap
+          ? `${zones[1].name} is ${hours} ${gap > 0 ? "ahead of" : "behind"} ${zones[0].name}`
+          : `${zones[1].name} and ${zones[0].name} share the same time`,
+        day && `it's the ${day > 0 ? "next" : "previous"} day there`,
+      ]
+        .filter(Boolean)
+        .join(", ");
+    };
+    rows.forEach(({ input }, i) => {
+      input.oninput = () => update(i);
+    });
+    const now = Date.now();
+    const current = Math.floor(
+      ((now + offsetAt(from, now)) % 86400000) / 60000,
+    );
+    rows[0].input.value = clock(minutes ?? current);
+    update(0);
+    return card(
+      "time zone converter",
+      null,
+      h(
+        "div",
+        { class: "w-cur-box" },
+        h(
+          "div",
+          { class: "w-cur-grid w-zone-grid" },
+          rows[0].row,
+          h("span", {
+            class: "w-zone-arrow",
+            "aria-hidden": "true",
+            html: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6l-6 6"/></svg>`,
+          }),
+          rows[1].row,
+        ),
+      ),
+      note,
+    );
+  },
+});
+
+const chime = () => {
+  const ac = audio();
+  for (let i = 0; i < 3; i++) {
+    const at = ac.currentTime + i * 0.7;
+    for (const [ratio, volume] of [
+      [1, 0.16],
+      [2.7, 0.05],
+      [5.4, 0.02],
+    ]) {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.frequency.value = 880 * ratio;
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(volume, at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.4);
+      osc.connect(gain).connect(ac.destination);
+      osc.start(at);
+      osc.stop(at + 1.4);
+    }
+  }
+};
+
+const steadyTicks = (fn) => {
+  const url = URL.createObjectURL(
+    new Blob(["setInterval(() => postMessage(0), 200)"], {
+      type: "text/javascript",
+    }),
+  );
+  let worker;
+  let fallback;
+  try {
+    worker = new Worker(url);
+    worker.onmessage = fn;
+    worker.onerror = () => {
+      fallback ??= setInterval(fn, 200);
+    };
+  } catch {
+    fallback = setInterval(fn, 200);
+  }
+  return () => {
+    worker?.terminate();
+    clearInterval(fallback);
+    URL.revokeObjectURL(url);
+  };
+};
+
+reg({
+  id: "timer",
+  match: parseTimerQuery,
+  build: ({ seconds, auto }) => {
+    const pageTitle = document.title;
+    let total = seconds;
+    let left = seconds * 1000;
+    let endsAt = 0;
+    let stop = null;
+    const digits = odometer("w-pomo-digits", -1, 2);
+    const state = h("span", { class: "w-pomo-chip", role: "status" });
+    const ring = h("div", {
+      class: "w-pomo-ring",
+      "aria-hidden": "true",
+      html: `<svg viewBox="0 0 120 120"><circle class="w-pomo-track" cx="60" cy="60" r="54" pathLength="100"/><circle class="w-pomo-arc" cx="60" cy="60" r="54" pathLength="100"/></svg>`,
+    });
+    const arc = ring.querySelector(".w-pomo-arc");
+    const face = h(
+      "div",
+      { class: "w-pomo-disp w-timer-disp" },
+      ring,
+      h("div", { class: "w-pomo-core" }, digits.el, state),
+    );
+    const start = playToggle("start", "pause");
+    const label = (text) => {
+      if (state.textContent !== text) state.textContent = text;
+    };
+    const draw = () => {
+      const shown = Math.ceil(left / 1000);
+      digits.set(formatDuration(shown));
+      face.classList.toggle("long", shown >= 3600);
+      const part = left / (total * 1000);
+      arc.style.strokeDashoffset = `${100 - part * 100}`;
+      arc.style.opacity = part > 0 ? "1" : "0";
+      const fresh = left === total * 1000;
+      const done = left <= 0;
+      face.classList.toggle("done", done);
+      face.classList.toggle("running", Boolean(stop));
+      label(done ? "time's up" : stop ? "" : fresh ? "ready" : "paused");
+      const idle = done ? "restart" : fresh ? "start" : "resume";
+      start.el.querySelector(".w-play-lb .w-play-a").textContent = idle;
+      start.set(Boolean(stop));
+      if (!stop) start.el.setAttribute("aria-label", idle);
+      reset.disabled = fresh && !stop;
+      document.title = stop
+        ? `${formatDuration(shown)} · timer`
+        : done
+          ? "time's up · timer"
+          : pageTitle;
+    };
+    const halt = () => {
+      stop?.();
+      stop = null;
+    };
+    const tick = () => {
+      if (!stop) return;
+      if (!face.isConnected) return halt();
+      left = Math.max(0, endsAt - Date.now());
+      if (left > 0) return draw();
+      halt();
+      draw();
+      chime();
+      if (globalThis.Notification?.permission === "granted")
+        new Notification("time's up", {
+          body: `your ${formatDuration(total)} timer finished`,
+        });
+    };
+    const run = () => {
+      if (left <= 0) left = total * 1000;
+      endsAt = Date.now() + left;
+      stop = steadyTicks(tick);
+      draw();
+    };
+    start.el.onclick = () => {
+      audio();
+      if (!stop) return run();
+      left = Math.max(0, endsAt - Date.now());
+      halt();
+      draw();
+    };
+    const reset = h("button", {
+      class: "w-btn",
+      type: "button",
+      html: "reset",
+      onclick: () => {
+        halt();
+        total = seconds;
+        left = seconds * 1000;
+        draw();
+      },
+    });
+    const more = h("button", {
+      class: "w-btn",
+      type: "button",
+      html: "+1 min",
+      "aria-label": "add one minute",
+      onclick: () => {
+        const base = stop ? Math.max(0, endsAt - Date.now()) : left;
+        if (base >= 359_940_000) return;
+        left = base + 60000;
+        total = Math.max(total, Math.ceil(left / 1000));
+        endsAt = Date.now() + left;
+        draw();
+      },
+    });
+    const notify =
+      globalThis.Notification?.permission === "default" &&
+      h("button", {
+        class: "w-btn",
+        type: "button",
+        html: "notify me",
+        onclick: async () => {
+          audio();
+          if ((await Notification.requestPermission()) !== "default")
+            notify.remove();
+        },
+      });
+    draw();
+    if (auto) queueMicrotask(run);
+    return card(
+      "timer",
+      null,
+      h("div", { class: "w-pomo-hero" }, face),
+      h(
+        "div",
+        { class: "w-btn-row w-pomo-btns" },
+        start.el,
+        reset,
+        more,
+        notify,
+      ),
+    );
+  },
+});
+
+reg({
+  id: "stopwatch",
+  match: (q) => /^(?:online\s+)?stop\s?watch$/i.test(q.trim()),
+  build: () => {
+    let before = 0;
+    let since = null;
+    const laps = [];
+    const now = () => before + (since === null ? 0 : performance.now() - since);
+    const fmt = (ms) => {
+      const cs = Math.floor(ms / 10) % 100;
+      return [
+        formatDuration(Math.floor(ms / 1000)),
+        `.${String(cs).padStart(2, "0")}`,
+      ];
+    };
+    const main = h("span");
+    const small = h("span", { class: "w-watch-cs" });
+    const face = h("div", { class: "w-watch", role: "timer" }, main, small);
+    const list = h("div", { class: "rich-stopwatch-laps" });
+    const start = playToggle("start", "pause");
+    const draw = () => {
+      const [a, b] = fmt(now());
+      if (main.textContent !== a) main.textContent = a;
+      small.textContent = b;
+    };
+    const loop = () => {
+      if (since === null) return;
+      draw();
+      requestAnimationFrame(loop);
+    };
+    const sync = () => {
+      const running = since !== null;
+      start.set(running);
+      const idle = before ? "resume" : "start";
+      start.el.querySelector(".w-play-lb .w-play-a").textContent = idle;
+      if (!running) start.el.setAttribute("aria-label", idle);
+      second.textContent = running ? "lap" : "reset";
+      second.disabled = !running && !before;
+      face.classList.toggle("running", running);
+      draw();
+    };
+    start.el.onclick = () => {
+      if (since === null) {
+        since = performance.now();
+        requestAnimationFrame(loop);
+      } else {
+        before = now();
+        since = null;
+      }
+      sync();
+    };
+    const second = h("button", {
+      class: "w-btn w-watch-second",
+      type: "button",
+      onclick: () => {
+        if (since === null) {
+          before = 0;
+          laps.length = 0;
+          list.replaceChildren();
+          return sync();
+        }
+        const at = now();
+        const split = at - (laps.at(-1) ?? 0);
+        laps.push(at);
+        list.prepend(
+          h(
+            "div",
+            { class: "rich-stopwatch-lap" },
+            h("b", null, `lap ${laps.length}`),
+            h(
+              "span",
+              { class: "rich-stopwatch-split" },
+              `+${fmt(split).join("")}`,
+            ),
+            h("span", null, fmt(at).join("")),
+          ),
+        );
+      },
+    });
+    sync();
+    return card(
+      "stopwatch",
+      null,
+      face,
+      h("div", { class: "w-btn-row w-pomo-btns" }, start.el, second),
+      list,
+    );
+  },
+});
+
+reg({
+  id: "define",
+  match: (q) => {
+    const s = q
+      .trim()
+      .toLowerCase()
+      .replace(/\s*\?+$/, "");
+    const word =
+      s.match(/^what\s+does\s+(.+)\s+mean$/)?.[1] ??
+      s.match(
+        /^(?:define|(?:what(?:'s| is)\s+)?(?:the\s+)?(?:definition|meaning)\s+of)\s+(?:the\s+word\s+)?(.+)$/,
+      )?.[1] ??
+      s.match(/^(.+?)\s+(?:definition|meaning)$/)?.[1];
+    return word &&
+      /^[a-z'-]{2,30}(?: [a-z'-]{2,20})?$/.test(word) &&
+      word !== "life"
+      ? { word }
+      : null;
+  },
+  build: ({ word }) => {
+    const body = h(
+      "div",
+      { class: "w-def", "aria-busy": "true" },
+      h("span", { class: "sk w-def-sk-word" }),
+      h("span", { class: "sk w-def-sk-line" }),
+      h("span", { class: "sk w-def-sk-line short" }),
+    );
+    const section = card(null, null, body);
+    const fill = (entries) => {
+      const meanings = entries.flatMap((e) => e.meanings || []);
+      const byKind = new Map();
+      for (const m of meanings) {
+        const kept = byKind.get(m.partOfSpeech) || {
+          defs: [],
+          same: new Set(),
+        };
+        kept.defs.push(...(m.definitions || []));
+        for (const s of m.synonyms || []) kept.same.add(s);
+        byKind.set(m.partOfSpeech, kept);
+      }
+      const sound = entries.flatMap((e) => [
+        e.phonetic,
+        ...(e.phonetics || []).map((p) => p.text),
+      ]);
+      const source = entries[0].sourceUrls?.[0];
+      let hidden = 0;
+      const groups = [...byKind].map(([kind, { defs, same }], g) => {
+        const visible = g < 3 ? (g ? 2 : 3) : 0;
+        hidden += Math.max(0, defs.length - visible);
+        return h(
+          "section",
+          { class: visible ? "w-def-group" : "w-def-group extra" },
+          h("h3", { class: "w-def-kind" }, kind),
+          h(
+            "ol",
+            { class: "w-def-list" },
+            defs.map((d, i) =>
+              h(
+                "li",
+                { class: i < visible ? null : "extra" },
+                d.definition,
+                d.example && h("q", { class: "w-def-example" }, d.example),
+              ),
+            ),
+          ),
+          same.size > 0 &&
+            h(
+              "div",
+              { class: "w-def-same" },
+              h("span", { class: "w-def-same-label" }, "similar"),
+              [...same]
+                .slice(0, 6)
+                .map((s) =>
+                  h(
+                    "a",
+                    { href: `/?q=${encodeURIComponent(`define ${s}`)}` },
+                    s,
+                  ),
+                ),
+            ),
+        );
+      });
+      const more = h("button", {
+        class: "w-btn",
+        type: "button",
+        "aria-expanded": "false",
+        html: "show all meanings",
+        onclick: () => {
+          const open = body.classList.toggle("open");
+          more.setAttribute("aria-expanded", String(open));
+          more.textContent = open ? "show fewer meanings" : "show all meanings";
+        },
+      });
+      body.removeAttribute("aria-busy");
+      body.replaceChildren(
+        h(
+          "div",
+          { class: "w-def-head" },
+          h("h2", { class: "w-def-word" }, entries[0].word),
+          h("span", { class: "w-def-ipa" }, sound.find(Boolean) || ""),
+          speakButton(
+            () => entries[0].word,
+            () => "en",
+            "w-copy w-def-speak",
+          ),
+        ),
+        ...groups,
+        h(
+          "div",
+          { class: "w-def-foot" },
+          hidden > 0 && more,
+          /^https:\/\//.test(source || "") &&
+            h(
+              "a",
+              { class: "w-def-source", href: source, rel: "noopener" },
+              "Wiktionary",
+            ),
+        ),
+      );
+    };
+    fetch(`/dict/${encodeURIComponent(word)}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then(fill)
+      .catch(() => section.remove());
+    return section;
+  },
+});
+
 const typoDistance = (a, b, max) => {
   if (Math.abs(a.length - b.length) > max) return max + 1;
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -12543,6 +12897,7 @@ const tryWidgets = (q) => {
       continue;
     }
     if (el) {
+      el.dataset.widget = w.id;
       const frag = document.createDocumentFragment();
       frag.append(el);
       return frag;

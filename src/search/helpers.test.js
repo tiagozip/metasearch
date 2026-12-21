@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { targetUrl } from "../../public/web/target.js";
 import { siteOf } from "./domain.js";
-import { parsePhoton } from "./maps.js";
+import { parseArcgis, parsePhoton, rerankByQueryContext } from "./maps.js";
 import { ddgRegion } from "./regions.js";
 import { fmtDate } from "./wiki.js";
 
@@ -82,4 +82,34 @@ test("targetUrl recovers the address behind a cloaked link", () => {
   expect(targetUrl({ url: "https://example.com/a" })).toBe(
     "https://example.com/a",
   );
+});
+
+test("parseArcgis names businesses and addresses", () => {
+  const location = { x: -9.14, y: 38.72 };
+  expect(
+    parseArcgis({
+      candidates: [
+        {
+          address: "Lisboa",
+          location,
+          attributes: { PlaceName: "", LongLabel: "Lisboa, PRT" },
+        },
+        {
+          address: "Cafe",
+          location,
+          attributes: { PlaceName: "Cafe", Place_addr: "Rua A, Lisboa" },
+        },
+      ],
+    }),
+  ).toEqual([
+    { name: "Lisboa", place: "Lisboa, PRT", coords: [-9.14, 38.72] },
+    { name: "Cafe", place: "Rua A, Lisboa", coords: [-9.14, 38.72] },
+  ]);
+  expect(parseArcgis(null)).toEqual([]);
+});
+
+test("places named exactly like the search come first", () => {
+  const metro = { name: "Lisbonne - Monceau", place: "Rue de Lisbonne, Paris" };
+  const city = { name: "Lisbon", place: "Portugal" };
+  expect(rerankByQueryContext([metro, city], "lisbon")).toEqual([city, metro]);
 });

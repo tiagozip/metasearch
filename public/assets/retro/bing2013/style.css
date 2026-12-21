@@ -633,7 +633,7 @@
   content: attr(data-total) " results";
 }
 
-:root[data-retro="bing2013"] #results-all {
+:root[data-retro="bing2013"] :is(#results-all, #tool) {
   display: block;
   gap: 0;
   margin: 0;
@@ -756,8 +756,10 @@
 }
 
 :root[data-retro="bing2013"] .rich-result,
-:root[data-retro="bing2013"] #results-all > section,
-:root[data-retro="bing2013"] #results-all > div:not(.engine-banner) {
+:root[data-retro="bing2013"] :is(#results-all, #tool) > section,
+:root[data-retro="bing2013"]
+  :is(#results-all, #tool)
+  > div:not(.engine-banner) {
   background: #fff;
   border-color: #e5e5e5;
   color: #404040;
@@ -981,9 +983,11 @@
 }
 
 :root[data-retro="bing2013"][data-scheme="dark"] .rich-result,
-:root[data-retro="bing2013"][data-scheme="dark"] #results-all > section,
 :root[data-retro="bing2013"][data-scheme="dark"]
-  #results-all
+  :is(#results-all, #tool)
+  > section,
+:root[data-retro="bing2013"][data-scheme="dark"]
+  :is(#results-all, #tool)
   > div:not(.engine-banner),
 :root[data-retro="bing2013"][data-scheme="dark"] aside#sidebar > *,
 :root[data-retro="bing2013"][data-scheme="dark"]

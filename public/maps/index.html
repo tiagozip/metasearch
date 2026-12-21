@@ -60,9 +60,19 @@
         inset: 0;
         z-index: 0;
       }
-      .mapboxgl-ctrl-logo,
-      .mapboxgl-ctrl-attrib {
+      .mapboxgl-ctrl-logo {
         display: none !important;
+      }
+      .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-attrib {
+        margin: 0;
+        padding: 0 6px;
+        border-radius: 6px 0 0 0;
+        background: color-mix(in srgb, var(--bg) 70%, transparent);
+        font-size: 11px;
+        line-height: 18px;
+      }
+      .mapboxgl-ctrl-attrib a {
+        color: var(--text);
       }
 
       .map-topbar {
@@ -132,7 +142,7 @@
         border-bottom-left-radius: 0px;
 
         input {
-          padding-left: 0px;
+          padding-left: 10px;
         }
       }
 
