@@ -29,6 +29,7 @@ import {
   signCloaked,
   verifyLink,
 } from "./search/uncloak.js";
+import { stockDetails, stockUrl } from "./stock.js";
 import * as templates from "./templates.js";
 import {
   enrichTranslation,
@@ -2062,10 +2063,6 @@ export default new Elysia({ adapter: CloudflareAdapter })
         })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null);
-      const num = (v) => {
-        const n = Number.parseFloat(String(v ?? "").replace(/[$,%]/g, ""));
-        return Number.isFinite(n) ? n : undefined;
-      };
       if (/-USD$/i.test(symbol)) {
         const base = symbol.split("-")[0].toLowerCase();
         const list = await json(
@@ -2098,39 +2095,11 @@ export default new Elysia({ adapter: CloudflareAdapter })
             }
           : null;
       }
-      if (!/^[A-Z]{1,5}$/i.test(symbol)) return null;
-      const sym = symbol.toUpperCase();
-      const summaryOf = (cls) =>
-        json(
-          `https://api.nasdaq.com/api/quote/${sym}/summary?assetclass=${cls}`,
-        );
-      const [stocks, info] = await Promise.all([
-        summaryOf("stocks"),
-        json(`https://api.nasdaq.com/api/quote/${sym}/info?assetclass=stocks`),
-      ]);
-      const summary = stocks?.data?.summaryData
-        ? stocks
-        : await summaryOf("etf");
-      const d = summary?.data?.summaryData || {};
-      const earnings = info?.data?.notifications
-        ?.flatMap((n) => n.eventTypes || [])
-        .find((e) => e.eventName === "Earnings Date")
-        ?.message?.split(":")
-        .slice(1)
-        .join(":")
-        .trim();
-      return {
-        marketCap: num(d.MarketCap?.value),
-        yield: num(d.Yield?.value),
-        dividend: num(d.AnnualizedDividend?.value),
-        target: num(d.OneYrTarget?.value),
-        sector: d.Sector?.value,
-        industry: d.Industry?.value,
-        avgVolume: num(d.AverageVolume?.value ?? d.FiftyDayAvgDailyVol?.value),
-        earnings: earnings || undefined,
-      };
+      const url = stockUrl(symbol);
+      return url && stockDetails(await json(url));
     })();
-    set.headers["cache-control"] = extra?.marketCap ? CACHE.med : "no-store";
+    set.headers["cache-control"] =
+      extra?.marketCap || extra?.yield ? CACHE.med : "no-store";
     return extra || {};
   })
   .get("/ql", async ({ query, set, request }) => {

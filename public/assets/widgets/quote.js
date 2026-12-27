@@ -271,7 +271,15 @@ export function fillQuote(section, today, { source, sourceLabel } = {}) {
 
   section.replaceChildren(top, reading, plot, tablist, stats, foot);
 
-  let waiting = isCoin && !today.extra;
+  const usListed = /^[A-Z]{1,5}(-[A-Z])?$/.test(today.symbol);
+  const expected = isCoin
+    ? ["Market cap", "Supply", "All-time high"]
+    : usListed && today.type === "EQUITY"
+      ? ["Market cap", "Dividend yield", "Next earnings"]
+      : usListed && today.type === "ETF"
+        ? ["Dividend yield"]
+        : [];
+  let waiting = expected.length > 0 && !today.extra;
   const renderStats = () => {
     const x = today.extra || {};
     const ath = x.ath ? fmt(x.ath) : null;
@@ -318,7 +326,7 @@ export function fillQuote(section, today, { source, sourceLabel } = {}) {
         ];
     stats.replaceChildren(
       ...rows
-        .filter(([, v]) => v || waiting)
+        .filter(([k, v]) => v || (waiting && expected.includes(k)))
         .map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v || "…"))),
     );
     stats.hidden = !stats.childElementCount;

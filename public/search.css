@@ -4005,7 +4005,13 @@ header .search-bar {
     white-space: nowrap;
   }
   @media (max-width: 600px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: auto auto;
+    column-gap: 12px;
+
+    & dd {
+      font-size: 0.85rem;
+      line-height: 1.35rem;
+    }
   }
 }
 .qt-foot {
