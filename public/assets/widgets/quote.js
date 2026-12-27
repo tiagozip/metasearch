@@ -271,6 +271,7 @@ export function fillQuote(section, today, { source, sourceLabel } = {}) {
 
   section.replaceChildren(top, reading, plot, tablist, stats, foot);
 
+  let waiting = isCoin && !today.extra;
   const renderStats = () => {
     const x = today.extra || {};
     const ath = x.ath ? fmt(x.ath) : null;
@@ -317,8 +318,8 @@ export function fillQuote(section, today, { source, sourceLabel } = {}) {
         ];
     stats.replaceChildren(
       ...rows
-        .filter(([, v]) => v)
-        .map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v))),
+        .filter(([, v]) => v || waiting)
+        .map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v || "…"))),
     );
     stats.hidden = !stats.childElementCount;
   };
@@ -760,6 +761,21 @@ export function fillQuote(section, today, { source, sourceLabel } = {}) {
   renderStatus();
   renderStats();
   draw(today);
+  const settle = () => {
+    waiting = false;
+    const from = stats.offsetHeight;
+    renderStats();
+    const to = stats.offsetHeight;
+    if (from !== to && !still())
+      stats.animate(
+        [
+          { height: `${from}px`, overflow: "hidden" },
+          { height: `${to}px`, overflow: "hidden" },
+        ],
+        { duration: 260, easing: EASE },
+      );
+  };
+  if (waiting) setTimeout(() => waiting && settle(), 2500);
   if (!isFx)
     fetch(
       `/qx?s=${encodeURIComponent(today.symbol)}&n=${encodeURIComponent(today.name)}`,
@@ -773,9 +789,10 @@ export function fillQuote(section, today, { source, sourceLabel } = {}) {
           duration: 240,
           easing: EASE,
         });
-        renderStats();
+        settle();
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => waiting && settle());
   requestAnimationFrame(() => moveBar(true));
   new ResizeObserver(() => moveBar(true)).observe(tablist);
 

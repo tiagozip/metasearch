@@ -1,3 +1,5 @@
+import { createLead } from "./lead.js";
+
 const ENDPOINT = "/suggest";
 const DEBOUNCE_MS = 110;
 const MAX_ITEMS = 10;
@@ -77,6 +79,29 @@ const STYLE = `
 .omnibox-resizing :is(.omnibox-blob-panel, .omnibox-shade) {
   transition: opacity 100ms ${EASE};
 }
+.lead-wait .search-bar {
+  position: relative;
+}
+
+.lead-wait .search-bar::after {
+  content: "";
+  position: absolute;
+  inset: auto 9px -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--text)) no-repeat 0 0 / 60% 100%;
+  animation: lead-wait 6s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+@keyframes lead-wait {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 95% 100%;
+  }
+}
+
 .omnibox-panel {
   position: absolute;
   top: calc(100% + 8px);
@@ -299,7 +324,7 @@ const setup = (host, input, form) => {
   input.setAttribute("aria-expanded", "false");
 
   const cache = new Map();
-  let controller = null;
+  let sent = false;
   let debounce = 0;
   let lower = 0;
   let items = [];
@@ -328,6 +353,7 @@ const setup = (host, input, form) => {
     row.scrollIntoView({ block: "nearest" });
     input.value = items[active].query;
     input.setAttribute("aria-activedescendant", row.id);
+    lead.choose(items[active].query);
   };
 
   const close = () => {
@@ -409,6 +435,12 @@ const setup = (host, input, form) => {
       row.append(arrow);
 
       row.addEventListener("click", () => submitWith(item.query));
+      row.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "mouse" && (e.movementX || e.movementY))
+          lead.choose(item.query);
+      });
+      row.addEventListener("pointerleave", lead.stop);
+      row.addEventListener("pointerdown", () => lead.start(item.query));
       panel.append(row);
       rows.push(row);
     });
@@ -424,58 +456,98 @@ const setup = (host, input, form) => {
     host.classList.add("omnibox-open", "omnibox-raised");
   };
 
-  const load = async (q) => {
-    if (cache.has(q)) return cache.get(q);
-    if (controller) controller.abort();
-    controller = new AbortController();
-    try {
-      const res = await fetch(`${ENDPOINT}?q=${encodeURIComponent(q)}`, {
-        signal: controller.signal,
-        headers: { accept: "application/json" },
-      });
-      if (!res.ok) return [];
-      const json = await res.json();
-      const list = Array.isArray(json?.suggestions)
-        ? json.suggestions.slice(0, MAX_ITEMS)
-        : [];
-      cache.set(q, list);
-      return list;
-    } catch {
-      return null;
+  const nearest = (typed) => {
+    for (let n = typed.length; n; n--) {
+      const list = cache.get(typed.slice(0, n));
+      if (list) return { list, exact: n === typed.length };
     }
   };
 
-  const request = (q, typed) => {
-    load(q).then((list) => {
-      if (list === null) return;
-      if (input.value.trim() !== q) return;
-      const filtered = list.filter(
-        (item) => item.entity || item.query.toLowerCase() !== q.toLowerCase(),
-      );
-      if (!filtered.length) {
-        close();
-        return;
-      }
-      render(filtered, typed);
+  const lead = createLead(form, input, () =>
+    (nearest(typedValue.trim().toLowerCase())?.list ?? []).map((item) =>
+      item.query.toLowerCase(),
+    ),
+  );
+
+  const show = () => {
+    const q = typedValue.trim().toLowerCase();
+    if (!q || sent || active >= 0 || !host.contains(document.activeElement))
+      return;
+    const near = nearest(q);
+    if (!near) return;
+    const list = near.list.filter((item) => {
+      const query = item.query.toLowerCase();
+      if (!near.exact && !query.startsWith(q)) return false;
+      return item.entity || query !== q;
     });
+    if (!list.length) {
+      if (near.exact) close();
+      return;
+    }
+    if (
+      panel.classList.contains("open") &&
+      list.length === items.length &&
+      list.every((item, i) => item === items[i])
+    ) {
+      rows.forEach((row, i) => {
+        if (!items[i].entity || !items[i].name)
+          renderTitle(
+            row.querySelector(".omnibox-title"),
+            items[i].query,
+            typedValue,
+          );
+      });
+      return;
+    }
+    render(list, typedValue);
   };
 
-  input.addEventListener("input", () => {
+  const request = async (q) => {
+    const key = q.toLowerCase();
+    if (!cache.has(key)) {
+      try {
+        const res = await fetch(`${ENDPOINT}?q=${encodeURIComponent(q)}`, {
+          headers: { accept: "application/json" },
+        });
+        if (!res.ok) return;
+        const { suggestions } = await res.json();
+        cache.set(
+          key,
+          Array.isArray(suggestions) ? suggestions.slice(0, MAX_ITEMS) : [],
+        );
+      } catch {
+        return;
+      }
+    }
+    show();
+    lead.consider();
+  };
+
+  form.addEventListener("submit", () => {
+    sent = true;
+    clearTimeout(debounce);
+  });
+
+  input.addEventListener("input", (e) => {
+    sent = false;
     typedValue = input.value;
     setActive(-1);
     const q = input.value.trim();
     clearTimeout(debounce);
+    lead.typed(e);
     if (!q) {
       close();
       return;
     }
-    debounce = setTimeout(() => request(q, typedValue), DEBOUNCE_MS);
+    show();
+    debounce = setTimeout(request, DEBOUNCE_MS, q);
   });
 
   input.addEventListener("focus", () => {
     typedValue = input.value;
     const q = input.value.trim();
-    if (q && !panel.classList.contains("open")) request(q, typedValue);
+    sent = false;
+    if (q && !panel.classList.contains("open")) request(q);
   });
 
   input.addEventListener("keydown", (e) => {

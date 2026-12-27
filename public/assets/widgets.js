@@ -11980,9 +11980,11 @@ reg({
           single(value)
         )
           word = value;
-        if (word) renderDict(word.toLowerCase());
+        if (word) await renderDict(word.toLowerCase());
+        release();
       } catch (e) {
         if (e.name === "AbortError") return;
+        release();
         setOut(e.message || "translation failed", "err").append(
           h(
             "button",
@@ -12097,12 +12099,22 @@ reg({
     );
 
     const shell = h("div", { class: "w-tr-shell" }, grid, foot);
-    new ResizeObserver(() => {
+    shell.classList.toggle("expect", single(src.value));
+    const fitShell = () => {
       shell.style.height = `${grid.offsetHeight + (foot.hidden ? 0 : foot.offsetHeight)}px`;
-    }).observe(grid);
-    new ResizeObserver(() => {
-      shell.style.height = `${grid.offsetHeight + (foot.hidden ? 0 : foot.offsetHeight)}px`;
-    }).observe(foot);
+    };
+    const release = () => {
+      if (!shell.classList.contains("expect")) return;
+      shell.classList.remove("settled");
+      shell.style.height = `${shell.offsetHeight}px`;
+      shell.classList.remove("expect");
+      shell.getBoundingClientRect();
+      shell.classList.add("settled");
+      fitShell();
+    };
+    const sizes = new ResizeObserver(fitShell);
+    sizes.observe(grid);
+    sizes.observe(foot);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => shell.classList.add("settled")),
     );
@@ -12795,6 +12807,7 @@ reg({
           more.textContent = open ? "show fewer meanings" : "show all meanings";
         },
       });
+      const list = h("div", { class: "w-def-groups" }, ...groups);
       body.removeAttribute("aria-busy");
       body.replaceChildren(
         h(
@@ -12808,11 +12821,11 @@ reg({
             "w-copy w-def-speak",
           ),
         ),
-        ...groups,
+        list,
         h(
           "div",
           { class: "w-def-foot" },
-          hidden > 0 && more,
+          more,
           /^https:\/\//.test(source || "") &&
             h(
               "a",
@@ -12821,11 +12834,25 @@ reg({
             ),
         ),
       );
+      const clipped = list.scrollHeight > list.clientHeight + 1;
+      list.classList.toggle("clipped", clipped);
+      more.hidden = !clipped && !hidden;
     };
     fetch(`/dict/${encodeURIComponent(word)}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then(fill)
-      .catch(() => section.remove());
+      .catch(() => {
+        section.style.overflow = "hidden";
+        section
+          .animate(
+            [
+              { height: `${section.offsetHeight}px`, opacity: 1 },
+              { height: 0, paddingBlock: 0, marginBottom: 0, opacity: 0 },
+            ],
+            { duration: 260, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+          )
+          .finished.finally(() => section.remove());
+      });
     return section;
   },
 });

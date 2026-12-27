@@ -188,7 +188,7 @@
       </main>
       <aside id="sidebar"></aside>
     </div>
-    <script>import("/s/@page/widgets.js").then(({renderLocalWidgets})=>{const q=new URLSearchParams(location.search).get("q"),w=q&&renderLocalWidgets(q);if(w){document.getElementById("tool").replaceChildren(w);self.__msTool?.()}})</script>
+    <script>self.__msLocal=import("/s/@page/widgets.js").then(({renderLocalWidgets})=>{const q=new URLSearchParams(location.search).get("q"),w=q&&renderLocalWidgets(q);if(w){document.getElementById("tool").replaceChildren(w);self.__msTool?.()}}).catch(()=>{}).finally(()=>{self.__msLocal=null})</script>
     <script>import("/s/@page/omnibox.js")</script>
     <script src="/s/@page/web.js"></script>%%data%%<script>document.dispatchEvent(new Event("ms:ready"))</script>%%late%%
   </body>

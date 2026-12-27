@@ -220,7 +220,7 @@ const sign = async (payload, expiry) => {
     .sign(getSecret());
 };
 
-const searchPayload = async (payload, cookie, split = false) => {
+const searchPayload = async (payload, cookie, split = false, early = false) => {
   let results;
 
   if (payload.t === "maps") {
@@ -277,6 +277,7 @@ const searchPayload = async (payload, cookie, split = false) => {
       clearance: braveClearance(),
       interactive: true,
       split,
+      ...(early ? { patience: 250, defer: waitUntil } : {}),
     });
   }
 
@@ -1722,7 +1723,12 @@ export default new Elysia({ adapter: CloudflareAdapter })
             },
           };
         else
-          out = await searchPayload(payload, cookie, true).catch((e) => ({
+          out = await searchPayload(
+            payload,
+            cookie,
+            !request.headers.has("x-lead"),
+            request.headers.has("x-lead"),
+          ).catch((e) => ({
             data: {
               data: {
                 results: {},

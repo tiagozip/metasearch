@@ -414,12 +414,15 @@ const msRun = () => {
       im.src = pick.src;
     });
 
+  const stackedCard = matchMedia("(max-width: 960px)");
   const renderInfoboxImagesAsync = async (
     rawImages,
     box,
     header,
     linkUrl,
-    single = false,
+    single,
+    gallery,
+    place,
   ) => {
     let picks = pickInfoboxImages(rawImages);
 
@@ -451,11 +454,12 @@ const msRun = () => {
     if (!valid.length) return;
 
     const noWhiteBg = valid.filter((a) => !a.hasWhiteBg);
-    const final = noWhiteBg.length ? noWhiteBg : valid;
+    const final = noWhiteBg.length > (gallery ? 1 : 0) ? noWhiteBg : valid;
     if (!final.length) return;
 
     const allLogos = final.every((a) => a.contain);
-    const useGallery = !single && !allLogos && final.length >= 3;
+    const useGallery =
+      !single && !allLogos && final.length >= (gallery ? 2 : 3);
     const ranked = [...final].sort(
       (a, b) => b.naturalW * b.naturalH - a.naturalW * a.naturalH,
     );
@@ -476,15 +480,16 @@ const msRun = () => {
 
     if (!single && !useGallery && display.length === 1 && !display[0].contain) {
       const a = display[0];
-      if (a.naturalW / a.naturalH >= 1.3) {
+      if (!stackedCard.matches && a.naturalW / a.naturalH >= 1.3) {
         const wide = linkWrap("infobox-hero-wide");
         const img = document.createElement("img");
         img.src = a.src;
         img.alt = "";
-        img.loading = "lazy";
+        img.width = a.naturalW;
+        img.height = a.naturalH;
         img.onerror = () => wide.remove();
         wide.append(img);
-        header.after(wide);
+        place(() => header.after(wide));
         return;
       }
     }
@@ -553,11 +558,10 @@ const msRun = () => {
       container.append(wrap);
     }
 
-    if (useGallery) {
-      box.prepend(container);
-    } else {
-      header.append(container);
-    }
+    place(() => {
+      if (useGallery) box.prepend(container);
+      else header.append(container);
+    });
   };
 
   const pickInfoboxImages = (raw) => {
@@ -791,7 +795,11 @@ const msRun = () => {
       thumbImg.className = "result-thumb";
       thumbImg.alt = "";
       thumbImg.loading = "lazy";
-      loadThumb(thumbImg, thumbs, () => thumbLink.remove());
+      loadThumb(thumbImg, thumbs, () => {
+        if (article.offsetHeight)
+          article.style.minHeight = `${article.offsetHeight}px`;
+        thumbLink.remove();
+      });
       thumbLink.append(thumbImg);
       if (!hasHadWebResult) firstWebThumb = { link: thumbLink, src: thumb };
       article.append(thumbLink);
@@ -913,7 +921,7 @@ const msRun = () => {
         ipShown = true;
         const ipFrame = document.createElement("div");
         ipFrame.style.cssText = `border-bottom: 1px solid var(--surface0);padding: 14px 11px;`;
-        ipFrame.innerHTML = `<p style="margin-top: 0px;color: var(--subtext);margin-bottom: 10px;">your ip is:</p><p class="ip" style="font-size: 21px;margin: 0px;font-variant-numeric: tabular-nums lining-nums;font-weight: 500;">...</p><p style="margin: 0px;margin-top: 6px;font-size: 15px;color: var(--subtext);display: flex;align-items: center;gap: 6px;" class="ipdata">loading data...</p>`;
+        ipFrame.innerHTML = `<p style="margin-top: 0px;color: var(--subtext);margin-bottom: 10px;">your ip is:</p><p class="ip" style="font-size: 21px;margin: 0px;font-variant-numeric: tabular-nums lining-nums;font-weight: 500;">...</p><p style="margin: 0px;margin-top: 6px;font-size: 15px;color: var(--subtext);display: flex;align-items: center;gap: 6px;min-height: ${innerWidth < 600 ? 2 : 1}lh;" class="ipdata">loading data...</p>`;
 
         (async () => {
           const ip = await (
@@ -1621,6 +1629,7 @@ const msRun = () => {
 
     const box = document.createElement("div");
     box.className = entity ? "infobox entity" : "infobox";
+    box.classList.toggle("facts-pending", !!info.pending);
 
     const header = document.createElement("div");
     header.className = "infobox-header";
@@ -1709,6 +1718,7 @@ const msRun = () => {
         const over = longDescEl.scrollHeight - longDescEl.clientHeight;
         headerLeft.classList.toggle("fits", over <= 40);
       };
+      headerLeft.fit = fit;
       let fitWidth = 0;
       new ResizeObserver(([e]) => {
         if (e.contentRect.width === fitWidth) return;
@@ -1735,13 +1745,50 @@ const msRun = () => {
 
     header.append(headerLeft);
 
-    box.imagesReady = renderInfoboxImagesAsync(
-      info.images,
-      box,
-      header,
-      info.url,
-      entity,
-    );
+    if (info.picture) {
+      header.append(info.picture.el);
+      if (info.picture.col)
+        box.style.setProperty("--img-col", info.picture.col);
+      box.classList.toggle("img-inside", info.picture.inside);
+    } else {
+      const picks = pickInfoboxImages(info.images);
+      const gallery =
+        !entity && picks.filter((pick) => !pick.contain).length >= 3;
+      const thumb = picks.length || data.results?.web?.results?.[0]?.thumbnail;
+      const logo = picks.length > 0 && picks.every((pick) => pick.contain);
+      let hold;
+      if (gallery || logo || (thumb && (entity || stackedCard.matches))) {
+        hold = document.createElement("div");
+        hold.className = `infobox-hold ${gallery ? "infobox-gallery" : "infobox-header-right count-1"}`;
+        hold.setAttribute("aria-hidden", "true");
+        hold.innerHTML = gallery
+          ? '<span class="infobox-gallery-item sk"></span>'.repeat(2)
+          : '<span class="infobox-img-wrap sk"></span>';
+        if (gallery) box.append(hold);
+        else header.append(hold);
+      }
+      const place = (mutate) => {
+        const swap = () => {
+          hold?.remove();
+          hold = null;
+          mutate?.();
+        };
+        if (box.isConnected) animateResize(box, swap, { duration: 260 });
+        else swap();
+      };
+      const ready = renderInfoboxImagesAsync(
+        info.images,
+        box,
+        header,
+        info.url,
+        entity,
+        gallery,
+        place,
+      ).finally(() => {
+        if (hold) place();
+      });
+      box.imagesReady = hold ? Promise.resolve() : ready;
+    }
 
     box.append(header);
 
@@ -2257,7 +2304,7 @@ const msRun = () => {
       const profiles = header.querySelector(".infobox-profiles");
       if (profiles) profiles.append(more);
       else header.querySelector(".infobox-header-left")?.append(more);
-      new ResizeObserver(() => {
+      const fitIcons = () => {
         if (!box.classList.contains("collapsed")) return;
         const desc = header.querySelector(".infobox-long-desc");
         const first = desc?.firstElementChild;
@@ -2280,7 +2327,12 @@ const msRun = () => {
           desc.children.length < 2 &&
           !box.querySelector(".infobox-attrs-container") &&
           !profiles?.querySelector(".spill");
-      }).observe(box);
+      };
+      new ResizeObserver(fitIcons).observe(box);
+      box.fit = () => {
+        headerLeft.fit?.();
+        fitIcons();
+      };
     }
 
     return box;
@@ -3008,7 +3060,7 @@ const msRun = () => {
     placeholder.className = "rich-result rich-genius rich-genius-loading";
     placeholder.setAttribute("aria-busy", "true");
     placeholder.setAttribute("aria-label", "loading lyrics from genius");
-    placeholder.innerHTML = `<div class="rich-genius-header"><span class="sk rich-genius-art"></span><div class="rich-genius-meta"><span class="sk sk-eyebrow"></span><span class="sk sk-title"></span><span class="sk sk-artist"></span></div></div><div class="rich-genius-sk-lines"><span class="sk sk-line"></span><span class="sk sk-line sk-short"></span><span class="sk sk-line"></span><span class="sk sk-line sk-mid"></span></div>`;
+    placeholder.innerHTML = `<div class="rich-genius-header"><span class="sk rich-genius-art"></span><div class="rich-genius-meta"><span class="sk sk-eyebrow"></span><span class="sk sk-title"></span><span class="sk sk-artist"></span></div></div><div class="rich-genius-sk-lines">${'<span class="sk sk-line"></span><span class="sk sk-line sk-short"></span><span class="sk sk-line"></span><span class="sk sk-line sk-mid"></span>'.repeat(4)}</div>`;
 
     document.getElementById("results-all").prepend(placeholder);
 
@@ -3187,7 +3239,7 @@ const msRun = () => {
     section.className = "rich-result rich-quote qt-loading";
     section.setAttribute("aria-busy", "true");
     section.setAttribute("aria-label", "loading price");
-    section.innerHTML = `<div class="qt-head"><span class="sk qt-sk-logo"></span><div class="qt-id"><span class="sk sk-title"></span><span class="sk sk-eyebrow"></span></div></div><span class="sk qt-sk-price"></span><span class="sk qt-sk-chart"></span>`;
+    section.innerHTML = `<div class="qt-head"><span class="sk qt-sk-logo"></span><div class="qt-id"><span class="sk sk-title"></span><span class="sk sk-eyebrow"></span></div></div><span class="sk qt-sk-price"></span><span class="sk qt-sk-chart"></span><div class="qt-sk-stats">${'<span class="sk"></span>'.repeat(6)}</div>`;
     tool.replaceChildren(section);
     self.__msTool?.();
 
@@ -3536,12 +3588,16 @@ const msRun = () => {
     const results = data.results;
     const frag = document.createDocumentFragment();
 
+    const pending = results.infobox?.results?.[0];
+    if (pending?.pending && self.__msLate)
+      Object.assign(pending, self.__msLate, { pending: false });
     let infobox = renderInfobox(results.infobox);
     if (infobox?.classList.contains("entity")) {
       const wrap = document.createElement("section");
       wrap.className = "entity-wrap";
       wrap.append(infobox);
       document.querySelector(".body").before(wrap);
+      infobox.fit();
     } else if (infobox) {
       frag.append(infobox);
       const side = document.getElementById("sidebar");
@@ -3562,18 +3618,29 @@ const msRun = () => {
     if (lead?.pending)
       self.__msFill = (patch) => {
         Object.assign(lead, patch, { pending: false, filled: true });
-        if (!infobox?.classList.contains("entity")) return;
+        if (!infobox?.classList.contains("entity") || !infobox.isConnected)
+          return;
+        lead.sidebar = false;
+        const el = infobox.querySelector(
+          ".infobox-header-right:not(.infobox-hold)",
+        );
+        if (el)
+          lead.picture = {
+            el,
+            col: infobox.style.getPropertyValue("--img-col"),
+            inside: infobox.classList.contains("img-inside"),
+          };
         const fresh = renderInfobox(results.infobox);
-        if (!fresh || !infobox?.isConnected) return;
-        if (
-          fresh.classList.contains("entity") ===
-          infobox.classList.contains("entity")
-        )
-          infobox.replaceWith(fresh);
-        else {
-          (infobox.closest(".entity-wrap") || infobox).remove();
-          document.getElementById("sidebar").prepend(fresh);
-        }
+        animateResize(
+          infobox.parentElement,
+          () => {
+            infobox.replaceWith(fresh);
+            fresh.fit?.();
+          },
+          {
+            duration: 260,
+          },
+        );
         infobox = fresh;
       };
 
@@ -3929,7 +3996,7 @@ const msRun = () => {
       document.addEventListener("click", () =>
         chip.setAttribute("aria-expanded", "false"),
       );
-      optionsBtn.before(chip);
+      timeEl.before(chip);
     }
   }
 
@@ -4111,5 +4178,20 @@ const msRun = () => {
     }
   });
 };
-if (self.__ms) msRun();
-else self.__msRun = msRun;
+const begin = () => {
+  const local = self.__msLocal;
+  if (!local || "retro" in document.documentElement.dataset) return msRun();
+  self.__msFill = (patch) => {
+    self.__msLate = patch;
+  };
+  let ran = false;
+  const run = () => {
+    if (ran) return;
+    ran = true;
+    msRun();
+  };
+  local.then(run);
+  setTimeout(run, 400);
+};
+if (self.__ms) begin();
+else self.__msRun = begin;
