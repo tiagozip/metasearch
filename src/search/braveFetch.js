@@ -1,7 +1,10 @@
 import {
   burnToken,
   clearanceCookie,
+  clearSession,
+  getSession,
   stashChallenge,
+  stashSession,
   tokensLow,
 } from "./braveClearance.js";
 import { braveChallenge, isBraveJson } from "./braveData.js";
@@ -82,33 +85,44 @@ const buildHeaders = (rawUrl, options, browser, asData) => {
   return headers;
 };
 
+const captureSession = async (resp, db, clearance) => {
+  const sc = resp.headers.get("set-cookie") || "";
+  const sess = sc.match(/__Secure-session#brave-search-captcha=([^;]+)/)?.[1];
+  if (sess) stashSession(sess);
+  if (
+    clearance &&
+    db &&
+    (sess || /__Secure-token#brave-search-captcha=;\s*Max-Age=0/i.test(sc))
+  ) {
+    await burnToken(db, clearance.token);
+  }
+};
+
 const braveFetch = async (rawUrl, options = {}) => {
-  const url = options.data ? dataUrl(rawUrl) : rawUrl;
   const method = options.method || "GET";
   const attempts = options.attempts || 2;
   const { db, tokens = true } = options.clearance || {};
 
   let lastErr;
-  let clearance = db && tokens ? await clearanceCookie(db) : null;
+  let asData = Boolean(options.data);
+  let clearance = !asData && db && tokens ? await clearanceCookie(db) : null;
   let cleared = 0;
   let tries = 0;
   while (tries < attempts) {
     if (tries && !clearance)
       await new Promise((r) => setTimeout(r, 250 * tries));
     const browser = BROWSERS[Math.floor(Math.random() * BROWSERS.length)];
-    const headers = buildHeaders(
-      rawUrl,
-      options,
-      browser,
-      Boolean(options.data),
-    );
+    const headers = buildHeaders(rawUrl, options, browser, asData);
+    const sessionCookie = !clearance ? getSession() : null;
+    const extraCookie = clearance?.cookie || sessionCookie;
+    const url = asData ? dataUrl(rawUrl) : rawUrl;
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
     try {
       const resp = await fetch(url, {
         method,
-        headers: clearance
-          ? { ...headers, Cookie: `${headers.Cookie}; ${clearance.cookie}` }
+        headers: extraCookie
+          ? { ...headers, Cookie: `${headers.Cookie}; ${extraCookie}` }
           : headers,
         body: options.body,
         redirect: options.redirect ?? "follow",
@@ -122,23 +136,23 @@ const braveFetch = async (rawUrl, options = {}) => {
           resp.status === 200 &&
           isBlockPage(bodyText));
       if (blocked) {
+        if (sessionCookie) clearSession();
         let challenge = resp.status === 429 ? braveChallenge(bodyText) : null;
         if (clearance && db) await burnToken(db, clearance.token);
-        clearance =
-          resp.status === 429 && db && tokens && cleared < MAX_CLEARANCES
-            ? await clearanceCookie(db)
-            : null;
-        if (clearance) {
-          if (challenge) stashChallenge(challenge);
-          cleared++;
-          continue;
+
+        if (resp.status === 429 && db && tokens && cleared < MAX_CLEARANCES) {
+          const next = await clearanceCookie(db);
+          if (next) {
+            if (challenge) stashChallenge(challenge);
+            clearance = next;
+            asData = false;
+            cleared++;
+            continue;
+          }
         }
-        if (
-          resp.status === 429 &&
-          !challenge &&
-          options.data &&
-          method === "GET"
-        ) {
+        clearance = null;
+
+        if (resp.status === 429 && !challenge && asData && method === "GET") {
           const probeHeaders = buildHeaders(rawUrl, options, browser, false);
           const probe = await fetch(rawUrl, {
             method: "GET",
@@ -165,7 +179,9 @@ const braveFetch = async (rawUrl, options = {}) => {
           }
         }
         if (challenge) stashChallenge(challenge);
-        const pow = Boolean(db && tokens && !clearance && challenge);
+        const pow = Boolean(
+          db && tokens && cleared < MAX_CLEARANCES && challenge,
+        );
         lastErr = Object.assign(
           new Error(
             `brave ${resp.status}${resp.status === 200 ? " (blocked)" : ""}`,
@@ -187,11 +203,12 @@ const braveFetch = async (rawUrl, options = {}) => {
         tries++;
         continue;
       }
+      await captureSession(resp, db, clearance);
       return {
         ok: resp.ok,
         status: resp.status,
         headers: Object.fromEntries(resp.headers),
-        powLow: Boolean(clearance && (await tokensLow(db))),
+        powLow: Boolean(db && clearance && (await tokensLow(db))),
         text: async () => bodyText,
         json: async () => JSON.parse(bodyText),
       };

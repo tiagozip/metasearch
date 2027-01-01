@@ -1,7 +1,9 @@
 const TOKEN_COOKIE = "__Secure-token#brave-search-captcha";
+const SESSION_COOKIE = "__Secure-session#brave-search-captcha";
 const LOW_WATER = 60;
 
 let challenge = null;
+let session = null;
 
 export const stashChallenge = (set) => {
   if (set?.set_token) challenge = { set, at: Date.now() };
@@ -12,6 +14,23 @@ export const takeChallenge = (maxAgeMs) => {
   const set = fresh ? challenge.set : null;
   challenge = null;
   return set;
+};
+
+export const stashSession = (value, ttlMs = 55_000) => {
+  if (value) session = { value, expiresAt: Date.now() + ttlMs };
+};
+
+export const getSession = () => {
+  if (!session) return null;
+  if (Date.now() >= session.expiresAt) {
+    session = null;
+    return null;
+  }
+  return `${SESSION_COOKIE}=${session.value}`;
+};
+
+export const clearSession = () => {
+  session = null;
 };
 
 export const clearanceCookie = async (db) => {

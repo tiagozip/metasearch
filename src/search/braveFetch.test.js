@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { takeChallenge } from "./braveClearance.js";
+import { clearSession, getSession, takeChallenge } from "./braveClearance.js";
 import braveFetch from "./braveFetch.js";
 
 const origFetch = globalThis.fetch;
@@ -37,10 +37,11 @@ const challengeHtml = `<html><script>kit.start(app, el, { data: [{ type: "data",
 afterEach(() => {
   globalThis.fetch = origFetch;
   takeChallenge(60_000);
+  clearSession();
 });
 
 describe("braveFetch", () => {
-  test("probes HTML on __data.json 429 and forwards PoW wall when challenge is present", async () => {
+  test("probes HTML on __data.json 429 and forwards PoW wall when no tokens remain", async () => {
     const urls = [];
     globalThis.fetch = async (url) => {
       urls.push(String(url));
@@ -71,6 +72,45 @@ describe("braveFetch", () => {
     expect(takeChallenge(60_000)?.set_token).toBe("abcdef12");
   });
 
+  test("redeems clearance token on HTML when __data.json 429s, burns spent token, and caches session", async () => {
+    const calls = [];
+    globalThis.fetch = async (url, opts) => {
+      calls.push({ url: String(url), cookie: opts.headers.Cookie || "" });
+      if (String(url).includes("__data.json"))
+        return new Response("<html>Request refused</html>", { status: 429 });
+      if ((opts.headers.Cookie || "").includes("good-tok")) {
+        return new Response("<html>ok serp</html>", {
+          status: 200,
+          headers: {
+            "set-cookie":
+              "__Secure-token#brave-search-captcha=; Max-Age=0, __Secure-session#brave-search-captcha=sess123; Max-Age=60",
+          },
+        });
+      }
+      return new Response(challengeHtml, { status: 429 });
+    };
+
+    const db = fakeDb(["bad-tok", "good-tok"]);
+    const resp = await braveFetch(
+      "https://search.brave.com/search?q=test&source=web",
+      { data: true, attempts: 1, clearance: { db } },
+    );
+    expect(resp.status).toBe(200);
+    expect(await resp.text()).toBe("<html>ok serp</html>");
+    expect(db.tokens).toEqual([]);
+    expect(getSession()).toBe("__Secure-session#brave-search-captcha=sess123");
+    expect(calls[0].url).toContain("__data.json");
+    expect(calls[0].cookie).not.toContain("__Secure-token");
+    expect(calls[1].url).toBe(
+      "https://search.brave.com/search?q=test&source=web",
+    );
+    expect(calls[1].cookie).toContain("bad-tok");
+    expect(calls[2].url).toBe(
+      "https://search.brave.com/search?q=test&source=web",
+    );
+    expect(calls[2].cookie).toContain("good-tok");
+  });
+
   test("returns HTML directly if __data.json 429s but HTML probe succeeds", async () => {
     globalThis.fetch = async (url) => {
       if (String(url).includes("__data.json"))
@@ -84,27 +124,5 @@ describe("braveFetch", () => {
     );
     expect(resp.status).toBe(200);
     expect(await resp.text()).toBe("<html>ok serp</html>");
-  });
-
-  test("burns rejected clearance token on __data.json 429 and retries with next token", async () => {
-    const seenCookies = [];
-    globalThis.fetch = async (_url, opts) => {
-      const cookie = opts.headers.Cookie || "";
-      seenCookies.push(cookie);
-      if (cookie.includes("bad-tok"))
-        return new Response("<html>Request refused</html>", { status: 429 });
-      return new Response('{"type":"data","nodes":[]}', { status: 200 });
-    };
-
-    const db = fakeDb(["bad-tok", "good-tok"]);
-    const resp = await braveFetch(
-      "https://search.brave.com/search?q=test&source=web",
-      { data: true, attempts: 1, clearance: { db } },
-    );
-    expect(resp.status).toBe(200);
-    expect(db.tokens).toEqual(["good-tok"]);
-    expect(seenCookies).toHaveLength(2);
-    expect(seenCookies[0]).toContain("bad-tok");
-    expect(seenCookies[1]).toContain("good-tok");
   });
 });
