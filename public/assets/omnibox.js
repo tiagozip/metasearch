@@ -580,6 +580,14 @@ const setup = (host, input, form) => {
   });
 };
 
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  if (!document.querySelector(".tabs")) return;
+  e.preventDefault();
+  import("/s/shortcuts.js").then((m) => m.openShortcuts());
+});
+
 const init = () => {
   const input = document.querySelector('form .search-bar input[name="q"]');
   if (!input) return;

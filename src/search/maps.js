@@ -11,7 +11,7 @@ const httpUrl = (u) => {
 };
 
 const BROWSER_UA =
-  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:146.0) Gecko/20100101 Firefox/146.0";
 
 async function fetchWithTimeout(url, options = {}, ms = 5000) {
   const ctrl = new AbortController();

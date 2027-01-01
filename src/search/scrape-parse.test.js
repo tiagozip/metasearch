@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseBing, realUrl } from "./bing.js";
+import { parseBing, parseBingRss, realUrl } from "./bing.js";
 import { parseDdg } from "./ddg.js";
 import { infoboxRows, offTopic, parseNewsRss, parseYouTube } from "./extras.js";
 
@@ -27,6 +27,19 @@ describe("bing", () => {
       age: "5 days ago",
       description: "a <strong>bread</strong> recipe",
       profile: { name: "Example" },
+    });
+  });
+
+  test("parses bing rss fallback items", () => {
+    const { results, more } = parseBingRss(
+      `<rss><channel><item><title>TypeScript &amp; Docs</title><link>https://www.typescriptlang.org/</link><description>Typed JS</description></item></channel></rss>`,
+    );
+    expect(more).toBe(false);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      title: "TypeScript & Docs",
+      url: "https://www.typescriptlang.org/",
+      description: "Typed JS",
     });
   });
 

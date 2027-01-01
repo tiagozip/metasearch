@@ -1,3 +1,4 @@
+import { emptyState } from "../assets/empty.js";
 import { menuPicker, regionPicker } from "../web/menu.js";
 
 const msRun = () => {
@@ -116,6 +117,10 @@ const msRun = () => {
     const age = r.age || "";
     const url = safeUrl(r.url);
     const thumb = r.thumbnail?.src ? safeUrl(r.thumbnail.src) : "";
+    const large =
+      r.thumbnail?.original && safeUrl(r.thumbnail.original) !== "#"
+        ? `https://external-content.duckduckgo.com/iu/?u=${encodeURIComponent(r.thumbnail.original)}&f=1`
+        : "";
     const isLive = r.is_live || false;
 
     const article = document.createElement("article");
@@ -184,11 +189,14 @@ const msRun = () => {
       thumbWrapper.className = "news-result-thumb";
 
       const thumbImg = document.createElement("img");
-      thumbImg.src = thumb;
+      thumbImg.src = large || thumb;
       thumbImg.alt = "";
       thumbImg.loading = "lazy";
       thumbImg.onload = () => thumbWrapper.classList.add("loaded");
-      thumbImg.onerror = () => thumbWrapper.remove();
+      thumbImg.onerror = () => {
+        if (thumbImg.src === thumb) thumbWrapper.remove();
+        else thumbImg.src = thumb;
+      };
       thumbWrapper.append(thumbImg);
 
       link.append(thumbWrapper);
@@ -209,12 +217,15 @@ const msRun = () => {
     const frag = document.createDocumentFragment();
 
     if (!results?.length) {
-      const noResults = document.createElement("div");
-      noResults.className = "no-results";
-      noResults.textContent = "no news found";
-      frag.append(noResults);
+      frag.append(emptyState("news", currentQuery, Boolean(data.search_error)));
     } else {
-      for (const r of results) frag.append(renderNewsResult(r));
+      const top = results.findIndex((r) => r.thumbnail?.src);
+      const ordered =
+        top > 0 && top < 5
+          ? [results[top], ...results.toSpliced(top, 1)]
+          : results;
+      frag.append(...ordered.map(renderNewsResult));
+      if (top >= 0 && top < 5) frag.firstChild.classList.add("news-lead");
     }
 
     container.append(frag);
@@ -309,7 +320,7 @@ const msRun = () => {
         },
       );
 
-      if (currentQuery && hasMoreResults) {
+      if (currentQuery && hasMoreResults && data.results?.length) {
         observer.observe(sentinel);
       }
     }

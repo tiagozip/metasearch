@@ -85,6 +85,7 @@
 :root[data-retro="yahoo2005"] .search-bar button svg,
 :root[data-retro="yahoo2005"] nav.tabs > a.tab,
 :root[data-retro="yahoo2005"] .result-source,
+:root[data-retro="yahoo2005"] .message-source,
 :root[data-retro="yahoo2005"] .engine-banner,
 :root[data-retro="yahoo2005"] .result-thumb-link {
   display: none !important;

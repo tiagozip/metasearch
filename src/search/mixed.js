@@ -1,5 +1,6 @@
 import braveData from "./braveData.js";
 import braveFetch from "./braveFetch.js";
+import { shapePlaces, shapeRecipes } from "./cards.js";
 import markCloaked from "./uncloak.js";
 
 export default async function search(
@@ -347,10 +348,11 @@ export default async function search(
         })),
         qanda: simplified.body.response.qanda,
 
-        locations: simplified.body.response.locations,
+        locations: shapePlaces(simplified.body.response.locations),
 
-        recepies:
+        recepies: shapeRecipes(
           simplified.body.response.recipes || simplified.body.response.recepies,
+        ),
         images: simplified.body.response.images,
 
         mixed: simplified.body.response.mixed?.main || [],

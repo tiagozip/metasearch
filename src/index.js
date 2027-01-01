@@ -10,7 +10,7 @@ import { decode } from "./galileo.js";
 import { handleMessage } from "./mcp.js";
 import { cfgScript, cookieSafe, parseCfg, parseLens, TIMES } from "./prefs.js";
 import { LENSES, resolveSearchPage } from "./query.js";
-import braveFetch from "./search/braveFetch.js";
+import { redditCard } from "./redditCard.js";
 import { getChallenge, redeem } from "./search/bravePow.js";
 import { IMG_LAYOUTS, IMG_SIZES } from "./search/images.js";
 import { imageMeta } from "./search/imgmeta.js";
@@ -23,6 +23,7 @@ import {
   sniffImage,
 } from "./search/rimg.js";
 import { runSearch as runRawSearch } from "./search/run.js";
+import { openSearch, suggest } from "./search/suggest.js";
 import {
   absolutize,
   resolveToken,
@@ -756,57 +757,23 @@ export default new Elysia({ adapter: CloudflareAdapter })
       return { suggestions: [] };
     }
     const q = (query?.q || "").toString().replaceAll("\n", " ").trim();
-
-    set.headers["content-type"] = "application/json";
+    const shape = (list) =>
+      query?.format === "opensearch"
+        ? openSearch(q, list)
+        : { suggestions: list };
+    set.headers["content-type"] =
+      query?.format === "opensearch"
+        ? "application/x-suggestions+json"
+        : "application/json";
 
     if (!q || q.length > 100) {
       set.headers["cache-control"] = CACHE.short;
-      return { suggestions: [] };
+      return shape([]);
     }
 
-    let data;
-    try {
-      const resp = await braveFetch(
-        `https://search.brave.com/api/suggest?q=${encodeURIComponent(q)}&rich=true`,
-        {
-          headers: {
-            accept: "*/*",
-            referer: "https://search.brave.com/",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "same-origin",
-          },
-        },
-      );
-      if (!resp.ok) throw new Error(`upstream ${resp.status}`);
-      data = await resp.json();
-    } catch {
-      set.headers["cache-control"] = "no-store";
-      return { suggestions: [] };
-    }
-
-    const list = Array.isArray(data?.[1]) ? data[1] : [];
-    const suggestions = [];
-    for (const item of list) {
-      if (typeof item === "string") {
-        suggestions.push({ query: item });
-      } else if (item && typeof item.q === "string") {
-        const out = { query: item.q };
-        if (item.is_entity) {
-          out.entity = true;
-          if (item.name) out.name = String(item.name);
-          if (item.desc) out.desc = String(item.desc);
-          if (item.category) out.category = String(item.category);
-          if (typeof item.img === "string" && item.img.startsWith("https://"))
-            out.img = item.img;
-        }
-        suggestions.push(out);
-      }
-      if (suggestions.length >= 10) break;
-    }
-
-    set.headers["cache-control"] = CACHE.tts;
-    return { suggestions };
+    const list = await suggest(q);
+    set.headers["cache-control"] = list.length ? CACHE.tts : "no-store";
+    return shape(list);
   })
   .get(
     "/translate",
@@ -1180,6 +1147,26 @@ export default new Elysia({ adapter: CloudflareAdapter })
         "x-content-type-options": "nosniff",
         "content-security-policy":
           "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      },
+    });
+  })
+  .get("/pfp/:sub/:id", async ({ params, set, request }) => {
+    if (await limited(env.THUMB_LIMIT, request)) {
+      set.status = 429;
+      return { error: "slow down" };
+    }
+    const card = await redditCard(params.sub, params.id);
+    if (!card) {
+      set.status = 404;
+      set.headers["cache-control"] = "public, max-age=3600";
+      return { error: "no picture" };
+    }
+    return new Response(card.body, {
+      headers: {
+        "content-type": "image/jpeg",
+        "cache-control": "public, max-age=604800",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'; sandbox",
       },
     });
   })

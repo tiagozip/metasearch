@@ -2,14 +2,23 @@ import {
   assemble,
   decode,
   favicon,
-  HEADERS,
   host,
   offTopic,
+  pickBrowserHeaders,
   startExtras,
   strongOnly,
   TIME,
   text,
 } from "./extras.js";
+
+const ADLT_COOKIE = { strict: "STRICT", off: "OFF", moderate: "DEMOTE" };
+
+const randomHex = (bytes = 16) =>
+  Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  )
+    .join("")
+    .toUpperCase();
 
 export const realUrl = (href) => {
   const raw = decode(href);
@@ -80,36 +89,104 @@ export const parseBing = (html) => {
   };
 };
 
+export const parseBingRss = (xml) => {
+  const results = [];
+  for (const [, item] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const tag = (name) =>
+      decode(
+        item.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))?.[1] || "",
+      );
+    const url = realUrl(tag("link").trim());
+    if (!/^https?:\/\//.test(url)) continue;
+    const h = host(url);
+    const description = strongOnly(tag("description"));
+    results.push({
+      title: text(tag("title")) || h,
+      url,
+      description,
+      snippet: description,
+      age: null,
+      meta_url: { hostname: h, favicon: favicon(h) },
+      profile: { name: h, img: null },
+      thumbnail: null,
+      deep_results: null,
+      cluster: null,
+    });
+  }
+  return { results, more: results.length >= 8 };
+};
+
 export default async function searchBing(
   query,
   page = 0,
   { safe, time, region } = {},
 ) {
-  const params = new URLSearchParams({ q: query, setlang: "en" });
-  params.set("cc", region && region !== "all" ? region.toUpperCase() : "US");
+  const cc = region && region !== "all" ? region.toUpperCase() : "US";
+  const adlt =
+    safe === "strict" ? "strict" : safe === "off" ? "off" : "moderate";
+  const params = new URLSearchParams({
+    q: query,
+    form: page > 0 ? "PERE" : "QBLH",
+    setlang: "en",
+    cc,
+    adlt,
+  });
   if (page > 0) params.set("first", String(page * 10 + 1));
-  params.set(
-    "adlt",
-    safe === "strict" ? "strict" : safe === "off" ? "off" : "moderate",
-  );
   if (TIME[time]) {
     const day = Math.floor(Date.now() / 864e5);
     params.set("filters", `ex1:"ez5_${day - TIME[time]}_${day}"`);
   }
-  const extras = page === 0 ? startExtras(query, params.get("cc")) : null;
-  const res = await fetch(`https://www.bing.com/search?${params}`, {
-    headers: HEADERS,
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok)
-    throw Object.assign(new Error(`bing http ${res.status}`), {
-      status: res.status,
-      blocked: res.status === 429 || res.status === 403,
+  const extras = page === 0 ? startExtras(query, cc) : null;
+  let lastStatus = 0;
+  let poisoned = false;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const cookie = `MUID=${randomHex()}; SRCHHPGUSR=SRCHLANG=en&ADLT=${ADLT_COOKIE[adlt]}&NRSLT=10; _EDGE_S=mkt=en-${cc.toLowerCase()}`;
+    const res = await fetch(`https://www.bing.com/search?${params}`, {
+      headers: pickBrowserHeaders({
+        referer: "https://www.bing.com/",
+        "sec-fetch-site": "same-origin",
+        Cookie: cookie,
+      }),
+      signal: AbortSignal.timeout(6000),
+    }).catch(() => null);
+    lastStatus = res?.status || lastStatus;
+    if (!res?.ok) continue;
+    const { results, more } = parseBing(await res.text());
+    if (!results.length) continue;
+    if (offTopic(query, results)) {
+      poisoned = true;
+      continue;
+    }
+    return assemble(query, results, more, extras);
+  }
+
+  if (page === 0) {
+    const rssParams = new URLSearchParams({
+      q: query,
+      format: "rss",
+      setlang: "en",
+      cc,
     });
-  const { results, more } = parseBing(await res.text());
-  if (offTopic(query, results))
+    const res = await fetch(`https://www.bing.com/search?${rssParams}`, {
+      headers: pickBrowserHeaders({
+        accept: "application/rss+xml,application/xml;q=0.9,*/*;q=0.8",
+      }),
+      signal: AbortSignal.timeout(5000),
+    }).catch(() => null);
+    if (res?.ok) {
+      const { results, more } = parseBingRss(await res.text());
+      if (results.length && !offTopic(query, results))
+        return assemble(query, results, more, extras);
+    }
+  }
+
+  if (poisoned)
     throw Object.assign(new Error("bing served unrelated results"), {
       blocked: true,
     });
-  return assemble(query, results, more, extras);
+  throw Object.assign(new Error(`bing http ${lastStatus}`), {
+    status: lastStatus,
+    blocked: lastStatus === 429 || lastStatus === 403 || lastStatus === 0,
+  });
 }

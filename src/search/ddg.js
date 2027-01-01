@@ -2,8 +2,8 @@ import {
   assemble,
   decode,
   favicon,
-  HEADERS,
   host,
+  pickBrowserHeaders,
   startExtras,
   strongOnly,
   text,
@@ -67,24 +67,40 @@ export default async function searchDdg(
 ) {
   const params = new URLSearchParams({ q: query });
   params.set("kl", ddgRegion(region));
-  params.set("kp", SAFE[safe] || SAFE.moderate);
+  if (SAFE[safe]) params.set("kp", SAFE[safe]);
   if (TIME[time]) params.set("df", TIME[time]);
   if (page > 0) {
     params.set("s", String(page * 10));
     params.set("dc", String(page * 10 + 1));
   }
   const extras = page === 0 ? startExtras(query) : null;
+  const attempts = [
+    { base: "https://lite.duckduckgo.com/lite/", method: "GET" },
+    { base: "https://html.duckduckgo.com/html/", method: "POST" },
+    { base: "https://html.duckduckgo.com/html/", method: "GET" },
+    { base: "https://lite.duckduckgo.com/lite/", method: "POST" },
+  ];
   let status = 0;
-  for (const base of [
-    "https://html.duckduckgo.com/html/",
-    "https://lite.duckduckgo.com/lite/",
-  ]) {
-    const res = await fetch(`${base}?${params}`, {
-      headers: { ...HEADERS, referer: base },
-      signal: AbortSignal.timeout(6000),
+  for (const { base, method } of attempts) {
+    const origin = new URL(base).origin;
+    const isPost = method === "POST";
+    const res = await fetch(isPost ? base : `${base}?${params}`, {
+      method,
+      headers: pickBrowserHeaders(
+        isPost
+          ? {
+              "content-type": "application/x-www-form-urlencoded",
+              origin,
+              referer: `${origin}/`,
+              "sec-fetch-site": "same-origin",
+            }
+          : { "sec-fetch-site": "none" },
+      ),
+      ...(isPost ? { body: params.toString() } : {}),
+      signal: AbortSignal.timeout(3500),
     }).catch(() => null);
     status = res?.status || status;
-    if (!res?.ok) continue;
+    if (res?.status !== 200) continue;
     const { results, more } = parseDdg(await res.text());
     if (results.length) return assemble(query, results, more, extras);
   }

@@ -607,6 +607,7 @@
 
 :root[data-retro="google2010"] article.result .result-thumb,
 :root[data-retro="google2010"] article.result .result-source,
+:root[data-retro="google2010"] article.result .message-source,
 :root[data-retro="google2010"] article.result > img,
 :root[data-retro="google2010"] article.result .result-content > .retro-url {
   display: none !important;
@@ -653,6 +654,11 @@
 :root[data-retro="google2010"] article.result .result-desc b {
   color: #000;
   font-weight: bold;
+}
+
+:root[data-retro="google2010"] article.result .discussion-thread {
+  order: 2;
+  margin-top: 4px;
 }
 
 :root[data-retro="google2010"] article.result .g10-cite {

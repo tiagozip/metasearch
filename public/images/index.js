@@ -1,3 +1,4 @@
+import { emptyState } from "../assets/empty.js";
 import { menuPicker, regionPicker } from "../web/menu.js";
 import { HEAD_MAX, readMeta } from "./exif.js";
 
@@ -1786,10 +1787,13 @@ const msRun = () => {
     const frag = document.createDocumentFragment();
 
     if (!results?.length) {
-      const noResults = document.createElement("div");
-      noResults.className = "no-results";
-      noResults.textContent = "no images found";
-      frag.append(noResults);
+      frag.append(
+        emptyState(
+          "images",
+          currentQuery,
+          Boolean(self.__ms.data.search_error),
+        ),
+      );
     } else {
       allImages = arrange(results);
       for (let i = 0; i < allImages.length; i++) {
@@ -2049,7 +2053,8 @@ const msRun = () => {
       },
     );
 
-    observer.observe(document.querySelector("#load-more-sentinel"));
+    if (data.results?.length)
+      observer.observe(document.querySelector("#load-more-sentinel"));
   })();
 
   const keyState = { key: "", at: 0 };
