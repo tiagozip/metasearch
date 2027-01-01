@@ -6,6 +6,14 @@ const GUESS_STREAK = 3;
 const UNKNOWN_MS = 700;
 const CHOICE_MS = 80;
 
+const loaderOn = () => {
+  try {
+    return localStorage.getItem("ms-loadbar") !== "0";
+  } catch {
+    return true;
+  }
+};
+
 export const isWhole = (text, known) => {
   const t = text.trim().toLowerCase();
   return known.some((k) => k === t || k.startsWith(`${t} `));
@@ -129,7 +137,9 @@ export const createLead = (form, input, known) => {
     e.preventDefault();
     if (held === url) return;
     held = url;
-    const slow = setTimeout(() => form.classList.add("lead-wait"), 1000);
+    const slow = setTimeout(() => {
+      if (loaderOn()) form.classList.add("lead-wait");
+    }, 1000);
     entry.ready.then(() => {
       clearTimeout(slow);
       form.classList.remove("lead-wait");
