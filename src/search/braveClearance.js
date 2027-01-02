@@ -63,3 +63,35 @@ export const tokensLeft = async (db) => {
 };
 
 export const tokensLow = async (db) => (await tokensLeft(db)) < LOW_WATER;
+
+export const engineCookie = async (db, kind) => {
+  if (!db) return null;
+  const row = await db
+    .prepare(
+      "SELECT value FROM brave_clearance WHERE kind = ? AND expires_at > ? ORDER BY expires_at DESC LIMIT 1",
+    )
+    .bind(kind, Date.now())
+    .first();
+  return row?.value || null;
+};
+
+export const saveEngineCookie = async (db, kind, value, ttlMs) => {
+  if (!db || !value) return;
+  const now = Date.now();
+  await db.batch([
+    db.prepare("DELETE FROM brave_clearance WHERE kind = ?").bind(kind),
+    db
+      .prepare(
+        "INSERT INTO brave_clearance (kind, value, expires_at) VALUES (?, ?, ?)",
+      )
+      .bind(kind, value, now + ttlMs),
+  ]);
+};
+
+export const burnEngineCookie = async (db, kind, value) => {
+  if (!db || !value) return;
+  await db
+    .prepare("DELETE FROM brave_clearance WHERE kind = ? AND value = ?")
+    .bind(kind, value)
+    .run();
+};

@@ -15,6 +15,7 @@ import { getChallenge, redeem } from "./search/bravePow.js";
 import { IMG_LAYOUTS, IMG_SIZES } from "./search/images.js";
 import { imageMeta } from "./search/imgmeta.js";
 import * as maps from "./search/maps.js";
+import { getMojeekChallenge, redeemMojeek } from "./search/mojeek.js";
 import {
   fetchImage,
   IMAGE_MAX,
@@ -23,6 +24,7 @@ import {
   sniffImage,
 } from "./search/rimg.js";
 import { runSearch as runRawSearch } from "./search/run.js";
+import { getStartpageChallenge, redeemStartpage } from "./search/startpage.js";
 import { openSearch, suggest } from "./search/suggest.js";
 import {
   absolutize,
@@ -67,6 +69,11 @@ const enginesOn = () => [
   ...(exaEnabled() ? ["exa"] : []),
   "bing",
   "duckduckgo",
+  "seznam",
+  "startpage",
+  "mojeek",
+  "naver",
+  "wiby",
   "browserbase",
 ];
 
@@ -80,6 +87,7 @@ const engineOrder = (primary) => [
     ...(exaEnabled() ? ["exa"] : []),
     "bing",
     "duckduckgo",
+    "seznam",
     "browserbase",
   ]),
 ];
@@ -154,9 +162,19 @@ const apiSearch = async (payload, origin) => {
     .toString()
     .toLowerCase();
   if (
-    !["brave", "kagi", "exa", "bing", "duckduckgo", "browserbase"].includes(
-      reqEngine,
-    )
+    ![
+      "brave",
+      "kagi",
+      "exa",
+      "bing",
+      "duckduckgo",
+      "seznam",
+      "startpage",
+      "mojeek",
+      "naver",
+      "wiby",
+      "browserbase",
+    ].includes(reqEngine)
   ) {
     return {
       status: 400,
@@ -208,7 +226,7 @@ const apiSearch = async (payload, origin) => {
 
 const pickEngine = (cookieHeader) => {
   const picked =
-    /(?:^|;\s*)engine=(brave|kagi|exa|bing|duckduckgo|browserbase)\b/.exec(
+    /(?:^|;\s*)engine=(brave|kagi|exa|bing|duckduckgo|seznam|startpage|mojeek|naver|wiby|browserbase)\b/.exec(
       cookieHeader || "",
     )?.[1] || (env.SEARCH_ENGINE || "brave").toString().toLowerCase();
   return enginesOn().includes(picked) ? picked : "brave";
@@ -2297,7 +2315,13 @@ export default new Elysia({ adapter: CloudflareAdapter })
       set.status = 429;
       return { error: "slow down" };
     }
-    const challenge = await getChallenge();
+    const engine = new URL(request.url).searchParams.get("engine") || "brave";
+    const challenge =
+      engine === "startpage"
+        ? await getStartpageChallenge()
+        : engine === "mojeek"
+          ? await getMojeekChallenge()
+          : await getChallenge();
     return challenge ? { needed: true, ...challenge } : { needed: false };
   })
   .post("/pow/redeem", async ({ request, set, body }) => {
@@ -2310,7 +2334,13 @@ export default new Elysia({ adapter: CloudflareAdapter })
       set.status = 429;
       return { error: "slow down" };
     }
-    const { status, ...result } = await redeem(env.KAGI_DB, body);
+    const engine = body?.engine || "brave";
+    const { status, ...result } =
+      engine === "startpage"
+        ? await redeemStartpage(env.KAGI_DB, body)
+        : engine === "mojeek"
+          ? await redeemMojeek(env.KAGI_DB, body)
+          : await redeem(env.KAGI_DB, body);
     set.status = status;
     return result;
   })

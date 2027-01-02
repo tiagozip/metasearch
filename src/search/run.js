@@ -7,8 +7,13 @@ import searchExa from "./exa.js";
 import searchImages, { IMG_LAYOUTS, IMG_SIZES } from "./images.js";
 import searchKagiWeb from "./kagi.js";
 import searchMixed from "./mixed.js";
+import searchMojeek from "./mojeek.js";
+import searchNaver from "./naver.js";
 import searchNews from "./news.js";
+import searchSeznam from "./seznam.js";
 import { emptyResults } from "./shape.js";
+import searchStartpage from "./startpage.js";
+import searchWiby from "./wiby.js";
 import { enrichEntity, warmEntity, wikiFile } from "./wiki.js";
 
 function firstWeb(data) {
@@ -103,6 +108,13 @@ export async function runSearch({
       else if (eng === "bing") attempt = await searchBing(q, page, filters);
       else if (eng === "duckduckgo")
         attempt = await searchDdg(q, page, filters);
+      else if (eng === "seznam") attempt = await searchSeznam(q, page);
+      else if (eng === "naver") attempt = await searchNaver(q, page);
+      else if (eng === "wiby") attempt = await searchWiby(q, page);
+      else if (eng === "startpage")
+        attempt = await searchStartpage(q, page, db);
+      else if (eng === "mojeek")
+        attempt = await searchMojeek(q, page, filters, db);
       else if (eng === "browserbase")
         attempt = await searchBrowserbase(q, page);
       else
@@ -120,7 +132,7 @@ export async function runSearch({
     } catch (e) {
       errors.push({ engine: eng, error: e });
       if (interactive && e?.pow && !data) {
-        powRequired = true;
+        powRequired = e.pow === true ? "brave" : e.pow;
         break;
       }
     }
@@ -234,7 +246,7 @@ export async function runSearch({
             : "didn't answer",
         }
       : {}),
-    ...(powRequired ? { pow_required: true } : {}),
+    ...(powRequired ? { pow_required: powRequired } : {}),
     ...(failed
       ? {
           search_error: errors

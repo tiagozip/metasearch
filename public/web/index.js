@@ -702,7 +702,17 @@ const msRun = () => {
 
     const desc = document.createElement("p");
     desc.className = "result-desc";
-    if (!["brave", "bing", "duckduckgo"].includes(engine))
+    if (
+      ![
+        "brave",
+        "bing",
+        "duckduckgo",
+        "seznam",
+        "startpage",
+        "mojeek",
+        "naver",
+      ].includes(engine)
+    )
       desc.textContent = r.description || "";
     else desc.innerHTML = safeHtml(r.description);
     const extract = data.results?.infobox?.results?.[0]?.extract;
@@ -764,7 +774,17 @@ const msRun = () => {
         if (c.description) {
           const desc = document.createElement("div");
           desc.className = "link-cluster-desc";
-          if (!["brave", "bing", "duckduckgo"].includes(engine))
+          if (
+            ![
+              "brave",
+              "bing",
+              "duckduckgo",
+              "seznam",
+              "startpage",
+              "mojeek",
+              "naver",
+            ].includes(engine)
+          )
             desc.textContent = c.description;
           else desc.innerHTML = safeHtml(c.description);
           item.append(desc);
@@ -4031,7 +4051,7 @@ const msRun = () => {
     addSub("engine", engineRow, {
       value:
         document.cookie.match(
-          /(?:^|;\s*)engine=(brave|kagi|exa|bing|duckduckgo|browserbase)\b/,
+          /(?:^|;\s*)engine=(brave|kagi|exa|bing|duckduckgo|seznam|startpage|mojeek|naver|wiby|browserbase)\b/,
         )?.[1] ||
         data.fallback_from ||
         data.engine ||
@@ -4056,7 +4076,7 @@ const msRun = () => {
   });
 
   if (data.pow_required) {
-    solveCaptcha().then(() => {
+    solveCaptcha(data.pow_required).then(() => {
       setTimeout(() => {
         location.reload();
       }, 1000);

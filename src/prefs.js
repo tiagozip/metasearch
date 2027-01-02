@@ -118,6 +118,11 @@ export function parseCfg(raw) {
       "exa",
       "bing",
       "duckduckgo",
+      "seznam",
+      "startpage",
+      "mojeek",
+      "naver",
+      "wiby",
       "browserbase",
     ].includes(obj.e)
       ? obj.e

@@ -2,6 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { parseBing, parseBingRss, realUrl } from "./bing.js";
 import { parseDdg } from "./ddg.js";
 import { infoboxRows, offTopic, parseNewsRss, parseYouTube } from "./extras.js";
+import { parseMojeek } from "./mojeek.js";
+import { parseNaver } from "./naver.js";
+import { parseSeznam } from "./seznam.js";
+import { parseStartpage } from "./startpage.js";
+import { parseWiby } from "./wiby.js";
 
 const bingBlock = (url, title, body) =>
   `<li class="b_algo" data-id><div class="b_tpcn"><div class="tptt">Example</div></div><h2><a href="https://www.bing.com/ck/a?!&amp;&amp;p=x&amp;u=a1${btoa(url).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_")}&amp;ntb=1">${title}</a></h2><div class="b_caption"><p class="b_lineclamp2"><span class="news_dt">5 days ago</span>&nbsp;&#0183;&#32;${body}</p></div></li>`;
@@ -78,6 +83,81 @@ describe("duckduckgo", () => {
     expect(results[0]).toMatchObject({
       url: "https://www.radiohead.com/",
       description: "shows in <strong>Japan</strong>",
+    });
+  });
+});
+
+describe("seznam", () => {
+  test("parses heading links and snippets", () => {
+    const html = `<div><h3><a data-e-a="heading" href="https://example.com/a"><span><b class=sec>Rust</b> Async</span></a></h3><a data-e-a="reference" href="https://example.com/a">example.com</a><div data-n-id="i1"><span>Learn <b class=sec>Rust</b> traits.</span></div><a href="./?q=rust&from=10">Next</a></div>`;
+    const { results, more } = parseSeznam(html);
+    expect(more).toBe(true);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      title: "Rust Async",
+      url: "https://example.com/a",
+      description: "Learn <strong>Rust</strong> traits.",
+    });
+  });
+});
+
+describe("naver", () => {
+  test("pairs headline and body links by url", () => {
+    const html = `<a href="https://example.com/n" data-heatmap-target=".link"><span class="sds-comps-text-type-headline1"><mark>Rust</mark> Guide</span><span>새 창 열림</span></a><a href="https://example.com/n" data-heatmap-target=".link"><span class="sds-comps-text-type-body1">All about <mark>Rust</mark>.</span><span>새 창 열림</span></a>`;
+    const { results, more } = parseNaver(html);
+    expect(more).toBe(false);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      title: "Rust Guide",
+      url: "https://example.com/n",
+      description: "All about <strong>Rust</strong>.",
+    });
+  });
+});
+
+describe("wiby", () => {
+  test("parses json items", () => {
+    const { results, more } = parseWiby([
+      {
+        URL: "https://jvns.ca/",
+        Title: "Julia Evans",
+        Snippet: "Notes & blogs",
+      },
+    ]);
+    expect(more).toBe(false);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      title: "Julia Evans",
+      url: "https://jvns.ca/",
+      description: "Notes &amp; blogs",
+    });
+  });
+});
+
+describe("startpage", () => {
+  test("parses google result cards", () => {
+    const html = `<div class="result css-x"><style>.x{}</style><a class="result-title result-link" href="https://docs.rs/async-trait"><h2>async_trait - Rust</h2></a><p class="description">Not all <b>async traits</b> need Send.</p></div>`;
+    const { results, more } = parseStartpage(html);
+    expect(more).toBe(false);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      title: "async_trait - Rust",
+      url: "https://docs.rs/async-trait",
+      description: "Not all <strong>async traits</strong> need Send.",
+    });
+  });
+});
+
+describe("mojeek", () => {
+  test("parses results-standard list", () => {
+    const html = `<ul class="results-standard"><li class="r1"><h2><a class="title" href="https://example.com/m">Mojeek &amp; Rust</a></h2><p class="s">Independent <strong>search</strong>.</p></li></ul><a rel="next" href="/search?s=11">Next</a>`;
+    const { results, more } = parseMojeek(html);
+    expect(more).toBe(true);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      title: "Mojeek & Rust",
+      url: "https://example.com/m",
+      description: "Independent <strong>search</strong>.",
     });
   });
 });
